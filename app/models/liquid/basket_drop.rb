@@ -3,8 +3,8 @@ class Liquid::BasketDrop < Liquid::Drop
     @basket = basket
   end
 
-  def member
-    Liquid::MemberDrop.new(@basket.member)
+  def delivery
+    Liquid::DeliveryDrop.new(@basket.delivery)
   end
 
   def description
