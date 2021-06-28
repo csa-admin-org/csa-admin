@@ -46,7 +46,7 @@ ActiveAdmin.register GroupBuying::Producer do
   permit_params(
     :name,
     :website_url,
-    descriptions: I18n.available_locales)
+    *I18n.available_locales.map { |l| "description_#{l}" })
 
   config.sort_order = 'name_asc'
 end
