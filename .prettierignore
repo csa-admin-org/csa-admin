@@ -1,4 +1,7 @@
 *.yaml
 *.yml
 *.tmp
-vendor/
+vendor/**
+
+app/assets/tailwind/components/flatpickr.css
+app/assets/tailwind/components/codejar.css
