@@ -59,7 +59,7 @@ gem "solid_queue"
 gem "mission_control-jobs"
 
 # File and Document Processing
-gem "activestorage-hotcell-client", "1.2.0"
+gem "activestorage-hotcell-client"
 gem "icalendar", require: false
 gem "sghtmltopdf"
 gem "public_suffix", require: false
@@ -123,7 +123,7 @@ group :test do
   gem "webmock"
 
   # PDF Testing
-  gem "pdfrb", "0.8.13", require: false
+  gem "pdfrb", require: false
 
   # Test Output
   gem "minitest-difftastic"
