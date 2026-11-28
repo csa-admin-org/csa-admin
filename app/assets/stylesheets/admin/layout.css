@@ -3,15 +3,22 @@
 
 @layer components {
   body.admin {
-    margin-inline: auto;
     display: flex;
-    height: 100vh;
-    max-width: 80rem;
+    min-height: 100vh;
     flex-direction: column;
     background-color: var(--color-canvas-admin);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  .admin-shell {
+    margin-inline: auto;
+    display: flex;
+    width: 100%;
+    max-width: 80rem;
+    flex-grow: 1;
+    flex-direction: column;
   }
 
   .admin-grid {
@@ -30,8 +37,7 @@
   }
 
   .admin-bar {
-    position: fixed;
-    inset-inline-start: 0;
+    position: sticky;
     top: 0;
     z-index: 50;
     width: 100%;
@@ -101,21 +107,31 @@
   }
 
   .admin-nav {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
     z-index: 10;
     order: 3;
     display: none;
-    height: 100vh;
+    height: calc(100dvh - 100%);
     width: 100%;
     flex-grow: 1;
     overflow-y: scroll;
+    overscroll-behavior: contain;
+    background-color: var(--color-accent-strong);
     padding-inline: 1rem;
 
     @media (width >= 48rem) {
+      position: static;
+      inset-inline: auto;
+      top: auto;
       order: 2;
       display: block;
       height: auto;
       width: auto;
       overflow: visible;
+      overscroll-behavior: auto;
+      background-color: transparent;
     }
   }
 
@@ -347,7 +363,7 @@
   }
 
   .admin-page-header {
-    margin-top: 3.5rem;
+    margin-top: 0.25rem;
     margin-bottom: 1rem;
     display: flex;
     flex-direction: column;

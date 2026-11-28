@@ -18,18 +18,21 @@
     data-lexxy-labels="<%= lexxy_labels_json %>"
   >
     <%= render "active_admin/site_header", title: site_title %>
-    <%= render "active_admin/page_header", title: @page_title || page_title %>
-    <%= render "active_admin/flash_messages" %>
 
-    <div
-      class="admin-grid"
-      data-controller="form-scroll-to-error form-sticky-actions"
-      data-action="turbo:submit-start->form-scroll-to-error#observeForms"
-    >
-      <%= yield %>
-      <%= render "active_admin/sidebar" %>
+    <div class="admin-shell">
+      <%= render "active_admin/page_header", title: @page_title || page_title %>
+      <%= render "active_admin/flash_messages" %>
+
+      <div
+        class="admin-grid"
+        data-controller="form-scroll-to-error form-sticky-actions"
+        data-action="turbo:submit-start->form-scroll-to-error#observeForms"
+      >
+        <%= yield %>
+        <%= render "active_admin/sidebar" %>
+      </div>
+
+      <%= render "active_admin/site_footer" %>
     </div>
-
-    <%= render "active_admin/site_footer" %>
   </body>
 </html>
