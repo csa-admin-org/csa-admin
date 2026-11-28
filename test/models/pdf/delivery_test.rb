@@ -7,7 +7,7 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
   def save_pdf_and_return_strings(delivery, depot = nil)
     pdf = PDF::Delivery.new(delivery, depot)
     # pdf.render_file(Rails.root.join("tmp/delivery.pdf"))
-    PDF::Inspector::Text.analyze(pdf.render).strings
+    pdf_strings(pdf.render)
   end
 
   def assert_member_names_in_order(pdf_strings, *names)
@@ -560,7 +560,7 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
     assert_includes html, "John &lt;Doe&gt; &amp; Co"
     assert_includes html, "No &lt;b&gt;peanuts&lt;/b&gt; &amp; &lt;eggs&gt;"
 
-    text = PDF::Inspector::Text.analyze(pdf.render).strings.join("\n")
+    text = pdf_strings(pdf.render).join("\n")
     assert_includes text, "John <Doe> & Co"
     assert_includes text, "No <b>peanuts</b> & <eggs>"
   end
@@ -581,7 +581,7 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
     end
 
     pdf = PDF::Delivery.new(delivery)
-    text = PDF::Inspector::Text.analyze(pdf.render).strings.join("\n")
+    text = pdf_strings(pdf.render).join("\n")
     assert_includes text, "Crop 1"
     assert_includes text, "Crop 15"
     assert_includes text, "Farm"
@@ -611,8 +611,9 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
       pdf.render_file(file.path)
       bytes = File.binread(file.path)
       assert bytes.start_with?("%PDF-")
-      assert_equal 2, PDF::Inspector::Page.analyze(bytes).pages.size
-      text = PDF::Inspector::Text.analyze(bytes).strings.join("\n")
+      pages = pdf_pages(bytes)
+      assert_equal 2, pages.size
+      text = pages.flatten.join("\n")
       assert_includes text, "1 / 2"
       assert_includes text, "2 / 2"
       assert_includes text, "Produce 1"

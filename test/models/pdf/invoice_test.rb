@@ -4,7 +4,7 @@ require "test_helper"
 
 class PDF::InvoiceTest < ActiveSupport::TestCase
   def save_pdf_and_return_strings(invoice)
-    PDF::Inspector::Text.analyze(render_invoice_pdf(invoice)).strings
+    pdf_strings(render_invoice_pdf(invoice))
   end
 
   def render_invoice_pdf(invoice)
@@ -224,14 +224,14 @@ class PDF::InvoiceTest < ActiveSupport::TestCase
     }
     invoice = Shop::OrderGroup.invoice_orders!(orders, send_email: false).invoice
     pdf = PDF::Invoice.new(invoice)
-    pages = PDF::Inspector::Page.analyze(pdf.render).pages
+    pages = pdf_pages(pdf.render)
 
     assert_equal 8, invoice.items.size
     assert_equal 2, pages.size
-    assert_equal 3, pages.first[:strings].count("Subtotal")
-    assert_not_includes pages.first[:strings], "Payment part"
-    assert_equal 1, pages.last[:strings].count("Subtotal")
-    assert_includes pages.last[:strings], "Payment part"
+    assert_equal 3, pages.first.count("Subtotal")
+    assert_not_includes pages.first, "Payment part"
+    assert_equal 1, pages.last.count("Subtotal")
+    assert_includes pages.last, "Payment part"
   end
 
   test "use different billing info" do
@@ -903,13 +903,16 @@ class PDF::InvoiceTest < ActiveSupport::TestCase
         assert_equal invoice.pdf_filename, pdf.filename
         assert_equal "application/pdf", pdf.content_type
         pdf.render_file(file.path)
-        unstamped_size = File.size(file.path)
-        assert_operator unstamped_size, :>, 0
+        unstamped_bytes = File.binread(file.path)
+        assert_operator unstamped_bytes.bytesize, :>, 0
 
         PDF::InvoiceCancellationStamp.stamp!(file.path)
-        assert_operator File.size(file.path), :>, unstamped_size
+        stamped_bytes = File.binread(file.path)
+        assert_operator stamped_bytes.bytesize, :>, unstamped_bytes.bytesize
+        assert_equal unstamped_bytes, stamped_bytes.byteslice(0, unstamped_bytes.bytesize)
 
-        strings = PDF::Inspector::Text.analyze(File.binread(file.path)).strings
+        assert_equal pdf_pages(unstamped_bytes), pdf_pages(stamped_bytes)
+        strings = pdf_strings(stamped_bytes)
         assert_includes strings, "Invoice No.\u00A0#{invoice.id}"
         assert_includes strings, "Annual fee"
       end

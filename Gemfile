@@ -62,7 +62,6 @@ gem "mission_control-jobs"
 gem "activestorage-hotcell-client", "1.2.0"
 gem "icalendar", require: false
 gem "sghtmltopdf"
-gem "hexapdf", require: false
 gem "public_suffix", require: false
 gem "rubyXL", require: false
 gem "rexml"
@@ -124,7 +123,7 @@ group :test do
   gem "webmock"
 
   # PDF Testing
-  gem "pdf-inspector", require: "pdf/inspector"
+  gem "pdfrb", "0.8.13", require: false
 
   # Test Output
   gem "minitest-difftastic"

@@ -7,7 +7,7 @@ class PDF::Shop::DeliveryTest < ActiveSupport::TestCase
   def save_pdf_and_return_strings(delivery, order: nil)
     pdf = PDF::Shop::Delivery.new(delivery, order: order)
     # pdf.render_file(Rails.root.join("tmp/shop-delivery.pdf"))
-    PDF::Inspector::Text.analyze(pdf.render).strings
+    pdf_strings(pdf.render)
   end
 
   test "generates delivery notes for all orders" do
@@ -117,8 +117,9 @@ class PDF::Shop::DeliveryTest < ActiveSupport::TestCase
       pdf.render_file(file.path)
       bytes = File.binread(file.path)
       assert bytes.start_with?("%PDF-")
-      assert_equal 2, PDF::Inspector::Page.analyze(bytes).pages.size
-      text = PDF::Inspector::Text.analyze(bytes).strings.join("\n")
+      pages = pdf_pages(bytes)
+      assert_equal 2, pages.size
+      text = pages.flatten.join("\n")
       assert_includes text, order.member.name
       assert_not_includes text, members(:john).name
     end

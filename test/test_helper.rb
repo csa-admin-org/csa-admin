@@ -42,6 +42,7 @@ module ActiveSupport
     include NewslettersHelper
     include OrganizationsHelper
     include PaymentsHelper
+    include PDFTextHelper
     include PostmarkHelper
     include QRCodeHelper
     include EnvHelper

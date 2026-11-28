@@ -32,9 +32,8 @@ class PDF::SEPAMandateTest < ActiveSupport::TestCase
 
     pdf = PDF::SEPAMandate.new(mandate)
     pdf_bytes = I18n.with_locale(:de) { pdf.render }
-    strings = PDF::Inspector::Text.analyze(pdf_bytes).strings
-    pages = PDF::Inspector::Page.analyze(pdf_bytes).pages
-    text = strings.join("\n")
+    pages = pdf_pages(pdf_bytes)
+    text = pages.flatten.join("\n")
 
     assert_equal "application/pdf", pdf.content_type
     assert_equal "sepa_mandate_UMR-42_2026-08-11.pdf", pdf.filename
@@ -86,7 +85,7 @@ class PDF::SEPAMandateTest < ActiveSupport::TestCase
       I18n.with_locale(:de) { pdf.render_file(file.path) }
       bytes = File.binread(file.path)
       assert bytes.start_with?("%PDF-")
-      assert_equal 1, PDF::Inspector::Page.analyze(bytes).pages.size
+      assert_equal 1, pdf_page_count(bytes)
     end
   end
 end

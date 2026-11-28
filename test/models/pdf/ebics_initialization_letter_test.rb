@@ -17,9 +17,8 @@ class PDF::EBICSInitializationLetterTest < ActiveSupport::TestCase
       generated_at: Time.utc(2026, 7, 5, 10, 0, 0))
 
     pdf_bytes = I18n.with_locale(:en) { letter.render }
-    strings = PDF::Inspector::Text.analyze(pdf_bytes).strings
-    pages = PDF::Inspector::Page.analyze(pdf_bytes).pages
-    text = strings.join("\n")
+    pages = pdf_pages(pdf_bytes)
+    text = pages.flatten.join("\n")
 
     assert_equal "application/pdf", letter.content_type
     assert_equal "ebics_initialization_letter_hostid_2026-07-05.pdf", letter.filename
@@ -63,7 +62,7 @@ class PDF::EBICSInitializationLetterTest < ActiveSupport::TestCase
       I18n.with_locale(:en) { letter.render_file(file.path) }
       bytes = File.binread(file.path)
       assert bytes.start_with?("%PDF-")
-      assert_equal 3, PDF::Inspector::Page.analyze(bytes).pages.size
+      assert_equal 3, pdf_page_count(bytes)
     end
   end
 
