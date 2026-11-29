@@ -106,6 +106,7 @@ jobs:
         run: |
           bin/bundler-audit check --update
           bin/bundler-audit check hotcell --no-update
+          bin/bundler-audit check .kamal --no-update
 
       - name: Importmap
         run: bin/importmap audit

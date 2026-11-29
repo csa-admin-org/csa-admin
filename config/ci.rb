@@ -36,7 +36,7 @@ CI.run do
 
   group "Security", parallel: 4 do
     step "Security: Bundler audit", "sh", "-c",
-      "bin/bundler-audit check --update && bin/bundler-audit check hotcell --no-update"
+      "bin/bundler-audit check --update && bin/bundler-audit check hotcell --no-update && bin/bundler-audit check .kamal --no-update"
     step "Security: Importmap", "bin/importmap", "audit"
     step "Security: Brakeman", "bin/brakeman", "--quiet", "--no-pager", "--exit-on-warn", "--exit-on-error"
   end

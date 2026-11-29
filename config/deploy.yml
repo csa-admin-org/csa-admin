@@ -152,3 +152,8 @@ asset_path: /rails/public/assets
 # Configure the image builder.
 builder:
   arch: arm64
+  <% if ENV["GITHUB_ACTIONS"] == "true" %>
+  cache:
+    type: gha
+    options: mode=max,scope=csa-admin-arm64
+  <% end %>

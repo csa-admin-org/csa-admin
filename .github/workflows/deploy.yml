@@ -31,10 +31,16 @@ jobs:
     timeout-minutes: 45
     environment: production
 
+    defaults:
+      run:
+        shell: bash
+
     env:
       RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
       ADMIN_KEY: ${{ secrets.CAP_ADMIN_KEY }}
       BUNDLE_FROZEN: true
+      BUNDLE_GEMFILE: ${{ github.workspace }}/.kamal/Gemfile
+      BUNDLE_PATH: /tmp/kamal-bundle
 
     steps:
       - name: Check secrets
@@ -51,36 +57,74 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
+      - name: Check head is latest master
+        id: check-head
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            MASTER_SHA=$(git ls-remote origin refs/heads/master | cut -f1)
+            if [ -n "$MASTER_SHA" ] && [ "$TARGET_SHA" != "$MASTER_SHA" ]; then
+              echo "Skipping superseded commit $TARGET_SHA (master is at $MASTER_SHA)."
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
       - name: Setup Ruby
+        if: steps.check-head.outputs.deploy == 'true'
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         env:
           MISE_AQUA_GITHUB_ATTESTATIONS: false
-          MISE_DISABLE_TOOLS: node,aube,jactionlint,shellcheck
+          MISE_DISABLE_TOOLS: node,aube,jactionlint,pinact,shellcheck
+
+      - name: Cache Kamal
+        if: steps.check-head.outputs.deploy == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/kamal-bundle
+          key: kamal-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', '.kamal/Gemfile.lock') }}
+          restore-keys: |
+            kamal-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Install Kamal
-        run: bundle install
+        if: steps.check-head.outputs.deploy == 'true'
+        run: bundle check || bundle install
 
       - name: Setup SSH
+        if: steps.check-head.outputs.deploy == 'true'
         uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
         with:
           ssh-private-key: ${{ secrets.KAMAL_SSH_PRIVATE_KEY }}
 
       - name: Trust isle
+        if: steps.check-head.outputs.deploy == 'true'
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          {
-            echo "Host *"
-            echo "  StrictHostKeyChecking no"
-            echo "  CheckHostIP no"
-            echo "  UserKnownHostsFile /dev/null"
-          } > ~/.ssh/config
+          cat > ~/.ssh/known_hosts <<'EOF'
+          isle.thibaud.gg ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEeRA6CIyHcWQtr7b+/fM/lQMnMl3mTFyCkoLV3zTTef
+          EOF
+          chmod 600 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<'EOF'
+          Host isle.thibaud.gg
+            StrictHostKeyChecking yes
+            CheckHostIP no
+          EOF
           chmod 600 ~/.ssh/config
 
+      - name: Expose GitHub runtime
+        if: steps.check-head.outputs.deploy == 'true'
+        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+
       - name: Hot Cell
+        if: steps.check-head.outputs.deploy == 'true'
         run: bin/hotcell-release
 
       - name: Deploy
+        if: steps.check-head.outputs.deploy == 'true'
         run: |
           echo "Deploying $(git rev-parse HEAD)"
           bundle exec kamal deploy
