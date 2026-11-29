@@ -71,5 +71,5 @@
 <section id="past_deliveries">
   <h2><%= t(".past_deliveries") %></h2>
 
-  <%= render "members/deliveries/baskets_list", baskets: @past_baskets, empty_text: t(".no_past_deliveries"), anchor: "past_deliveries", basket_contents_by_id: @basket_contents_by_basket_id %>
+  <%= render "members/deliveries/baskets_list", baskets: @past_baskets, empty_text: t(".no_past_deliveries"), anchor: "past_deliveries", limit: @past_baskets_limit, basket_contents_by_id: @basket_contents_by_basket_id %>
 </section>

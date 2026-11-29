@@ -1,9 +1,9 @@
-<%# locals: (baskets:, empty_text:, anchor:, home_delivery_cta_basket: nil, basket_contents_by_id: nil) %>
+<%# locals: (baskets:, empty_text:, anchor:, limit: nil, home_delivery_cta_basket: nil, basket_contents_by_id: nil) %>
 
 <% if baskets.empty? %>
   <p class="nocontent"><%= empty_text %></p>
 <% else %>
-  <% limit = params[:"all_#{anchor}"] ? 10_000 : 4 %>
+  <% limit ||= params[:"all_#{anchor}"] ? 10_000 : 4 %>
   <% visible_baskets = baskets.first(limit) %>
   <ul class="list">
     <% visible_baskets.each do |basket| %>

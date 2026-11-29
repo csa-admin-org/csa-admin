@@ -10,15 +10,17 @@ module Basket::Content
       visible = baskets.select(&:contents_visible?)
       return {} if visible.empty?
 
-      by_delivery = BasketContent
-        .where(delivery_id: visible.map(&:delivery_id).uniq)
-        .joins(:product).merge(BasketContent::Product.ordered)
-        .includes(:depots, product: :producer)
-        .group_by(&:delivery_id)
+      delivery_ids = visible.map(&:delivery_id).uniq
+      depot_ids = visible.filter_map(&:depot_id).uniq
+      return {} if depot_ids.empty?
+
+      contents = contents_for(delivery_ids, depot_ids)
+      depot_ids_by_content_id = depot_ids.many? ? depot_ids_for(contents, depot_ids) : nil
+      by_delivery = contents.group_by(&:delivery_id)
 
       visible.each_with_object({}) { |basket, grouped|
         matched = by_delivery.fetch(basket.delivery_id, []).select { |content|
-          content_for?(content, basket)
+          content_for?(content, basket, depot_ids_by_content_id)
         }
         grouped[basket.id] = matched if matched.any?
       }
@@ -26,9 +28,46 @@ module Basket::Content
 
     private
 
-    def content_for?(content, basket)
-      content.basket_quantity(basket.basket_size).positive? &&
-        content.depots.any? { |depot| depot.id == basket.depot_id }
+    def contents_for(delivery_ids, depot_ids)
+      BasketContent
+        .where(delivery_id: delivery_ids)
+        .where(depot_membership_sql, depot_ids)
+        .joins(:product).merge(BasketContent::Product.ordered)
+        .preload(:product)
+        .to_a
+    end
+
+    def depot_membership_sql
+      <<~SQL.squish
+        EXISTS (
+          SELECT 1 FROM basket_contents_depots
+          WHERE basket_contents_depots.basket_content_id = basket_contents.id
+            AND basket_contents_depots.depot_id IN (?)
+        )
+      SQL
+    end
+
+    def depot_ids_for(contents, depot_ids)
+      grouped = Hash.new { |hash, key| hash[key] = [] }
+      return grouped if contents.empty?
+
+      rows = BasketContent.with_connection { |connection|
+        connection.select_rows(BasketContent.sanitize_sql_array([ <<~SQL.squish, contents.map(&:id), depot_ids ]))
+          SELECT basket_content_id, depot_id
+          FROM basket_contents_depots
+          WHERE basket_content_id IN (?)
+            AND depot_id IN (?)
+        SQL
+      }
+      rows.each { |content_id, depot_id| grouped[content_id.to_i] << depot_id.to_i }
+      grouped
+    end
+
+    def content_for?(content, basket, depot_ids_by_content_id)
+      return false unless content.basket_quantity(basket.basket_size_id).positive?
+      return basket.depot_id.present? if depot_ids_by_content_id.nil?
+
+      depot_ids_by_content_id[content.id].include?(basket.depot_id)
     end
   end
 

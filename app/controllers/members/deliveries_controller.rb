@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Members::DeliveriesController < Members::BaseController
+  BASKETS_LIST_LIMIT = 4
+
   before_action :ensure_baskets
 
   def index
@@ -9,11 +11,9 @@ class Members::DeliveriesController < Members::BaseController
       @basket_contents = @next_basket.contents
     end
     @future_baskets =
-      Basket
-        .where(membership_id: current_member.memberships)
+      member_baskets
         .where.not(id: @next_basket)
         .coming
-        .includes(:membership, :absence, :basket_size, :depot, :shift_as_source, delivery: :basket_complements, baskets_basket_complements: :basket_complement)
     @this_week_baskets =
       member_baskets.between(Date.current.beginning_of_week...Date.current).to_a
     @past_baskets =
@@ -22,8 +22,9 @@ class Members::DeliveriesController < Members::BaseController
         .where.not(id: @this_week_baskets)
         .reorder(deliveries: { date: :desc })
         .to_a
+    @past_baskets_limit = params[:all_past_deliveries] ? 10_000 : BASKETS_LIST_LIMIT
     @basket_contents_by_basket_id =
-      Basket.contents_by_id(@this_week_baskets + @past_baskets)
+      Basket.contents_by_id(@this_week_baskets + @past_baskets.first(@past_baskets_limit))
     @home_delivery_overlays_by_delivery_id =
       HomeDeliveryAddress.by_delivery_id_for_member(current_member)
     @home_delivery_cta_basket = home_delivery_cta_basket
@@ -38,9 +39,17 @@ class Members::DeliveriesController < Members::BaseController
   end
 
   def member_baskets
+    membership_include = Current.org.basket_shift_enabled? ? { membership: :basket_shifts } : :membership
     Basket
       .where(membership_id: current_member.memberships)
-      .includes(:basket_size, :absence, :depot, :shift_as_source, delivery: :basket_complements, baskets_basket_complements: :basket_complement)
+      .includes(
+        membership_include,
+        :absence,
+        :basket_size,
+        :depot,
+        :shift_as_source,
+        delivery: :basket_complements,
+        baskets_basket_complements: :basket_complement)
   end
 
   def home_delivery_cta_basket

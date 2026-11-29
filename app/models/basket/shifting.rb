@@ -56,8 +56,7 @@ module Basket::Shifting
     return false unless member_shift_open?
     return false if absent? || !Current.org.within_absence_notice_period?(delivery.date)
 
-    open = membership.baskets.coming.not_absent.reject(&:shifted?)
-    open.first(2).include?(self)
+    direct_shift_basket_ids.include?(id)
   end
 
   # Admin one-step: create the absence if needed, then shift.
@@ -265,7 +264,25 @@ module Basket::Shifting
     basket.instance_variable_set(:@shift_complement_ids, ids)
   end
 
+  def direct_shift_basket_ids
+    cache = membership.instance_variable_get(:@direct_shift_basket_ids)
+    return cache if cache
+
+    shifted_delivery_ids =
+      if membership.basket_shifts.loaded?
+        membership.basket_shifts.map(&:source_delivery_id)
+      else
+        BasketShift.where(membership_id: membership_id).pluck(:source_delivery_id)
+      end
+    scope = membership.baskets.coming.not_absent
+    scope = scope.where.not(delivery_id: shifted_delivery_ids) if shifted_delivery_ids.any?
+    ids = scope.limit(2).pluck(:id)
+    membership.instance_variable_set(:@direct_shift_basket_ids, ids)
+  end
+
   def received_shift_delivery_ids
+    return membership.basket_shifts.map(&:target_delivery_id).uniq if membership.basket_shifts.loaded?
+
     cache = membership.instance_variable_get(:@received_shift_delivery_ids)
     return cache if cache
 

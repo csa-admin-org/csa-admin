@@ -31,7 +31,7 @@ module Membership::BasketShifts
   end
 
   def basket_shifts_count
-    basket_shifts.count
+    basket_shifts.size
   end
 
   private
