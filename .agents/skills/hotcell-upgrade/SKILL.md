@@ -23,6 +23,6 @@ Active Storage image processing runs in the `activestorage-hotcell` Kamal access
 4. Bump the pinned `basecamp/hotcell` `ref:` in the `hotcell` job of `.github/workflows/ci.yml` to the full commit SHA of the matching tag with a `# vX.Y.Z` comment.
 5. Run `bin/ci` until green.
 6. Ensure `kernel.yama.ptrace_scope >= 1` on `isle.thibaud.gg` (manual one-time host check; Hot Cell refuses to boot at `0`).
-7. Merge to `master` so the `Deploy` workflow builds, pushes, and boots/reboots `activestorage-hotcell` before deploying the app (or run `bin/hotcell-release` manually, with `--force` to force a rebuild), then check `bundle exec kamal hotcell-logs`.
+7. Merge to `main` so the `Deploy` workflow builds, pushes, and boots/reboots `activestorage-hotcell` before deploying the app (or run `bin/hotcell-release` manually, with `--force` to force a rebuild), then check `bundle exec kamal hotcell-logs`.
 
 If `.workbench/tasks/hotcell.md` exists in the checkout, check it for local operator notes.

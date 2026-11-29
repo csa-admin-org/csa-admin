@@ -44,7 +44,7 @@ A v4 API key is `id_token` and must contain `_`. A key without `_` is 401, inclu
 
 Login is `POST /auth/login` with `{ admin_key }`. The session `Authorization` header is `Bearer` plus base64 of `{ token, hash }` from `session_token` and `hashed_token`. Create an unscoped write key (`siteKeys` omitted, `readonly` not set). The token is returned once. If a key was created and the token was not saved, delete that key and mint another. Do not keep two current keys.
 
-Write it as `cap_api_key` in `config/credentials.yml.enc`. Kamal builds from a git clone of the main checkout and ignores an uncommitted file, a worktree commit, and `deploy --version` pointing at a local-only SHA. Commit on `master`, push, then `kamal deploy`. Deploying before the push lets the next CI deploy rebuild without the key and restore the 401.
+Write it as `cap_api_key` in `config/credentials.yml.enc`. Kamal builds from a git clone of the main checkout and ignores an uncommitted file, a worktree commit, and `deploy --version` pointing at a local-only SHA. Commit on `main`, push, then `kamal deploy`. Deploying before the push lets the next CI deploy rebuild without the key and restore the 401.
 
 Delete the old API key only after a rotate dry-run with the new key succeeds.
 

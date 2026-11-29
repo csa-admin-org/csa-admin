@@ -1,13 +1,13 @@
 name: Deploy
 
 on:
-  # Production deploy after CI on master. Job requires this repo, a successful
+  # Production deploy after CI on main. Job requires this repo, a successful
   # same-repo workflow_run, and checks out head_sha with persist-credentials: false.
   # jactionlint ignore=dangerous-triggers
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -23,7 +23,7 @@ jobs:
     if: >-
       github.repository == 'csa-admin-org/csa-admin' &&
       (
-        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
         (github.event.workflow_run.conclusion == 'success' &&
          github.event.workflow_run.head_repository.full_name == github.repository)
       )
@@ -57,16 +57,16 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      - name: Check head is latest master
+      - name: Check head is latest main
         id: check-head
         env:
           EVENT_NAME: ${{ github.event_name }}
           TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           if [ "$EVENT_NAME" = "workflow_run" ]; then
-            MASTER_SHA=$(git ls-remote origin refs/heads/master | cut -f1)
-            if [ -n "$MASTER_SHA" ] && [ "$TARGET_SHA" != "$MASTER_SHA" ]; then
-              echo "Skipping superseded commit $TARGET_SHA (master is at $MASTER_SHA)."
+            MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+            if [ -n "$MAIN_SHA" ] && [ "$TARGET_SHA" != "$MAIN_SHA" ]; then
+              echo "Skipping superseded commit $TARGET_SHA (main is at $MAIN_SHA)."
               echo "deploy=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
