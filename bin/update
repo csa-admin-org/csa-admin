@@ -224,6 +224,14 @@ FileUtils.chdir APP_ROOT do
   puts "\n== Updating gems (cooldown: #{cooldown} days) =="
   system! "bundle", "update", "--all", "--cooldown", cooldown
 
+  puts "\n== Updating Kamal lockfile (cooldown: #{cooldown} days) =="
+  system! "bundle", "lock",
+    "--gemfile=.kamal/Gemfile",
+    "--update",
+    "--bundler",
+    "--cooldown", cooldown,
+    "--add-checksums"
+
   puts "\n== Updating JS packages =="
   system! "bin/aube", "update"
 
