@@ -37,6 +37,7 @@ files:
 
 linter:
   enabled: true
+  failLevel: hint
   # # Additional patterns beyond the defaults for linting
   # include:
   #   - '**/*.xml.erb'

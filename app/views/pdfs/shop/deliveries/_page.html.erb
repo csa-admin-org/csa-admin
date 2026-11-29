@@ -1,10 +1,6 @@
 <div class="pdf-page shop-delivery-page">
   <div class="shop-delivery-top">
-    <img
-      class="shop-delivery-logo"
-      src="<%= logo_data_uri %>"
-      alt="<%= Current.org.name %>"
-    >
+    <%= image_tag logo_data_uri, class: "shop-delivery-logo", alt: Current.org.name %>
 
     <div class="shop-delivery-header">
       <div class="shop-delivery-member"><%= page.member_name %></div>

@@ -1,9 +1,5 @@
 <div class="pdf-page sepa-page">
-  <img
-    class="sepa-logo"
-    src="<%= @logo_data_uri %>"
-    alt="<%= Current.org.name %>"
-  >
+  <%= image_tag @logo_data_uri, class: "sepa-logo", alt: Current.org.name %>
 
   <h1 class="sepa-title"><%= t("sepa_mandate.pdf.title") %></h1>
 

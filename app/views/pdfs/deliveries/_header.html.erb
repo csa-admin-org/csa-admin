@@ -1,15 +1,13 @@
+<%# locals: (logo_data_uri:, title:, delivery_date:, announcement: nil, page: nil, total_pages: nil) %>
+
 <div class="delivery-top">
-  <img
-    class="delivery-logo"
-    src="<%= logo_data_uri %>"
-    alt="<%= Current.org.name %>"
-  >
+  <%= image_tag logo_data_uri, class: "delivery-logo", alt: Current.org.name %>
 
   <div class="delivery-header">
     <div class="delivery-header-title"><%= title %></div>
     <div class="delivery-header-date"><%= delivery_date %></div>
 
-    <% if local_assigns[:total_pages].to_i > 1 %>
+    <% if total_pages.to_i > 1 %>
       <div class="delivery-header-page">
         <%= page %> / <%= total_pages %>
       </div>
@@ -17,6 +15,6 @@
   </div>
 </div>
 
-<% if local_assigns[:announcement].present? %>
+<% if announcement.present? %>
   <div class="delivery-announcement"><%= announcement %></div>
 <% end %>

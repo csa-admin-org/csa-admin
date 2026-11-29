@@ -1,4 +1,6 @@
-<div class="delivery-depot-section<%= " has-announcement" if local_assigns[:has_announcement] %>">
+<%# locals: (table:, has_announcement: false) %>
+
+<div class="delivery-depot-section<%= " has-announcement" if has_announcement %>">
   <%= render "pdfs/deliveries/rotated_headers",
     headers: table.rotated_headers,
     width: table.width %>
@@ -43,7 +45,7 @@
     <tbody>
       <% table.rows.each do |row| %>
         <tr>
-          <td class="is-name-col is-member-cell is-align-<%= table.home_delivery ? "left" : "right" %><%= " is-absent" if row.absent %>">
+          <td class="is-name-col is-member-cell <%= table.home_delivery ? "is-align-left" : "is-align-right" %><%= " is-absent" if row.absent %>">
             <div class="delivery-member-name"><%= row.name %></div>
 
             <% if row.info.present? %>

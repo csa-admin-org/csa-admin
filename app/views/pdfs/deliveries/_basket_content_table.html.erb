@@ -1,4 +1,4 @@
-<div class="delivery-basket-content-section is-variant-<%= table.variant %>">
+<div class="delivery-basket-content-section <%= table.variant == :summary ? "is-variant-summary" : "is-variant-depot" %>">
   <h2
     class="delivery-basket-content-title"
     style="margin-left: <%= table.page_border %>pt;"
