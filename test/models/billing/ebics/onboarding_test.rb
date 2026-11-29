@@ -410,7 +410,7 @@ class Billing::EBICS::OnboardingTest < ActiveSupport::TestCase
     options = {
       now: Time.zone.parse("2026-07-05 10:00"),
       error_reporter: error_reporter,
-      key_generator: ->(_bits) { OpenSSL::PKey::RSA.generate(2048) },
+      key_generator: ->(_bits) { EbicsKeyStoreHelper.cached_rsa_key(2048, :onboarding) },
       version_probe_factory: -> { version_probe },
       capabilities_report_factory: capabilities_report_factory,
       capabilities_monitor_factory: capabilities_monitor_factory
@@ -539,8 +539,8 @@ class Billing::EBICS::OnboardingTest < ActiveSupport::TestCase
       @submitted_orders = []
       @admin_orders = []
       @bank_public_key_fetches = 0
-      @bank_x = OpenSSL::PKey::RSA.generate(2048)
-      @bank_e = OpenSSL::PKey::RSA.generate(2048)
+      @bank_x = EbicsKeyStoreHelper.cached_rsa_key(2048, :bank_x)
+      @bank_e = EbicsKeyStoreHelper.cached_rsa_key(2048, :bank_e)
     end
 
     def submit_initialization_order(order_type)

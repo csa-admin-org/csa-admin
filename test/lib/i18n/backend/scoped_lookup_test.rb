@@ -384,6 +384,7 @@ class I18n::Backend::ScopedLookupTest < ActiveSupport::TestCase
   end
 
   def clear
-    I18n.backend.reload!
+    translations = I18n.backend.send(:translations)
+    translations.each_value { |locale_data| locale_data.delete(:test_lookup) }
   end
 end

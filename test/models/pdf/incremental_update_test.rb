@@ -39,6 +39,8 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
   test "stamps all five locales and handles both sRGB and non-sRGB stamp PNGs" do
     invoice = invoices(:annual_fee)
     orig = render_invoice(invoice, locale: :en)
+    orig_doc = Pdfrb.parse(orig)
+    orig_pages = pdf_pages_from_doc(orig_doc)
 
     %w[en fr de it nl].each do |locale|
       path = Rails.root.join("app/assets/images/admin/canceled.#{locale}.png")
@@ -46,10 +48,11 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
 
       stamped = stamp_bytes(orig, locale: locale)
       assert_equal orig, stamped.byteslice(0, orig.bytesize)
-      assert_equal pdf_pages(orig), pdf_pages(stamped)
-      assert_stamped_pages(orig, stamped, expected_xobject: :CancelStampImg)
 
       doc = Pdfrb.parse(stamped)
+      assert_equal orig_pages, pdf_pages_from_doc(doc)
+      assert_stamped_docs(orig_doc, doc, expected_xobject: :CancelStampImg)
+
       img = resolve_xobject(doc, doc.pages.first, :CancelStampImg)
       if locale == "it"
         assert_equal :DeviceRGB, img[:ColorSpace]
@@ -122,8 +125,10 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
   end
 
   def assert_stamped_pages(orig_bytes, stamped_bytes, expected_xobject:)
-    orig_doc = Pdfrb.parse(orig_bytes)
-    stamped_doc = Pdfrb.parse(stamped_bytes)
+    assert_stamped_docs(Pdfrb.parse(orig_bytes), Pdfrb.parse(stamped_bytes), expected_xobject: expected_xobject)
+  end
+
+  def assert_stamped_docs(orig_doc, stamped_doc, expected_xobject:)
     assert_equal orig_doc.pages.count, stamped_doc.pages.count
 
     orig_doc.pages.zip(stamped_doc.pages).each do |orig_page, stamped_page|
@@ -137,6 +142,12 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
       assert_not_nil img
       assert_equal :Image, img[:Subtype]
       assert_not_nil img[:SMask]
+    end
+  end
+
+  def pdf_pages_from_doc(doc)
+    doc.pages.map do |page|
+      PDFTextHelper::Extractor.new(doc, page).tap { |e| e.process(page.decoded_content) }.strings
     end
   end
 

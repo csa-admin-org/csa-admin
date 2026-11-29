@@ -1,16 +1,21 @@
 # frozen_string_literal: true
 
-require "faker"
-
 module MembersHelper
+  @member_seq = 0
+
+  def self.next_seq
+    @member_seq += 1
+  end
+
   def build_member(attributes = {})
+    n = MembersHelper.next_seq
     Member.new({
-      name: Faker::Name.unique.name,
-      emails: [ Faker::Internet.unique.email, Faker::Internet.unique.email ].join(", "),
-      phones: Faker::Base.unique.numerify("+41 ## ### ## ##"),
-      street: Faker::Address.street_address,
-      city: Faker::Address.city,
-      zip: Faker::Address.zip,
+      name: "Member #{n}",
+      emails: "member-#{n}a@example.test, member-#{n}b@example.test",
+      phones: format("+41 79 %03d %02d %02d", 100 + ((n / 100) % 900), 10 + ((n / 10) % 90), 10 + (n % 90)),
+      street: "Street #{n}",
+      city: "City #{n}",
+      zip: format("%04d", 1000 + (n % 8999)),
       annual_fee: Current.org.annual_fee
     }.merge(attributes))
   end

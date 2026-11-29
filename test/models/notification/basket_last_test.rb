@@ -4,11 +4,7 @@ require "test_helper"
 
 class Notification::BasketLastTest < ActiveSupport::TestCase
   test "notify sends emails for last baskets" do
-    cycle = DeliveryCycle.create!(
-      delivery_cycles(:mondays).attributes.except("id", "created_at", "updated_at").merge(
-        periods_attributes: [ { from_fy_month: 1, to_fy_month: 12 } ]
-      )
-    )
+    cycle = delivery_cycles(:all)
     cycle_ids = DeliveryCycle.pluck(:id) - [ cycle.id ]
 
     mail_templates(:basket_last).update!(active: true, delivery_cycle_ids: cycle_ids)

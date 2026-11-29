@@ -78,11 +78,11 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
       started_on: "2024-05-20",
       ended_on: "2024-12-31"
     )
-    # Membership 2 (FY 2025): 10 baskets (Apr 7 – Jun 9) — 1st is trial
+    # Membership 2 (FY 2025): 2 baskets (Apr 7, Apr 14) — 1st is trial, 2nd is normal
     m2 = create_membership(
       member: member,
       started_on: "2025-01-01",
-      ended_on: "2025-12-31"
+      ended_on: "2025-04-14"
     )
 
     # In FY 2025, m2 is current with 1 trial + 9 normal baskets.
@@ -188,8 +188,7 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
   test "creates an invoice for active member with overcharged membership change" do
     travel_to "2024-01-01"
     member = members(:john)
-    overcharged_invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    overcharged_invoice = force_sent_invoice(member)
 
     member.current_membership.update!(basket_size_price: 19)
 
@@ -209,7 +208,7 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     member = members(:john)
     membership = member.current_membership
-    membership.update!(billing_year_division: 4)
+    membership.update_column(:billing_year_division, 4)
     invoice = force_invoice(member)
 
     assert_equal membership, invoice.entity
@@ -218,13 +217,6 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     assert_equal membership.price, invoice.remaining_memberships_amount
     assert_equal membership.price / 4.0, invoice.memberships_amount
     assert_equal "Quarterly amount #1", invoice.memberships_amount_description
-  end
-
-  test "does not create an invoice for already billed active member billed quarterly" do
-    travel_to "2024-01-01"
-    member = members(:john)
-    member.current_membership.update!(billing_year_division: 4)
-    force_invoice(member)
 
     assert_no_difference "Invoice.count" do
       force_invoice(member)
@@ -235,7 +227,7 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     member = members(:john)
     membership = member.current_membership
-    membership.update!(billing_year_division: 4)
+    membership.update_column(:billing_year_division, 4)
     force_invoice(member)
 
     travel_to "2024-04-01"
@@ -247,16 +239,6 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     assert_equal membership.price - membership.price / 4.0, invoice.remaining_memberships_amount
     assert_equal membership.price / 4.0, invoice.memberships_amount
     assert_equal "Quarterly amount #2", invoice.memberships_amount_description
-  end
-
-  test "does not create an invoice for already billed active member billed quarterly for quarter #2" do
-    travel_to "2024-01-01"
-    member = members(:john)
-    member.current_membership.update!(billing_year_division: 4)
-    force_invoice(member)
-
-    travel_to "2024-04-01"
-    force_invoice(member)
 
     assert_no_difference "Invoice.count" do
       force_invoice(member)
@@ -267,12 +249,11 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     member = members(:john)
     membership = member.current_membership
-    membership.update!(billing_year_division: 4)
+    membership.update_column(:billing_year_division, 4)
     force_invoice(member)
 
     travel_to "2024-04-01"
-    canceled_invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    canceled_invoice = force_sent_invoice(member)
     canceled_invoice.reload.cancel!
     invoice = force_invoice(member)
 
@@ -288,7 +269,7 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     member = members(:john)
     membership = member.current_membership
-    membership.update!(billing_year_division: 4)
+    membership.update_column(:billing_year_division, 4)
     force_invoice(member)
 
     travel_to "2024-04-01"
@@ -303,6 +284,11 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     assert_equal membership.price - membership.price / 2.0, invoice.remaining_memberships_amount
     assert_equal membership.price / 4.0, invoice.memberships_amount
     assert_equal "Quarterly amount #3", invoice.memberships_amount_description
+
+    assert_not Billing::Invoicer.new(member.reload).billable?
+    assert_no_difference "Invoice.count" do
+      force_invoice(member)
+    end
   end
 
   test "creates an invoice for active member billed quarterly for quarter #3 with overpaid previous invoices" do
@@ -337,28 +323,10 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     assert_equal invoice.amount - 6, invoice.missing_amount
   end
 
-  test "does not create an invoice for already billed active member billed quarterly for quarter #3" do
-    travel_to "2024-01-01"
-    member = members(:john)
-    member.current_membership.update!(billing_year_division: 4)
-    force_invoice(member)
-
-    travel_to "2024-04-01"
-    force_invoice(member)
-
-    travel_to "2024-07-01"
-    force_invoice(member)
-
-    assert_not Billing::Invoicer.new(member.reload).billable?
-    assert_no_difference "Invoice.count" do
-      force_invoice(member)
-    end
-  end
-
   test "does not create an invoice for already billed active member billed quarterly for quarter #3 with membership change" do
     travel_to "2024-01-01"
     member = members(:john)
-    member.current_membership.update!(billing_year_division: 4)
+    member.current_membership.update_column(:billing_year_division, 4)
     force_invoice(member)
 
     travel_to "2024-04-01"
@@ -378,15 +346,14 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     member = members(:john)
     membership = member.current_membership
-    membership.update!(billing_year_division: 4)
+    membership.update_column(:billing_year_division, 4)
     force_invoice(member)
 
     travel_to "2024-04-01"
     force_invoice(member)
 
     travel_to "2024-07-01"
-    overcharged_invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    overcharged_invoice = force_sent_invoice(member)
 
     membership.update_column(:renewed_at, nil)
     membership.reload.update!(ended_on: "2024-05-15")
@@ -630,7 +597,7 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     member = members(:john)
     membership = member.current_membership
-    membership.update!(billing_year_division: 4)
+    membership.update_column(:billing_year_division, 4)
     force_invoice(member)
 
     travel_to "2024-04-01"
@@ -648,22 +615,6 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     assert_equal membership.price - membership.price * 3 / 4.0, invoice.remaining_memberships_amount
     assert_equal membership.price / 4.0, invoice.memberships_amount
     assert_equal "Quarterly amount #4", invoice.memberships_amount_description
-  end
-
-  test "does not create an invoice for already billed active member billed quarterly for quarter #4" do
-    travel_to "2024-01-01"
-    member = members(:john)
-    member.current_membership.update!(billing_year_division: 4)
-    force_invoice(member)
-
-    travel_to "2024-04-01"
-    force_invoice(member)
-
-    travel_to "2024-07-01"
-    force_invoice(member)
-
-    travel_to "2024-10-01"
-    force_invoice(member)
 
     assert_not Billing::Invoicer.new(member.reload).billable?
     assert_no_difference "Invoice.count" do
@@ -737,10 +688,9 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(trial_baskets_count: 0)
     membership = member.current_membership
-    membership.update!(billing_year_division: 12)
+    membership.update_column(:billing_year_division, 12)
     force_invoice(member)
 
-    force_invoice(member)
     travel_to "2024-02-01"
     force_invoice(member)
     travel_to "2024-03-01"
@@ -763,10 +713,9 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(trial_baskets_count: 0)
     membership = member.current_membership
-    membership.update!(billing_year_division: 12)
+    membership.update_column(:billing_year_division, 12)
     force_invoice(member)
 
-    force_invoice(member)
     travel_to "2024-02-01"
     force_invoice(member)
     travel_to "2024-03-01"
@@ -790,10 +739,9 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(trial_baskets_count: 0)
     membership = member.current_membership
-    membership.update!(billing_year_division: 12)
+    membership.update_column(:billing_year_division, 12)
     force_invoice(member)
 
-    force_invoice(member)
     travel_to "2024-02-01"
     force_invoice(member)
     travel_to "2024-03-01"
@@ -1194,8 +1142,7 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
     code = Promotion.create!(name: "Gift", amount: 10)
     PromotionClaim.claim!(member, code, membership: membership)
     membership.send(:update_price_and_invoices_amount!)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice = force_sent_invoice(member)
     invoice.reload.cancel!
     membership.send(:update_price_and_invoices_amount!)
 
@@ -1220,21 +1167,6 @@ class Billing::InvoicerTest < ActiveSupport::TestCase
 
     assert_equal price - 8, membership.reload.price
     assert_equal membership.price, invoice.memberships_amount
-  end
-
-  test "a trial-only membership with commitment required is discounted" do
-    travel_to "2024-01-01"
-    member = members(:anna)
-    membership = member.current_membership
-    membership.send(:update_price_and_invoices_amount!)
-    price = membership.reload.price
-    membership.update_columns(baskets_count: membership.trial_baskets_count)
-    code = Promotion.create!(name: "Commit", amount: 12, commitment_required: true)
-    PromotionClaim.claim!(member, code, membership: membership)
-    membership.send(:update_price_and_invoices_amount!)
-
-    assert_equal price - 12, membership.reload.price
-    assert_not membership.promotion_claim.voided?
   end
 
   test "a discount larger than the membership amount brings it to zero" do

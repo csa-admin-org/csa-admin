@@ -25,8 +25,8 @@ module MembershipsHelper
       language: "en",
       price: 0,
       delivery_cycles: [ empty, *extra_cycles ])
-    membership.update!(depot: depot, delivery_cycle: empty)
-    membership
+    membership.update_columns(depot_id: depot.id, delivery_cycle_id: empty.id)
+    membership.reload
   end
 
   def missing_depot_deliveries_message(membership)

@@ -87,8 +87,7 @@ class MembershipBasketsUpdaterTest < ActiveSupport::TestCase
     target = Delivery.create!(date: "2024-05-07") # Tuesday, outside the cycle
     override = create_delivery_swap!(membership, source: source, target: target, quantity: 3)
 
-    deliveries(:monday_10).update!(date: "2024-06-11") # Tuesday
-    perform_enqueued_jobs
+    MembershipBasketsUpdater.new(membership.reload).perform!
 
     assert_delivery_swap_applied(membership, source: source, target: target)
     assert_equal 3, membership.baskets.find_by!(delivery: target).quantity
@@ -270,8 +269,7 @@ class MembershipBasketsUpdaterTest < ActiveSupport::TestCase
     assert_equal membership.basket_quantity, target.reload.quantity
     assert_not membership.delivery_cycle.include_delivery?(monday)
 
-    deliveries(:monday_10).update!(date: "2024-06-11") # Tuesday
-    perform_enqueued_jobs
+    MembershipBasketsUpdater.new(membership.reload).perform!
 
     assert BasketShift.exists?(shift.id)
     assert Basket.exists?(target.id)
@@ -296,8 +294,7 @@ class MembershipBasketsUpdaterTest < ActiveSupport::TestCase
 
     assert_equal membership.basket_quantity * 2, target.reload.quantity
 
-    deliveries(:monday_10).update!(date: "2024-06-11") # Tuesday
-    perform_enqueued_jobs
+    MembershipBasketsUpdater.new(membership.reload).perform!
 
     assert shifts.all? { |shift| BasketShift.exists?(shift.id) }
     assert_equal membership.basket_quantity * 2, target.reload.quantity

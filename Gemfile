@@ -130,4 +130,7 @@ group :test do
 
   # Stubs / Mocks
   gem "minitest-mock"
+
+  # Profiling
+  gem "test-prof", require: false
 end

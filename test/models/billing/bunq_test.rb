@@ -4,7 +4,7 @@ require "test_helper"
 
 class Billing::BunqTest < ActiveSupport::TestCase
   def setup
-    @private_key = OpenSSL::PKey::RSA.new(2048)
+    @private_key = cached_rsa_key(2048, :bunq)
     @base_credentials = {
       private_key: @private_key.to_pem,
       installation_token: "test_installation_token",

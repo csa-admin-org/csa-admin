@@ -3,11 +3,6 @@
 require "test_helper"
 
 class HandbookContentSearchTest < ActiveSupport::TestCase
-  setup do
-    Handbook.clear_pages_cache!
-    Handbook.clear_headings_cache!
-  end
-
   # -- Content matching --
 
   test "content_search finds term in page body that is not in any heading" do

@@ -137,6 +137,7 @@ class MailTemplateTest < ActiveSupport::TestCase
   end
 
   test "card delay accepts zero and defaults a blank value to 30" do
+    MailTemplate.where(title: "price_reduction_card_expiring").delete_all
     template = MailTemplate.new(title: "price_reduction_card_expiring")
 
     assert_equal 30, template.delay_in_days

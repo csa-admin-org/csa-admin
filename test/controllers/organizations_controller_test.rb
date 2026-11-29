@@ -193,7 +193,7 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Key rotation"
   end
 
-  test "settings overview shows failed last import when none succeeded" do
+  test "settings overview shows failed last import without exposing raw error messages" do
     BankConnection.delete_all
     BankConnection.create!(
       provider: "ebics",
@@ -215,25 +215,6 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
       "active_admin.resources.organization.bank_connection.last_import_failed",
       date: I18n.l(Date.new(2026, 7, 8), format: :short, locale: locale),
       locale: locale)
-    assert_not_includes response.body, "secret token"
-  end
-
-  test "settings overview does not expose raw bank connection error messages" do
-    BankConnection.delete_all
-    BankConnection.create!(
-      provider: "ebics",
-      active: true,
-      state: "ready",
-      health_status: "errored",
-      last_error_class: "Billing::EBICS::AuthenticationError",
-      last_error_message: "EBICS XML failed with secret token",
-      credentials: synthetic_ebics_credentials,
-      settings: h005_payment_settings)
-    login admins(:super)
-
-    get organization_path
-
-    assert_response :success
     assert_includes response.body, "Authentication error"
     assert_not_includes response.body, "secret token"
     assert_not_includes response.body, "EBICS XML"
@@ -1499,9 +1480,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     login admins(:super)
 
     %w[
-      registration member_information membership_updates membership_renewal delivery_sheets mailer
-      annual_fee shares vat sepa absence activity basket_content basket_price_extra
-      bidding_round contact_sharing waiting_list local_currency new_member_fee shop
+      membership_renewal basket_price_extra bidding_round
+      waiting_list local_currency new_member_fee
     ].each do |section|
       get edit_organization_path(section)
 

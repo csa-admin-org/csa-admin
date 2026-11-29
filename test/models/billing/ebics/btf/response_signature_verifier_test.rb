@@ -147,10 +147,10 @@ class Billing::EBICS::Btf::ResponseSignatureVerifierTest < ActiveSupport::TestCa
   end
 
   def bank_x
-    @bank_x ||= OpenSSL::PKey::RSA.generate(2048)
+    @bank_x ||= cached_rsa_key(2048, :bank_x)
   end
 
   def bank_e
-    @bank_e ||= OpenSSL::PKey::RSA.generate(2048)
+    @bank_e ||= cached_rsa_key(2048, :bank_e)
   end
 end

@@ -7,6 +7,7 @@
 #   bin/prism check
 #   bin/prism check app/models
 
+require "find"
 require "rubygems"
 require "bundler/setup"
 require "prism"
@@ -19,7 +20,7 @@ WARNINGS = %i[
   equal_in_conditional_3_3
 ].freeze
 
-SKIP = %w[.git .agents node_modules storage tmp vendor].freeze
+SKIP = %w[.git .agents .workbench log node_modules public storage tmp vendor].freeze
 EXTENSIONS = %w[.rb .rake .ru].freeze
 NAMES = %w[Gemfile Rakefile].freeze
 
@@ -34,19 +35,23 @@ def ruby_shebang?(path)
   line&.start_with?("#!") && line.match?(/\bruby\b/)
 end
 
-def skipped?(path)
-  SKIP.any? { |dir| path.split("/").include?(dir) }
-end
-
 def files(paths)
   roots = paths.empty? ? [ "." ] : paths
-  roots.flat_map { |root|
+  found = []
+  roots.each do |root|
     if File.file?(root)
-      [ root ]
+      found << root if ruby_file?(root)
     else
-      Dir.glob(File.join(root, "**", "*"), File::FNM_DOTMATCH)
+      Find.find(root) do |path|
+        if path != root && File.directory?(path) && SKIP.include?(File.basename(path))
+          Find.prune
+        elsif File.file?(path) && ruby_file?(path)
+          found << path
+        end
+      end
     end
-  }.uniq.select { |path| File.file?(path) && ruby_file?(path) && !skipped?(path) }.sort
+  end
+  found.uniq.sort
 end
 
 unless ARGV.first.nil? || ARGV.first == "check"

@@ -2,5 +2,16 @@
   "printWidth": 100,
   "semi": false,
   "trailingComma": "none",
-  "ignorePatterns": ["*.yaml", "*.yml", "*.tmp", "vendor/**", ".agents/**", ".cursor/**"]
+  "ignorePatterns": [
+    "*.yaml",
+    "*.yml",
+    "*.tmp",
+    "vendor/**",
+    ".agents/**",
+    ".cursor/**",
+    ".workbench/**",
+    "log/**",
+    "storage/**",
+    "tmp/**"
+  ]
 }

@@ -153,7 +153,7 @@ class Membership::PricingTest < ActiveSupport::TestCase
     Basket.unscoped.update_all(price_extra: 0)
     assert_not Membership.basket_price_extra_used?
 
-    create_membership(basket_price_extra: 2)
+    memberships(:bob).update_column(:basket_price_extra, 2)
     assert Membership.basket_price_extra_used?
   end
 
@@ -219,14 +219,13 @@ class Membership::PricingTest < ActiveSupport::TestCase
     # One delivery each at 1.02: per-complement rounds to 1.00+1.00; one global
     # round of 2.04 would yield 2.05.
     membership = create_membership(
+      started_on: "2024-04-04",
+      ended_on: "2024-04-05",
       delivery_cycle: delivery_cycles(:thursdays),
       memberships_basket_complements_attributes: {
         "0" => { basket_complement_id: bread_id, price: "1.02", quantity: 1 },
         "1" => { basket_complement_id: eggs_id, price: "1.02", quantity: 1 }
       })
-    membership.baskets.billable.offset(1).find_each do |basket|
-      basket.baskets_basket_complements.delete_all
-    end
 
     assert_equal 1.0, membership.basket_complement_total_price(basket_complements(:bread))
     assert_equal 1.0, membership.basket_complement_total_price(basket_complements(:eggs))
@@ -337,17 +336,15 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
-    membership.update!(billing_year_division: 1)
+    membership.update_column(:billing_year_division, 1)
 
     travel_to "2024-05-01"
     Current.reset # clear memoized fiscal_year after travel_to
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice = force_sent_invoice(member)
     membership.reload.update!(ended_on: "2024-05-15")
 
     assert_difference -> { membership.reload.invoices_amount }, -invoice.amount do
       membership.cancel_overcharged_invoice!
-      perform_enqueued_jobs
     end
     assert_equal "canceled", invoice.reload.state
   end
@@ -357,16 +354,13 @@ class Membership::PricingTest < ActiveSupport::TestCase
     membership = memberships(:jane)
 
     travel_to "2024-01-01"
-    invoice_1 = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice_1 = force_sent_invoice(member)
 
     travel_to "2024-04-01"
-    invoice_2 = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice_2 = force_sent_invoice(member)
 
     travel_to "2024-07-01"
-    invoice_3 = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice_3 = force_sent_invoice(member)
 
     membership.update!(baskets_annual_price_change: -250)
 
@@ -384,9 +378,8 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
 
-    membership.update!(billing_year_division: 1)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    membership.update_column(:billing_year_division, 1)
+    invoice = force_sent_invoice(member)
     membership.baskets.first.update!(basket_size_price: 29)
 
     assert_difference -> { membership.reload.invoices_amount }, -invoice.amount do
@@ -402,9 +395,8 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
 
-    membership.update!(billing_year_division: 1)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    membership.update_column(:billing_year_division, 1)
+    invoice = force_sent_invoice(member)
 
     last_basket = membership.baskets.last
     assert_difference -> { membership.baskets.billable.count }, -1 do
@@ -427,9 +419,8 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
 
-    membership.update!(billing_year_division: 1)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    membership.update_column(:billing_year_division, 1)
+    invoice = force_sent_invoice(member)
 
     travel_to "2025-01-01"
     Current.reset # clear memoized fiscal_year after travel_to
@@ -447,9 +438,8 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
 
-    membership.update!(billing_year_division: 1)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    membership.update_column(:billing_year_division, 1)
+    invoice = force_sent_invoice(member)
 
     membership.reload
     membership.update!(memberships_basket_complements_attributes: {
@@ -471,11 +461,10 @@ class Membership::PricingTest < ActiveSupport::TestCase
     membership.update_column(:billing_year_division, 12)
 
     travel_to "2024-01-01"
-    sent_invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    sent_invoice = force_sent_invoice(member)
     travel_to "2024-02-01"
     not_sent_invoice = force_invoice(member, send_email: false)
-    perform_enqueued_jobs
+    not_sent_invoice.process!
 
     travel_to "2024-03-01"
     assert_difference -> { Invoice.not_canceled.reload.count }, -2 do
@@ -490,10 +479,9 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
-    membership.update!(billing_year_division: 1)
+    membership.update_column(:billing_year_division, 1)
     membership.send(:update_price_and_invoices_amount!)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice = force_sent_invoice(member)
     price = membership.reload.price
     code = Promotion.create!(name: "Gift", amount: 50)
 
@@ -513,14 +501,12 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
-    membership.update!(billing_year_division: 1)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    membership.update_column(:billing_year_division, 1)
+    invoice = force_sent_invoice(member)
     first = Promotion.create!(name: "Gift", amount: 50)
     second = Promotion.create!(name: "Other", amount: 80)
     membership.promotion_id = first.id
     membership.send(:update_price_and_invoices_amount!)
-    perform_enqueued_jobs
     replacement = membership.invoices.not_canceled.order(:id).last
 
     membership.promotion_id = second.id
@@ -540,13 +526,12 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
-    membership.update!(billing_year_division: 1)
+    membership.update_column(:billing_year_division, 1)
     code = Promotion.create!(name: "Gift", amount: 50)
     membership.promotion_id = code.id
     membership.send(:update_price_and_invoices_amount!)
     price = membership.reload.price
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice = force_sent_invoice(member)
 
     membership.reload
     membership.promotion_id = ""
@@ -563,12 +548,11 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
-    membership.update!(billing_year_division: 1)
+    membership.update_column(:billing_year_division, 1)
     code = Promotion.create!(name: "Gift", amount: 50)
     membership.promotion_id = code.id
     membership.send(:update_price_and_invoices_amount!)
-    invoice = force_invoice(member, send_email: true)
-    perform_enqueued_jobs
+    invoice = force_sent_invoice(member)
 
     membership.reload
     membership.promotion_id = code.id
@@ -624,10 +608,11 @@ class Membership::PricingTest < ActiveSupport::TestCase
     member = members(:jane)
     member.update!(annual_fee: 0)
     membership = memberships(:jane)
-    membership.update!(billing_year_division: 2)
+    membership.update_column(:billing_year_division, 2)
     membership.send(:update_price_and_invoices_amount!)
-    invoice = Billing::Invoicer.new(member, billing_year_division: 2).invoice(send_email: true)
-    perform_enqueued_jobs
+    invoice = Billing::Invoicer.new(member, billing_year_division: 2).invoice(send_email: false)
+    invoice.process!
+    invoice.mark_as_sent!
     code = Promotion.create!(name: "Small", amount: 10)
 
     membership.reload

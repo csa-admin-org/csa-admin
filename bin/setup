@@ -21,14 +21,14 @@ FileUtils.chdir APP_ROOT do
     hotcell_env = { "BUNDLE_GEMFILE" => File.join(APP_ROOT, "hotcell/Gemfile") }
     system(hotcell_env, "bundle check") || system!(hotcell_env, "bundle install")
   end
-  system!("bin/aube", ENV["CI"] ? "ci" : "install")
-
-  next if ARGV.include?("--dependencies-only")
+  system!("bin/aube", ENV["GITHUB_ACTIONS"] ? "ci" : "install")
 
   puts "\n== Copying sample files =="
   unless File.exist?("config/tenant.yml")
     FileUtils.cp "config/tenant.yml.example", "config/tenant.yml"
   end
+
+  next if ARGV.include?("--dependencies-only")
 
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"

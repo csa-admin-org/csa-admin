@@ -10,7 +10,7 @@ class Billing::EBICS::Btf::UploadPayloadTest < ActiveSupport::TestCase
   SIGNATURE_NAMESPACE = Billing::EBICS::Btf::UploadPayload::SIGNATURE_NAMESPACE
 
   test "encrypts order data and S002 signature data" do
-    bank_e = OpenSSL::PKey::RSA.generate(2048)
+    bank_e = cached_rsa_key(2048, :bank_e)
     client = Billing::EBICS::KeyStore.new(synthetic_ebics_credentials(bank_e: bank_e))
     payload = Billing::EBICS::Btf::UploadPayload.new(
       client: client,

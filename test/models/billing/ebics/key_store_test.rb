@@ -86,8 +86,8 @@ class Billing::EBICS::KeyStoreTest < ActiveSupport::TestCase
   end
 
   test "uses public-only bank keys for encryption and signature verification" do
-    bank_x = OpenSSL::PKey::RSA.generate(2048)
-    bank_e = OpenSSL::PKey::RSA.generate(2048)
+    bank_x = cached_rsa_key(2048, :bank_x)
+    bank_e = cached_rsa_key(2048, :bank_e)
     store = Billing::EBICS::KeyStore.new(credentials_with_bank_keys(bank_x: bank_x, bank_e: bank_e))
     message = "signed bank response"
     signature = bank_x.sign(OpenSSL::Digest::SHA256.new, message)

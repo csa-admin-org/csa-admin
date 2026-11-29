@@ -3,11 +3,30 @@
 require "fileutils"
 
 module TestHotCellServer
+  module LazyRoot
+    def root
+      return super if defined?(@root) && !@root.nil?
+
+      TestHotCellServer.ensure_started!
+      super
+    end
+  end
+
   class << self
+    attr_writer :worker
+
     def ensure_started!
       return if running?
 
-      start
+      start(worker: @worker)
+    end
+
+    def reset_for_worker!(worker)
+      @worker = worker
+      @pid = nil
+      @root = nil
+      @owner_pid = nil
+      HotCell.root = nil
     end
 
     def start(worker: nil)
@@ -93,3 +112,5 @@ module TestHotCellServer
     end
   end
 end
+
+HotCell.singleton_class.prepend(TestHotCellServer::LazyRoot)

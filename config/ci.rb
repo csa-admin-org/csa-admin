@@ -13,7 +13,7 @@
 #   bin/ci -g security -f
 
 CI.run do
-  step "Setup", "bin/setup", "--skip-server"
+  step "Setup", "bin/setup", "--dependencies-only"
 
   group "Style", parallel: 12 do
     step "Style: Prism", "bin/prism", "check"
@@ -23,7 +23,7 @@ CI.run do
     step "Style: RuboCop", "bin/rubocop", "--parallel", "--format", "simple"
     step "Style: Oxlint", "bin/oxlint", "app/javascript"
     step "Style: Stylelint", "bin/stylelint", "app/assets/stylesheets/**/*.css"
-    step "Style: Herb lint", "bin/herb", "lint", "."
+    step "Style: Herb lint", "bin/herb", "lint", ".", "--no-custom-rules"
     step "Style: Jactionlint", "bin/jactionlint"
     step "Style: Shellcheck", "bin/shellcheck",
       ".kamal/hooks/pre-deploy",
@@ -42,9 +42,11 @@ CI.run do
   end
 
   group "Tests" do
-    step "Tests: Herb", "env", "-u", "TENANT", "RAILS_ENV=test", "bin/rails", "herb:check"
     step "Tests: Rails", "bin/rails", "test:all"
-    step "Tests: Seeds", "env", "-u", "TENANT", "RAILS_ENV=test", "bin/rails", "db:seed:replant"
+    group "Tests: Checks", parallel: 2 do
+      step "Tests: Herb", "env", "-u", "TENANT", "RAILS_ENV=test", "bin/rails", "herb:check"
+      step "Tests: Seeds", "env", "-u", "TENANT", "RAILS_ENV=test", "bin/rails", "db:seed:replant"
+    end
   end
 
   # Optional: set a green GitHub commit status to unblock PR merge.

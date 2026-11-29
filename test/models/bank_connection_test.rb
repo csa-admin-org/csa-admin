@@ -497,9 +497,9 @@ class BankConnectionTest < ActiveSupport::TestCase
       provider: "ebics",
       active: true,
       state: "ready",
-      credentials: synthetic_ebics_credentials(key_material: key_material.merge("HOSTID.X002" => OpenSSL::PKey::RSA.generate(2048))),
+      credentials: synthetic_ebics_credentials(key_material: key_material.merge("HOSTID.X002" => cached_rsa_key(2048, :alt_bank_x))),
       settings: h005_settings)
-    participant_key = OpenSSL::PKey::RSA.generate(2048)
+    participant_key = cached_rsa_key(2048, :a006)
     public_participant_key = BankConnection.new(
       provider: "ebics",
       active: true,

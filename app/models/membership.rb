@@ -356,13 +356,14 @@ class Membership < ApplicationRecord
 
   def finalize_after_create!
     update_renewal_of_previous_membership_after_creation
-    update_member_and_baskets!
   end
 
   def finalize_after_save!
+    price_updated = false
     update_member_and_baskets!
+    price_updated = true
   ensure
-    update_price_and_invoices_amount!
+    update_price_and_invoices_amount! unless price_updated || destroyed?
   end
 
   # after_commit no longer has saved_change. A commitment claim voids only
@@ -457,13 +458,17 @@ class Membership < ApplicationRecord
   end
 
   def create_baskets!(range = period)
-    delivery_cycle.deliveries_in(range).each do |delivery|
-      create_basket!(delivery)
+    ActiveRecord::Base.no_touching do
+      delivery_cycle.deliveries_in(range).each do |delivery|
+        create_basket!(delivery)
+      end
     end
   end
 
   def destroy_baskets!(range)
-    baskets.between(range).destroy_all
+    ActiveRecord::Base.no_touching do
+      baskets.between(range).destroy_all
+    end
   end
 
   def clear_member_waiting_info!

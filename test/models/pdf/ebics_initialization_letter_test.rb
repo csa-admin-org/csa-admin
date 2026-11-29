@@ -71,7 +71,7 @@ class PDF::EBICSInitializationLetterTest < ActiveSupport::TestCase
   def initialized_connection
     Billing::EBICS::Onboarding.new(
       now: Time.zone.parse("2026-07-05 10:00"),
-      key_generator: ->(_bits) { OpenSSL::PKey::RSA.generate(2048) },
+      key_generator: ->(_bits) { cached_rsa_key(2048, :onboarding) },
       version_probe_factory: -> { SuccessfulVersionProbe.new }).initialize_connection!(
         url: "https://ebics.example.test",
         host_id: "HOSTID",

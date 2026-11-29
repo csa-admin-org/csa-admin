@@ -67,15 +67,20 @@ class Handbook
 
   def doc
     @doc ||= begin
-      markdown = File.read(filepath)
-      markdown = self.class.filter_country_sections(markdown)
-      html = Kramdown::Document.new(ERB.new(markdown).result(@context)).to_html
+      html = Kramdown::Document.new(ERB.new(filtered_markdown).result(@context)).to_html
       Nokogiri::HTML::DocumentFragment.parse(html)
     end
   end
 
   def title
-    @title ||= doc.at_css("h1")&.text
+    @title ||= begin
+      if (heading = filtered_markdown[/^#\s+(.+)$/, 1])
+        rendered = heading.include?("<%") ? ERB.new(heading).result(@context) : heading
+        rendered.strip
+      else
+        doc.at_css("h1")&.text
+      end
+    end
   end
 
   def subtitles
@@ -95,9 +100,7 @@ class Handbook
   # True when the page has visible content after country-section filtering.
   # Cheaper than rendering body — reads the raw file and checks for an H1.
   def content?
-    raw = File.read(filepath)
-    filtered = self.class.filter_country_sections(raw)
-    filtered.match?(/^#\s+.+$/)
+    filtered_markdown.match?(/^#\s+.+$/)
   end
 
   def <=>(other)
@@ -111,4 +114,10 @@ class Handbook
     name == "getting_started" ? 0 : 1
   end
   protected :pinned_rank
+
+  private
+
+  def filtered_markdown
+    @filtered_markdown ||= self.class.filter_country_sections(File.read(filepath))
+  end
 end

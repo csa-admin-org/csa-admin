@@ -16,6 +16,8 @@ module Billing
       KEY_BLOB_SALT_BYTES = 16
       KEY_BLOB_IV_BYTES = 12
 
+      class_attribute :key_blob_iterations, default: KEY_BLOB_ITERATIONS
+
       attr_reader :credentials, :keys, :url, :host_id, :user_id, :partner_id
 
       def self.encrypt_keys(keys, secret)
@@ -27,7 +29,7 @@ module Billing
         iv = SecureRandom.random_bytes(KEY_BLOB_IV_BYTES)
         cipher = OpenSSL::Cipher.new(KEY_BLOB_CIPHER)
         cipher.encrypt
-        cipher.key = derive_key(secret, salt, KEY_BLOB_ITERATIONS, cipher.key_len)
+        cipher.key = derive_key(secret, salt, key_blob_iterations, cipher.key_len)
         cipher.iv = iv
         cipher.auth_data = ""
         ciphertext = cipher.update(key.to_pem) + cipher.final
@@ -36,7 +38,7 @@ module Billing
           "version" => KEY_BLOB_VERSION,
           "cipher" => KEY_BLOB_CIPHER,
           "kdf" => KEY_BLOB_KDF,
-          "iterations" => KEY_BLOB_ITERATIONS,
+          "iterations" => key_blob_iterations,
           "salt" => Base64.strict_encode64(salt),
           "iv" => Base64.strict_encode64(iv),
           "auth_tag" => Base64.strict_encode64(cipher.auth_tag),

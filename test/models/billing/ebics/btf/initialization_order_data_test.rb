@@ -87,9 +87,9 @@ class Billing::EBICS::Btf::InitializationOrderDataTest < ActiveSupport::TestCase
 
   def client
     @client ||= Billing::EBICS::KeyStore.new(synthetic_ebics_credentials(key_material: {
-      "A006" => OpenSSL::PKey::RSA.generate(2048),
-      "X002" => OpenSSL::PKey::RSA.generate(2048),
-      "E002" => OpenSSL::PKey::RSA.generate(2048)
+      "A006" => cached_rsa_key(2048, :a006),
+      "X002" => cached_rsa_key(2048, :x002),
+      "E002" => cached_rsa_key(2048, :e002)
     }))
   end
 

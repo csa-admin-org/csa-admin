@@ -49,28 +49,37 @@ class DatabaseRakeTest < ActiveSupport::TestCase
   end
 
   test "ensure_tenant_databases_initialized still loads a schema-dump shard by default" do
-    with_uninitialized_tenant(schema_dump: "schema.rb") do |path|
-      capture_io { ensure_tenant_databases_initialized }
-
-      assert_includes sqlite_table_names(path), "organizations"
+    loaded = []
+    with_uninitialized_tenant(schema_dump: "schema.rb") do |_path|
+      ActiveRecord::Tasks::DatabaseTasks.stub(:load_schema, ->(db_config, format, file) { loaded << [ db_config.name, format, file ] }) do
+        capture_io { ensure_tenant_databases_initialized }
+      end
     end
+
+    assert_equal [ [ "ensure_tmp", :ruby, Rails.root.join("db/schema.rb").to_s ] ], loaded
   end
 
   test "ensure_tenant_databases_initialized skips schema-dump shards when asked" do
-    with_uninitialized_tenant(schema_dump: "schema.rb") do |path|
-      out, = capture_io { ensure_tenant_databases_initialized(except_schema_dump: true) }
-
-      assert_not_includes out, "Loading schema"
-      assert_not_includes sqlite_table_names(path), "organizations"
+    loaded = []
+    with_uninitialized_tenant(schema_dump: "schema.rb") do |_path|
+      ActiveRecord::Tasks::DatabaseTasks.stub(:load_schema, ->(db_config, format, file) { loaded << [ db_config.name, format, file ] }) do
+        out, = capture_io { ensure_tenant_databases_initialized(except_schema_dump: true) }
+        assert_not_includes out, "Loading schema"
+      end
     end
+
+    assert_empty loaded
   end
 
   test "ensure_tenant_databases_initialized still loads shards without a schema dump when skipping dumps" do
-    with_uninitialized_tenant(schema_dump: false) do |path|
-      capture_io { ensure_tenant_databases_initialized(except_schema_dump: true) }
-
-      assert_includes sqlite_table_names(path), "organizations"
+    loaded = []
+    with_uninitialized_tenant(schema_dump: false) do |_path|
+      ActiveRecord::Tasks::DatabaseTasks.stub(:load_schema, ->(db_config, format, file) { loaded << [ db_config.name, format, file ] }) do
+        capture_io { ensure_tenant_databases_initialized(except_schema_dump: true) }
+      end
     end
+
+    assert_equal [ [ "ensure_tmp", :ruby, Rails.root.join("db/schema.rb").to_s ] ], loaded
   end
 
   private

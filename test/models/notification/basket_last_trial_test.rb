@@ -15,12 +15,12 @@ class Notification::BasketLastTrialTest < ActiveSupport::TestCase
     member = create_member(emails: "anybody@doe.com")
 
     travel_to "2024-04-01"
-    create_membership(started_on: "2024-04-01")
-    create_membership(started_on: "2024-04-15", member: create_member)
-    create_membership(started_on: "2024-04-08", member: member)
-    create_membership(started_on: "2024-04-08", member: create_member, delivery_cycle: cycle)
-    create_membership(started_on: "2024-04-08", member: create_member, ended_on: "2024-04-15")
-    create_membership(started_on: "2024-04-08", member: create_member, last_trial_basket_sent_at: 1.minute.ago)
+    create_membership(started_on: "2024-04-01", ended_on: "2024-04-22")
+    create_membership(started_on: "2024-04-15", ended_on: "2024-04-29", member: create_member)
+    create_membership(started_on: "2024-04-08", ended_on: "2024-04-22", member: member)
+    create_membership(started_on: "2024-04-08", ended_on: "2024-04-22", member: create_member, delivery_cycle: cycle)
+    create_membership(started_on: "2024-04-08", ended_on: "2024-04-15", member: create_member)
+    create_membership(started_on: "2024-04-08", ended_on: "2024-04-22", member: create_member, last_trial_basket_sent_at: 1.minute.ago)
 
     travel_to "2024-04-15"
     assert_difference -> { BasketMailer.deliveries.size }, 1 do

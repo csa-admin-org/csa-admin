@@ -71,7 +71,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
   test "prepares encrypted pending 4096-bit participant keys without changing active keys" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
     active_keys = connection.credentials.to_h.fetch("keys")
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
 
     report = key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
     connection.reload
@@ -108,7 +108,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "builds sanitized HCS request metadata without printing EBICS XML or secrets" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
 
     validation = key_rotation(connection.reload).request_build_validation
@@ -126,7 +126,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
   test "submit verify and promote keep active keys untouched until verification" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
     active_keys = connection.credentials.to_h.deep_stringify_keys.fetch("keys")
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     client = FakeBtfClient.new
 
     rotation = key_rotation(connection, key_generator: -> { generated_key }, btf_client: client)
@@ -158,7 +158,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
   test "perform reloads persisted state between submit verify and promote" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
     active_keys = connection.credentials.to_h.deep_stringify_keys.fetch("keys")
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     client = FakeBtfClient.new
     key_rotation(connection, key_generator: -> { generated_key }, btf_client: client).prepare_pending!
 
@@ -178,7 +178,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "promotion requires verified pending keys" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
 
     error = assert_raises(Billing::EBICS::UnsupportedOperation) do
@@ -190,7 +190,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "submit records uncertain HCS state before live failures and sanitizes persisted failure" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
 
     error = assert_raises(Billing::EBICS::UnsupportedOperation) do
@@ -213,7 +213,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "submit refuses to retry an uncertain HCS outcome" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
     assert_raises(Billing::EBICS::UnsupportedOperation) do
       key_rotation(connection.reload, btf_client: FailingKeyChangeClient.new("connection lost after HCS")).submit_pending!
@@ -230,7 +230,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "claims HCS before the live request and stops a competing caller" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
 
     competing_client = FakeBtfClient.new
@@ -251,7 +251,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "claims pending verification and stops a competing caller" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
     key_rotation(connection.reload, btf_client: FakeBtfClient.new).submit_pending!
 
@@ -271,7 +271,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "verify can recover an uncertain submitted HCS without retrying HCS" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
     assert_raises(Billing::EBICS::UnsupportedOperation) do
       key_rotation(connection.reload, btf_client: FailingKeyChangeClient.new("connection lost after HCS")).submit_pending!
@@ -289,7 +289,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "does not discard a pending rotation after HCS starts with an uncertain outcome" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
     assert_raises(Billing::EBICS::UnsupportedOperation) do
       key_rotation(connection.reload, btf_client: FailingKeyChangeClient.new("connection lost after HCS")).submit_pending!
@@ -306,7 +306,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
   test "discard pending keeps active keys and removes pending rotation" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
     active_keys = connection.credentials.to_h.deep_stringify_keys.fetch("keys")
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
 
     report = key_rotation(connection.reload).discard_pending!(reason: "bank_rejected_hcs")
@@ -338,7 +338,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
 
   test "purges retained previous keys after verified rotation" do
     connection = create_ebics_connection(capabilities: hcs_capabilities)
-    generated_key = OpenSSL::PKey::RSA.generate(4096)
+    generated_key = cached_rsa_key(4096, :rotated)
     client = FakeBtfClient.new
     rotation = key_rotation(connection, key_generator: -> { generated_key }, btf_client: client)
     rotation.prepare_pending!
@@ -394,9 +394,9 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
   def key_material(keysize)
     return if keysize == 2048
 
-    participant_key = OpenSSL::PKey::RSA.generate(keysize)
-    bank_x = OpenSSL::PKey::RSA.generate(2048)
-    bank_e = OpenSSL::PKey::RSA.generate(2048)
+    participant_key = cached_rsa_key(keysize, :participant)
+    bank_x = cached_rsa_key(2048, :bank_x)
+    bank_e = cached_rsa_key(2048, :bank_e)
 
     {
       "A006" => participant_key,

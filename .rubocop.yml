@@ -11,7 +11,12 @@ AllCops:
   StringLiteralsFrozenByDefault: true
   Exclude:
     - "**/*.tmp"
-    - "agents/*"
+    - ".agents/**/*"
+    - ".workbench/**/*"
+    - "node_modules/**/*"
+    - "storage/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
 
 Layout/LineLength:
   Max: 100

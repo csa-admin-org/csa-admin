@@ -17,6 +17,9 @@ WebMock.disable_net_connect!
 
 Dir[Rails.root.join("test/support/**/*.rb")].each { |f| require f }
 
+TEST_PROF_ENV_PATTERN = /\A(EVENT_PROF|TAG_PROF|FDOC|SAMPLE|TEST_(MEM|RUBY|STACK)_PROF|TEST_VERNIER|TPS_PROF)/
+require "test_prof" if ENV.keys.any? { it.match?(TEST_PROF_ENV_PATTERN) }
+
 Minitest.load_plugins
 Minitest::Test.make_my_diffs_pretty!
 
@@ -60,7 +63,7 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
 
     parallelize_setup do |worker|
-      TestHotCellServer.start(worker: worker)
+      TestHotCellServer.reset_for_worker!(worker)
     end
 
     parallelize_teardown do
@@ -71,7 +74,6 @@ module ActiveSupport
     fixtures :all
 
     setup do
-      TestHotCellServer.ensure_started!
       Tenant.connect("acme")
       skip_invoice_pdf
       skip_sepa_mandate_pdf

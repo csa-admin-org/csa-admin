@@ -6,6 +6,13 @@ module BillingHelper
     Billing::Invoicer.force_invoice!(member, **options)
   end
 
+  def force_sent_invoice(member, **options)
+    force_invoice(member, **options).tap do |invoice|
+      invoice.process!
+      invoice.mark_as_sent!
+    end
+  end
+
   def swiss_qr_ref(invoice)
     Billing::SwissQRReference.new(invoice)
   end

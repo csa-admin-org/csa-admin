@@ -19,6 +19,12 @@ framework: actionview
 files:
   # Patterns to exclude (can exclude defaults too)
   exclude:
+    - '.agents/**/*'
+    - '.workbench/**/*'
+    - 'hotcell/**/*'
+    - 'log/**/*'
+    - 'node_modules/**/*'
+    - 'storage/**/*'
     - 'tmp/**/*'
     - 'vendor/**/*'
     - 'lib/templates/erb/scaffold/**/*'

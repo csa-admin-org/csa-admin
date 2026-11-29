@@ -4,6 +4,10 @@ default: &default
   timeout: 10_000 # milliseconds
   pragmas:
     cache_size: 20_000 # Keeps more pages in memory, improving read performance.
+    <% if Rails.env.test? %>
+    synchronous: "off"
+    temp_store: memory
+    <% end %>
   extensions:
     - SQLean::Text
     - SQLean::Time

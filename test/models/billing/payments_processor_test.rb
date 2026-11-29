@@ -363,7 +363,7 @@ class Billing::PaymentsProcessorTest < ActiveSupport::TestCase
 
   def bunq_credentials
     {
-      private_key: OpenSSL::PKey::RSA.new(2048).to_pem,
+      private_key: cached_rsa_key(2048, :bunq).to_pem,
       installation_token: "test_installation_token",
       api_key: "test_api_key",
       user_id: 12345,

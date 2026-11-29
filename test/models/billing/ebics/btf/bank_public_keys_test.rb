@@ -6,8 +6,8 @@ require "openssl"
 
 class Billing::EBICS::Btf::BankPublicKeysTest < ActiveSupport::TestCase
   test "parses HPB bank authentication and encryption public keys" do
-    bank_x = OpenSSL::PKey::RSA.generate(2048)
-    bank_e = OpenSSL::PKey::RSA.generate(2048)
+    bank_x = cached_rsa_key(2048, :bank_x)
+    bank_e = cached_rsa_key(2048, :bank_e)
 
     public_keys = Billing::EBICS::Btf::BankPublicKeys.new(
       host_id: "multivia",
@@ -21,8 +21,8 @@ class Billing::EBICS::Btf::BankPublicKeysTest < ActiveSupport::TestCase
   end
 
   test "rejects non-H005 HPB response order data" do
-    bank_x = OpenSSL::PKey::RSA.generate(2048)
-    bank_e = OpenSSL::PKey::RSA.generate(2048)
+    bank_x = cached_rsa_key(2048, :bank_x)
+    bank_e = cached_rsa_key(2048, :bank_e)
 
     public_keys = Billing::EBICS::Btf::BankPublicKeys.new(
       host_id: "multivia",
@@ -34,8 +34,8 @@ class Billing::EBICS::Btf::BankPublicKeysTest < ActiveSupport::TestCase
   end
 
   test "rejects unsupported bank key versions" do
-    bank_x = OpenSSL::PKey::RSA.generate(2048)
-    bank_e = OpenSSL::PKey::RSA.generate(2048)
+    bank_x = cached_rsa_key(2048, :bank_x)
+    bank_e = cached_rsa_key(2048, :bank_e)
 
     public_keys = Billing::EBICS::Btf::BankPublicKeys.new(
       host_id: "multivia",

@@ -551,21 +551,15 @@ class MembershipTest < ActiveSupport::TestCase
     assert_not memberships(:john).can_destroy?
   end
 
-  test "can be destroyed" do
-    membership = memberships(:jane)
-
-    assert_difference -> { Membership.count }, -1 do
-      membership.destroy
-    end
-  end
-
   test "destroying last current membership deactivates member" do
     travel_to "2024-01-01"
     membership = memberships(:jane)
     member = membership.member
 
-    assert_changes -> { member.reload.state }, from: "active", to: "inactive" do
-      membership.destroy!
+    assert_difference -> { Membership.count }, -1 do
+      assert_changes -> { member.reload.state }, from: "active", to: "inactive" do
+        membership.destroy!
+      end
     end
   end
 
@@ -591,6 +585,8 @@ class MembershipTest < ActiveSupport::TestCase
   test "alternate depot: creates baskets with correct depot per delivery" do
     travel_to "2024-01-01"
     membership = create_membership(
+      started_on: "2024-04-01",
+      ended_on: "2024-04-14",
       delivery_cycle: delivery_cycles(:all),
       depot: depots(:farm),
       alternate_depot: depots(:bakery),
@@ -604,12 +600,14 @@ class MembershipTest < ActiveSupport::TestCase
     assert_equal [ 0 ], monday_baskets.pluck(:depot_price).uniq.map(&:to_i)
     assert_equal [ bakery_id ], thursday_baskets.pluck(:depot_id).uniq
     assert_equal [ 4 ], thursday_baskets.pluck(:depot_price).uniq.map(&:to_i)
-    assert_equal 20, membership.baskets.count
+    assert_equal 4, membership.baskets.count
   end
 
   test "alternate depot: changing config triggers basket regeneration" do
     travel_to "2024-01-01"
     membership = create_membership(
+      started_on: "2024-04-01",
+      ended_on: "2024-04-14",
       delivery_cycle: delivery_cycles(:all),
       depot: depots(:farm))
 
@@ -623,7 +621,7 @@ class MembershipTest < ActiveSupport::TestCase
 
     thursday_baskets = membership.baskets.where(depot_id: bakery_id)
     assert thursday_baskets.count.positive?
-    assert_equal 10, thursday_baskets.count
+    assert_equal 2, thursday_baskets.count
   end
 
   test "alternate depot: validation requires both depot and cycle together" do
@@ -679,6 +677,8 @@ class MembershipTest < ActiveSupport::TestCase
   test "alternate depot: clears price when depot is cleared" do
     travel_to "2024-01-01"
     membership = create_membership(
+      started_on: "2024-04-01",
+      ended_on: "2024-04-07",
       delivery_cycle: delivery_cycles(:all),
       depot: depots(:farm),
       alternate_depot: depots(:bakery),
@@ -696,20 +696,24 @@ class MembershipTest < ActiveSupport::TestCase
   test "alternate depot: pricing correctly sums mixed depots" do
     travel_to "2024-01-01"
     membership = create_membership(
+      started_on: "2024-04-01",
+      ended_on: "2024-04-14",
       delivery_cycle: delivery_cycles(:all),
       depot: depots(:farm),
       alternate_depot: depots(:home),
       alternate_depot_price: 9,
       alternate_delivery_cycle: delivery_cycles(:thursdays))
 
-    # farm depot_price=0 for 10 Monday baskets, home depot_price=9 for 10 Thursday baskets
-    assert_equal 90, membership.depots_price
+    # farm depot_price=0 for 2 Monday baskets, home depot_price=9 for 2 Thursday baskets
+    assert_equal 18, membership.depots_price
   end
 
   test "alternate depot: member_update! re-applies alternate depot" do
     travel_to "2024-01-01"
     org(membership_depot_update_allowed: true, basket_update_limit_in_days: 1)
     membership = create_membership(
+      started_on: "2024-04-01",
+      ended_on: "2024-04-14",
       delivery_cycle: delivery_cycles(:all),
       depot: depots(:farm),
       alternate_depot: depots(:home),
@@ -717,7 +721,7 @@ class MembershipTest < ActiveSupport::TestCase
       alternate_delivery_cycle: delivery_cycles(:thursdays))
 
     # All Thursday baskets should be at home depot
-    assert_equal 10, membership.baskets.where(depot_id: home_id).count
+    assert_equal 2, membership.baskets.where(depot_id: home_id).count
 
     travel_to membership.baskets.last.delivery.date - 8.days
     membership.member_update!(depot_id: bakery_id)
