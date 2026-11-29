@@ -104,9 +104,11 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          cat > ~/.ssh/known_hosts <<'EOF'
-          isle.thibaud.gg ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEeRA6CIyHcWQtr7b+/fM/lQMnMl3mTFyCkoLV3zTTef
-          EOF
+          HOSTS="isle.thibaud.gg"
+          while IFS= read -r ip; do
+            HOSTS="${HOSTS},${ip}"
+          done < <(getent ahosts isle.thibaud.gg | awk '{print $1}' | sort -u)
+          printf '%s ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEeRA6CIyHcWQtr7b+/fM/lQMnMl3mTFyCkoLV3zTTef\n' "$HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
           cat > ~/.ssh/config <<'EOF'
           Host isle.thibaud.gg
