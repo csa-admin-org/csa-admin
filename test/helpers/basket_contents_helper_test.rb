@@ -182,4 +182,40 @@ class BasketContentsHelperTest < ActionView::TestCase
     assert_equal [ depots(:farm).name, depots(:home).name ].to_sentence,
       display_depots(selected)
   end
+
+  # basket_price_diff_color / display_basket_price_diff
+
+  test "basket_price_diff_color returns neutral when base_price is zero" do
+    assert_equal :neutral, basket_price_diff_color(0, 11.45)
+    assert_equal :neutral, basket_price_diff_color(BigDecimal("0"), 0)
+    assert_equal :neutral, basket_price_diff_color(0.0, -5)
+  end
+
+  test "basket_price_diff_color returns neutral, green, or red based on percentage" do
+    assert_equal :neutral, basket_price_diff_color(20, 0)
+    assert_equal :neutral, basket_price_diff_color(20, 1)
+    assert_equal :neutral, basket_price_diff_color(20, -1)
+    assert_equal :green, basket_price_diff_color(20, 1.02)
+    assert_equal :red, basket_price_diff_color(20, -1.02)
+  end
+
+  test "display_basket_price_diff shows only amount in neutral chip when base_price is zero" do
+    assert_equal '<span class="price-chip is-neutral">+11.45</span>',
+      display_basket_price_diff(0, 11.45)
+    assert_equal '<span class="price-chip is-neutral">0.00</span>',
+      display_basket_price_diff(BigDecimal("0"), 0)
+    assert_equal '<span class="price-chip is-neutral">-5.50</span>',
+      display_basket_price_diff(0, -5.5)
+  end
+
+  test "display_basket_price_diff shows amount and percentage with tone class when base_price is non-zero" do
+    assert_equal '<span class="price-chip is-neutral">+1.00<span class="chip-slash">/</span>+5.0%</span>',
+      display_basket_price_diff(20, 1)
+    assert_equal '<span class="price-chip is-neutral">0.00<span class="chip-slash">/</span>0.0%</span>',
+      display_basket_price_diff(20, 0)
+    assert_equal '<span class="price-chip is-up">+2.50<span class="chip-slash">/</span>+12.5%</span>',
+      display_basket_price_diff(20, 2.5)
+    assert_equal '<span class="price-chip is-down">-2.50<span class="chip-slash">/</span>-12.5%</span>',
+      display_basket_price_diff(20, -2.5)
+  end
 end

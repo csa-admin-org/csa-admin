@@ -172,7 +172,9 @@ module BasketContentsHelper
   end
 
   def basket_price_diff_color(base_price, diff)
-    per = (diff / base_price * 100).round(1)
+    return :neutral if base_price.zero?
+
+    per = basket_price_diff_percentage(base_price, diff)
     if per.in?(-5..5)
       :neutral
     elsif per > 5
@@ -194,13 +196,18 @@ module BasketContentsHelper
   end
 
   def display_basket_price_diff(base_price, diff)
-    per = (diff / base_price * 100).round(1)
     plus_sign = diff.positive? ? "+" : ""
+    amount = "#{plus_sign}#{cur(diff, unit: false, format: '%n')}"
     content_tag :span, class: basket_price_diff_color_class(base_price, diff) do
-      [
-        "#{plus_sign}#{cur(diff, unit: false, format: '%n')}",
-        "#{plus_sign}#{per}%"
-      ].join(content_tag(:span, "/", class: "chip-slash").html_safe).html_safe
+      if base_price.zero?
+        amount
+      else
+        per = basket_price_diff_percentage(base_price, diff)
+        [
+          amount,
+          "#{plus_sign}#{per}%"
+        ].join(content_tag(:span, "/", class: "chip-slash").html_safe).html_safe
+      end
     end.html_safe
   end
 
@@ -305,6 +312,10 @@ module BasketContentsHelper
     return options unless featured
 
     searchable_select_collection(options, recent_basket_content_product_ids & products.map(&:id))
+  end
+
+  private def basket_price_diff_percentage(base_price, diff)
+    (diff.to_d / base_price * 100).round(1)
   end
 
   private def basket_content_kept_depots
