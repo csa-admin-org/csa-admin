@@ -302,6 +302,11 @@ module ApplicationHelper
     }
   end
 
+  def date_range_label(first, last)
+    format = first.year == last.year ? :short_no_year : :short
+    "#{I18n.l(first, format: format)}–#{I18n.l(last, format: format)}"
+  end
+
   def cweeks_collection
     Array(1..53).map { |w| [ Delivery.display_cweek(w), w ] }
   end

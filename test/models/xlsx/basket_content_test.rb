@@ -207,28 +207,323 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       unit_price: 2)
 
     expected_by_locale = {
-      en: [ "1 April 2024", "W14" ],
-      fr: [ "1 avril 2024", "S14" ],
-      de: [ "1. April 2024", "KW 14" ],
-      it: [ "1 aprile 2024", "S14" ],
-      nl: [ "1 april 2024", "W14" ]
+      en: [ "1 April 2024", "1 Apr–7 Apr", "W14" ],
+      fr: [ "1 avril 2024", "1 Avr–7 Avr", "S14" ],
+      de: [ "1. April 2024", "1. Apr–7. Apr", "KW 14" ],
+      it: [ "1 aprile 2024", "1 apr–7 apr", "S14" ],
+      nl: [ "1 april 2024", "1 apr–7 apr", "W14" ]
     }
 
-    expected_by_locale.each do |locale, (expected_date, expected_week)|
+    expected_by_locale.each do |locale, (expected_date, expected_range, expected_week)|
       I18n.with_locale(locale) do
         workbook = workbook_for(delivery)
-        assert workbook.worksheets.size >= 3
+        *sheets, week_sheet = workbook.worksheets
+        assert sheets.size >= 3
 
-        workbook.worksheets.each do |sheet|
+        sheets.each do |sheet|
           header = sheet.header_footer&.odd_header&.value
           assert header.present?, "Expected print header on #{sheet.sheet_name} (#{locale})"
-          assert_includes header, expected_date
-          assert_includes header, expected_week
+          assert_includes header, "#{expected_date} · #{expected_week}"
         end
+        assert_includes week_sheet.header_footer.odd_header.value, "#{expected_range} · #{expected_week}"
 
         summary_rows = rows_for(workbook.worksheets.first)
         assert_equal BasketContent::Product.model_name.human(count: 2), summary_rows.first.first
         assert_equal "Carrots", summary_rows.second.first
+      end
+    end
+  end
+
+  test "adds the week sheet with the week date range even when the ISO week has only one delivery" do
+    deliveries(:thursday_1).destroy!
+    delivery = deliveries(:monday_1)
+    basket_content_products(:carrots).update!(producer: producers(:farm))
+    create_basket_content(
+      delivery: delivery,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500 },
+      unit: "kg",
+      unit_price: 2)
+
+    workbook = workbook_for(delivery)
+
+    assert_equal [
+      I18n.t("delivery.summary"),
+      depots(:farm).name,
+      depots(:home).name,
+      depots(:bakery).name,
+      Producer.model_name.human(count: 2),
+      "W14"
+    ], workbook.worksheets.map(&:sheet_name)
+
+    week = workbook.worksheets.last
+    assert_equal [ "Carrots", "kg", 0.5, 0.5 ], rows_for(week).second
+    assert_includes week.header_footer.odd_header.value, "1 Apr–7 Apr · W14"
+  end
+
+  test "appends the week sheet at the end without changing existing sheets" do
+    monday = deliveries(:monday_1)
+    thursday = deliveries(:thursday_1)
+    basket_content_products(:carrots).update!(producer: producers(:farm))
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500, medium_id => 1000 },
+      unit: "kg",
+      unit_price: 4)
+    create_basket_content(
+      delivery: thursday,
+      product: basket_content_products(:cucumbers),
+      basket_size_ids_quantities: { large_id => 2 },
+      unit: "pc",
+      unit_price: 3)
+
+    workbook = workbook_for(monday)
+    names = workbook.worksheets.map(&:sheet_name)
+
+    assert_equal [
+      I18n.t("delivery.summary"),
+      depots(:farm).name,
+      depots(:home).name,
+      depots(:bakery).name,
+      Producer.model_name.human(count: 2),
+      monday.display_cweek
+    ], names
+
+    summary_rows = rows_for(workbook.worksheets.first)
+    assert_equal 2, summary_rows.size
+    assert_equal "Carrots", summary_rows.second.first
+  end
+
+  test "builds the week sheet with product union, day columns, quantities, formulas, and totals" do
+    monday = deliveries(:monday_1)
+    thursday = deliveries(:thursday_1)
+    apples = BasketContent::Product.create!(name: "Apples", unit: "kg")
+
+    create_basket_content(
+      delivery: monday,
+      product: apples,
+      basket_size_ids_quantities: { medium_id => 250 },
+      unit: "kg")
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500, medium_id => 1000 },
+      unit: "kg")
+    create_basket_content(
+      delivery: thursday,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { large_id => 750 },
+      unit: "kg")
+    create_basket_content(
+      delivery: thursday,
+      product: basket_content_products(:cucumbers),
+      basket_size_ids_quantities: { large_id => 3 },
+      unit: "pc")
+
+    monday_workbook = workbook_for(monday)
+    summary = monday_workbook.worksheets.first
+    week = monday_workbook.worksheets.last
+    rows = rows_for(week)
+
+    assert_equal "W14", week.sheet_name
+    assert_equal [
+      BasketContent::Product.model_name.human(count: 2),
+      BasketContent.human_attribute_name(:unit),
+      I18n.l(monday.date, format: :medium),
+      I18n.l(thursday.date, format: :medium),
+      I18n.t("attributes.total")
+    ], rows.first
+
+    assert_equal [ "Apples", "kg", 0.25, 0, 0.25 ], rows[1]
+    assert_equal [ "Carrots", "kg", 1.5, 0.75, 2.25 ], rows[2]
+    assert_equal [ "Cucumbers", "piece", 0, 3, 3 ], rows[3]
+
+    summary_rows = rows_for(summary)
+    summary_qty_col = summary_rows.first.index(BasketContent.human_attribute_name(:quantity))
+    assert_equal summary_rows[2][summary_qty_col], rows[2][2]
+
+    (1..3).each do |row_index|
+      (2..4).each do |col_index|
+        cell = week[row_index][col_index]
+        assert_nil cell.datatype
+        assert_equal "0.000", cell.number_format.format_code
+      end
+      total_cell = week[row_index][4]
+      assert_equal "SUM(C#{row_index + 1}:D#{row_index + 1})", total_cell.formula.expression
+      assert total_cell.is_bolded
+    end
+
+    thursday_week = workbook_for(thursday).worksheets.last
+    assert_equal rows, rows_for(thursday_week)
+  end
+
+  test "sums multiple basket contents for the same product and unit on one delivery" do
+    monday = deliveries(:monday_1)
+    thursday = deliveries(:thursday_1)
+
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:carrots),
+      depots: [ depots(:farm) ],
+      basket_size_ids_quantities: { medium_id => 500 },
+      unit: "kg")
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:carrots),
+      depots: [ depots(:bakery) ],
+      basket_size_ids_quantities: { large_id => 1000 },
+      unit: "kg")
+    create_basket_content(
+      delivery: thursday,
+      product: basket_content_products(:carrots),
+      depots: [ depots(:bakery) ],
+      basket_size_ids_quantities: { large_id => 250 },
+      unit: "kg")
+
+    rows = rows_for(workbook_for(monday).worksheets.last)
+
+    assert_equal 2, rows.size
+    assert_equal [ "Carrots", "kg", 1.5, 0.25, 1.75 ], rows[1]
+  end
+
+  test "separates rows when a product appears with different units across days" do
+    monday = deliveries(:monday_1)
+    thursday = deliveries(:thursday_1)
+    carrots_pc = BasketContent::Product.create!(name: "Carrots", unit: "pc")
+
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500 },
+      unit: "kg")
+    create_basket_content(
+      delivery: thursday,
+      product: carrots_pc,
+      basket_size_ids_quantities: { large_id => 4 },
+      unit: "pc")
+
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:cucumbers),
+      basket_size_ids_quantities: { small_id => 2 },
+      unit: "pc")
+    thursday_cucumbers = create_basket_content(
+      delivery: thursday,
+      product: basket_content_products(:cucumbers),
+      basket_size_ids_quantities: { large_id => 1 },
+      unit: "pc")
+    thursday_cucumbers.update_column(:unit, "kg")
+
+    rows = rows_for(workbook_for(monday).worksheets.last)
+
+    assert_equal [
+      [ "Carrots", "kg", 0.5, 0, 0.5 ],
+      [ "Carrots", "piece", 0, 4, 4 ],
+      [ "Cucumbers", "kg", 0, 1, 1 ],
+      [ "Cucumbers", "piece", 2, 0, 2 ]
+    ], rows[1..]
+  end
+
+  test "groups deliveries across a year-boundary ISO week" do
+    travel_to "2024-06-01" do
+      Current.reset
+      prev_week = Delivery.create!(date: Date.new(2024, 12, 29))
+      monday = Delivery.create!(date: Date.new(2024, 12, 30))
+      thursday = Delivery.create!(date: Date.new(2025, 1, 2))
+      next_week = Delivery.create!(date: Date.new(2025, 1, 6))
+
+      [ prev_week, monday, thursday, next_week ].each do |delivery|
+        membership = delivery.date.year == 2024 ? memberships(:john) : memberships(:john_future)
+        Basket.create!(
+          membership: membership,
+          delivery: delivery,
+          basket_size: basket_sizes(:medium),
+          depot: depots(:farm))
+      end
+
+      beets = BasketContent::Product.create!(name: "Beets", unit: "kg")
+      leeks = BasketContent::Product.create!(name: "Leeks", unit: "pc")
+
+      create_basket_content(
+        delivery: prev_week,
+        product: beets,
+        basket_size_ids_quantities: { medium_id => 1000 },
+        unit: "kg")
+      create_basket_content(
+        delivery: monday,
+        product: basket_content_products(:carrots),
+        basket_size_ids_quantities: { medium_id => 500 },
+        unit: "kg")
+      create_basket_content(
+        delivery: thursday,
+        product: basket_content_products(:carrots),
+        basket_size_ids_quantities: { medium_id => 750 },
+        unit: "kg")
+      create_basket_content(
+        delivery: thursday,
+        product: basket_content_products(:cucumbers),
+        basket_size_ids_quantities: { medium_id => 2 },
+        unit: "pc")
+      create_basket_content(
+        delivery: next_week,
+        product: leeks,
+        basket_size_ids_quantities: { medium_id => 3 },
+        unit: "pc")
+
+      [ monday, thursday ].each do |delivery|
+        sheet = workbook_for(delivery).worksheets.last
+        rows = rows_for(sheet)
+
+        assert_equal "W1", sheet.sheet_name
+        assert_equal [
+          BasketContent::Product.model_name.human(count: 2),
+          BasketContent.human_attribute_name(:unit),
+          I18n.l(monday.date, format: :medium),
+          I18n.l(thursday.date, format: :medium),
+          I18n.t("attributes.total")
+        ], rows.first
+        assert_equal [
+          [ "Carrots", "kg", 0.5, 0.75, 1.25 ],
+          [ "Cucumbers", "piece", 0, 2, 2 ]
+        ], rows[1..]
+      end
+    end
+  ensure
+    Current.reset
+  end
+
+  test "localizes the week sheet name, headings, and day columns across all locales" do
+    monday = deliveries(:monday_1)
+    thursday = deliveries(:thursday_1)
+    create_basket_content(
+      delivery: monday,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500 },
+      unit: "kg")
+
+    expected = {
+      en: { sheet: "W14", total: "Total" },
+      fr: { sheet: "S14", total: "Total" },
+      de: { sheet: "KW 14", total: "Gesamt" },
+      it: { sheet: "S14", total: "Totale" },
+      nl: { sheet: "W14", total: "Totaal" }
+    }
+
+    expected.each do |locale, labels|
+      I18n.with_locale(locale) do
+        sheet = workbook_for(monday).worksheets.last
+        headers = rows_for(sheet).first
+
+        assert_equal labels[:sheet], sheet.sheet_name
+        assert_operator sheet.sheet_name.length, :<=, 31
+        assert_equal [
+          BasketContent::Product.model_name.human(count: 2),
+          BasketContent.human_attribute_name(:unit),
+          I18n.l(monday.date, format: :medium),
+          I18n.l(thursday.date, format: :medium),
+          labels[:total]
+        ], headers
       end
     end
   end

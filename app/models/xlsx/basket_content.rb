@@ -2,7 +2,9 @@
 
 module XLSX
   class BasketContent < Base
+    include ApplicationHelper
     include BasketContentsHelper
+    include Week
 
     def initialize(delivery)
       @delivery = delivery
@@ -22,6 +24,7 @@ module XLSX
         end
       end
       build_producers_worksheet
+      build_week_worksheet
     end
 
     def filename
@@ -34,9 +37,9 @@ module XLSX
 
     private
 
-    def add_worksheet(name)
-      super
-      add_print_header(print_header_text)
+    def add_worksheet(name, date_label: I18n.l(@delivery.date))
+      super(name)
+      add_print_header(print_header_text(date_label))
       @worksheet
     end
 
@@ -44,10 +47,9 @@ module XLSX
       "thin"
     end
 
-    def print_header_text
-      date = I18n.l(@delivery.date)
+    def print_header_text(date_label)
       title = ::BasketContent.model_name.human(count: 2)
-      "&L&B#{date} · #{@delivery.display_cweek}&B&R#{title} #{@delivery.display_number} – &A"
+      "&L&B#{date_label} · #{@delivery.display_cweek}&B&R#{title} #{@delivery.display_number} – &A"
     end
 
     def build_summary_worksheet

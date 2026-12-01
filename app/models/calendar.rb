@@ -92,7 +92,7 @@ class Calendar
 
   def build_weekly_recaps
     recap_weeks = weeks.filter_map { |monday|
-      week_range = monday..(monday + 6.days)
+      week_range = Delivery.cweek_range(monday)
       deliveries = @deliveries.select { |date, _| week_range.cover?(date) }.values
       [ monday, deliveries ] if deliveries.size > 1
     }

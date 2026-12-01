@@ -8,6 +8,10 @@ module DeliveryLabel
     def display_cweek(cweek)
       I18n.t("delivery.cweek", cweek: cweek)
     end
+
+    def cweek_range(date)
+      date.beginning_of_week(:monday)..date.end_of_week(:monday)
+    end
   end
 
   def display_name(format: :medium, capitalize: false)

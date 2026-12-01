@@ -101,13 +101,7 @@ module DashboardHelper
   end
 
   def calendar_range_label(calendar)
-    first = calendar.days.first.date
-    last = calendar.days.last.date
-    if first.year == last.year
-      "#{l(first, format: :short_no_year)}–#{l(last, format: :short_no_year)}"
-    else
-      "#{l(first, format: :short)}–#{l(last, format: :short)}"
-    end
+    date_range_label(calendar.days.first.date, calendar.days.last.date)
   end
 
   def calendar_week_path(monday)
