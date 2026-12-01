@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 weekdays = I18n.t("date.abbr_day_names").rotate
+recaps = calendar.weekly_recaps.index_by(&:monday)
 
 div class: "calendar" do
   div class: "calendar-weekdays" do
@@ -9,42 +10,128 @@ div class: "calendar" do
     end
   end
 
-  calendar.days.each_slice(7) do |week|
-    div class: "calendar-week" do
-      week.each do |day|
-        div class: [
-          "calendar-day",
-          ("is-past" if day.past?),
-          ("is-today" if day.today?),
-          ("is-delivery" if day.delivery?),
-          ("is-event" if day.event?)
-        ].compact.join(" ") do
-          if (path = calendar_day_path(day))
-            a day.date.day, href: path, class: "calendar-date"
-          else
-            span day.date.day, class: "calendar-date"
+  calendar.days.each_slice(7).with_index do |week, index|
+    monday = week.first.date
+    recap = recaps[monday]
+    cweek_label = Delivery.display_cweek(monday.cweek)
+    cweek_title = Delivery.human_attribute_name(:cweek)
+
+    div class: "calendar-week-group" do
+      if index.positive? && recaps[calendar.weeks.first]
+        div class: "calendar-weekdays is-hidden",
+          "aria-hidden" => "true",
+          data: {
+            "calendar-details-target" => "weekdays",
+            "calendar-details-for" => "calendar-recap-#{calendar.weeks.first.iso8601}"
+          } do
+          weekdays.each do |name|
+            span name, class: "calendar-weekday"
+          end
+        end
+      end
+
+      div class: "calendar-week" do
+        week.each_with_index do |day, day_index|
+          div class: [
+            "calendar-day",
+            ("is-past" if day.past?),
+            ("is-today" if day.today?),
+            ("is-delivery" if day.delivery?),
+            ("is-event" if day.event?)
+          ].compact.join(" ") do
+            if (path = calendar_day_path(day))
+              a day.date.day, href: path, class: "calendar-date"
+            else
+              span day.date.day, class: "calendar-date"
+            end
+
+            if day.show_counts?
+              div class: "calendar-counts" do
+                if day.show_baskets?
+                  a href: delivery_path(day.delivery), class: "calendar-count", title: Basket.model_name.human(count: 2) do
+                    span icon("shopping-bag", class: "icon-4")
+                    span day.baskets_count, class: "tabular-nums"
+                  end
+                end
+
+                if day.show_shop?
+                  a href: shop_orders_path(q: { _delivery_gid_eq: day.shop_delivery.gid }), class: "calendar-count", title: t("shop.title") do
+                    span icon("shopping-basket", class: "icon-4")
+                    span day.shop_orders_count, class: "tabular-nums"
+                  end
+                end
+
+                if day.show_activity?
+                  a href: calendar_activity_participations_path(day), class: "calendar-count", title: activities_human_name do
+                    span icon("handshake", class: "icon-4")
+                    span day.participants_count, class: "tabular-nums"
+                  end
+                end
+              end
+            end
+
+            if day_index.zero?
+              div class: "calendar-cweek-slot" do
+                if recap
+                  button cweek_label,
+                    type: "button",
+                    class: "calendar-cweek delivery-meta",
+                    title: cweek_title,
+                    "aria-label" => "#{cweek_title} #{cweek_label}",
+                    "aria-expanded" => "false",
+                    "aria-controls" => "calendar-recap-#{monday.iso8601}",
+                    data: {
+                      "calendar-details-target" => "weekButton",
+                      action: "calendar-details#toggleWeek"
+                    }
+                else
+                  span cweek_label,
+                    class: "calendar-cweek delivery-meta",
+                    title: cweek_title
+                end
+              end
+            end
+          end
+        end
+      end
+
+      if recap
+        div id: "calendar-recap-#{recap.monday.iso8601}",
+          class: "calendar-recap is-hidden",
+          data: { "calendar-details-target" => "panel" } do
+          if recap.basket_sizes.any?
+            table class: "data-table calendar-recap-table" do
+              thead do
+                tr do
+                  th Basket.model_name.human(count: 2), class: "col-name"
+                  th recap.baskets_count, class: "text-right tabular-nums"
+                end
+              end
+              tbody do
+                recap.basket_sizes.each do |row|
+                  tr class: "dotted-row" do
+                    td row.item.name, class: "col-name"
+                    td row.count, class: "text-right tabular-nums"
+                  end
+                end
+              end
+            end
           end
 
-          if day.show_counts?
-            div class: "calendar-counts" do
-              if day.show_baskets?
-                a href: delivery_path(day.delivery), class: "calendar-count", title: Basket.model_name.human(count: 2) do
-                  span icon("shopping-bag", class: "icon-4")
-                  span day.baskets_count, class: "tabular-nums"
+          if recap.basket_complements.any?
+            table class: "data-table calendar-recap-table" do
+              thead do
+                tr do
+                  th BasketComplement.model_name.human(count: 2), class: "col-name"
+                  th ""
                 end
               end
-
-              if day.show_shop?
-                a href: shop_orders_path(q: { _delivery_gid_eq: day.shop_delivery.gid }), class: "calendar-count", title: t("shop.title") do
-                  span icon("shopping-basket", class: "icon-4")
-                  span day.shop_orders_count, class: "tabular-nums"
-                end
-              end
-
-              if day.show_activity?
-                a href: calendar_activity_participations_path(day), class: "calendar-count", title: activities_human_name do
-                  span icon("handshake", class: "icon-4")
-                  span day.participants_count, class: "tabular-nums"
+              tbody do
+                recap.basket_complements.each do |row|
+                  tr class: "dotted-row" do
+                    td row.item.name, class: "col-name"
+                    td row.count, class: "text-right tabular-nums"
+                  end
                 end
               end
             end

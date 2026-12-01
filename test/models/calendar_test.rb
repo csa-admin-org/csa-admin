@@ -190,6 +190,63 @@ class CalendarTest < ActiveSupport::TestCase
     assert_nil calendar.next_start_on
   end
 
+  test "weekly_recaps sums basket sizes and complements for multi-delivery weeks" do
+    travel_to "2024-04-01"
+    small, medium, large = basket_sizes(:small, :medium, :large)
+    bread, eggs = basket_complements(:bread, :eggs)
+    baskets(:jane_1).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: eggs.id, quantity: 3 }
+      })
+
+    calendar = Calendar.new
+    recaps = calendar.weekly_recaps
+
+    assert_equal [ Date.new(2024, 4, 1), Date.new(2024, 4, 8) ], recaps.map(&:monday)
+
+    week_1 = recaps.first
+    assert_equal 4, week_1.baskets_count
+    assert_equal [ [ small, 1 ], [ medium, 1 ], [ large, 2 ] ], week_1.basket_sizes.map { |r| [ r.item, r.count ] }
+    assert_equal [ [ bread, 2 ], [ eggs, 3 ] ], week_1.basket_complements.map { |r| [ r.item, r.count ] }
+
+    week_2 = recaps.last
+    assert_equal 2, week_2.baskets_count
+    assert_equal [ [ medium, 1 ], [ large, 1 ] ], week_2.basket_sizes.map { |r| [ r.item, r.count ] }
+    assert_equal [ [ bread, 1 ] ], week_2.basket_complements.map { |r| [ r.item, r.count ] }
+  end
+
+  test "weekly_recaps omits weeks with zero or one delivery" do
+    travel_to "2024-04-01"
+    deliveries(:thursday_2).destroy!
+
+    recaps = Calendar.new.weekly_recaps
+
+    assert_equal [ Date.new(2024, 4, 1) ], recaps.map(&:monday)
+
+    deliveries(:thursday_1).destroy!
+
+    assert_empty Calendar.new.weekly_recaps
+  end
+
+  test "weekly_recaps follows active calendar scope even when delivery_basket_counts_include_absences is on" do
+    travel_to "2024-04-01"
+    Current.org.update!(delivery_basket_counts_include_absences: true)
+    baskets(:jane_1).update_column(:state, "absent")
+
+    week_1 = Calendar.new.weekly_recaps.first
+
+    assert_equal 3, week_1.baskets_count
+    assert_equal [ [ basket_complements(:bread), 1 ] ], week_1.basket_complements.map { |r| [ r.item, r.count ] }
+  end
+
+  test "weekly_recaps is empty when multi-delivery weeks have no active baskets or complements" do
+    travel_to "2024-04-01"
+    Shop::OrderItem.delete_all
+    Basket.where(delivery_id: deliveries(:monday_1, :thursday_1, :monday_2, :thursday_2).map(&:id)).delete_all
+
+    assert_empty Calendar.new.weekly_recaps
+  end
+
   private
 
   def day_on(date)

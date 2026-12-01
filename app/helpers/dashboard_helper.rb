@@ -40,6 +40,31 @@ module DashboardHelper
       })
   end
 
+  def calendar_details_toggle(calendar)
+    recaps = calendar.weekly_recaps
+    return if recaps.empty?
+
+    panel_ids = recaps.map { |recap| "calendar-recap-#{recap.monday.iso8601}" }.join(" ")
+    label = t("active_admin.details")
+
+    content_tag(:button,
+      type: "button",
+      class: "calendar-details-toggle",
+      title: label,
+      aria: {
+        label: label,
+        expanded: false,
+        controls: panel_ids
+      },
+      data: {
+        calendar_details_target: "button",
+        action: "calendar-details#toggle"
+      }) do
+      content_tag(:span, icon("zoom-in", class: "icon-5"), aria: { hidden: true }, data: { calendar_details_target: "expandIcon" }) +
+        content_tag(:span, icon("zoom-out", class: "icon-5"), class: "is-hidden", aria: { hidden: true }, data: { calendar_details_target: "collapseIcon" })
+    end
+  end
+
   def calendar_panel_action(calendar)
     content_tag(:div, class: "calendar-nav") {
       content_tag(:span, calendar_range_label(calendar), class: "calendar-nav-range tabular-nums") +

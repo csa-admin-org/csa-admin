@@ -39,6 +39,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".calendar-nav-control.is-disabled", count: 1
     assert_select ".calendar-nav-control[href='/?week=2024-W13'][data-turbo-frame='dashboard_calendar'][data-turbo-action='advance']"
     assert_select ".calendar-nav-control[href='/?week=2024-W15'][data-turbo-frame='dashboard_calendar'][data-turbo-action='advance']"
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child button.calendar-cweek.delivery-meta[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-01'][title='#{Delivery.human_attribute_name(:cweek)}']", text: "W14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child button.calendar-cweek.delivery-meta[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-08'][title='#{Delivery.human_attribute_name(:cweek)}']", text: "W15"
     assert_select ".calendar-nav-range", text: "1 Apr–14 Apr"
   end
 
@@ -198,5 +200,136 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".panel-title", text: /Delivery on/, count: 0
     assert_select ".panel-title span.delivery-meta", text: "W14"
     assert_select ".panel-title span.delivery-meta", text: "#1"
+  end
+
+  test "calendar shows collapsed per-week recap under each multi-delivery week with zoom toggle after title" do
+    travel_to "2024-04-01"
+    small, medium, large = basket_sizes(:small, :medium, :large)
+    bread, eggs = basket_complements(:bread, :eggs)
+    baskets(:jane_1).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: eggs.id, quantity: 3 }
+      })
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select "turbo-frame#dashboard_calendar .panel[data-controller='calendar-details']"
+    assert_select ".calendar details", count: 0
+    assert_select ".calendar-recap-actions", count: 0
+    assert_select ".calendar-recap-toggle", count: 0
+    assert_select ".calendar-recap-heading", count: 0
+    assert_select ".calendar-week-group", count: 2
+
+    label = I18n.t("active_admin.details")
+    assert_select "turbo-frame#dashboard_calendar .panel-actions .calendar-details-toggle", count: 0
+    assert_select "turbo-frame#dashboard_calendar .panel-title-heading h3 + button.calendar-details-toggle[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-01 calendar-recap-2024-04-08'][aria-label='#{label}'][title='#{label}'][data-calendar-details-target='button'][data-action='calendar-details#toggle']" do
+      assert_select "span[data-calendar-details-target='expandIcon']:not(.is-hidden) svg", count: 1
+      assert_select "span.is-hidden[data-calendar-details-target='collapseIcon'] svg", count: 1
+    end
+
+    assert_select ".calendar-week-group:nth-child(2) .calendar-week + .calendar-recap#calendar-recap-2024-04-01.is-hidden[data-calendar-details-target='panel']"
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(1) thead th:nth-child(2)", text: "4"
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(1) tbody tr:nth-child(1) td.col-name", text: small.name
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(1) tbody tr:nth-child(1) td:nth-child(2)", text: "1"
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(1) tbody tr:nth-child(2) td.col-name", text: medium.name
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(1) tbody tr:nth-child(3) td.col-name", text: large.name
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(1) tbody tr:nth-child(3) td:nth-child(2)", text: "2"
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(2) tbody tr:nth-child(1) td.col-name", text: bread.name
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(2) tbody tr:nth-child(1) td:nth-child(2)", text: "2"
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(2) tbody tr:nth-child(2) td.col-name", text: eggs.name
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table:nth-of-type(2) tbody tr:nth-child(2) td:nth-child(2)", text: "3"
+
+    assert_select ".calendar-week-group:nth-child(2) .calendar-weekdays", count: 0
+    assert_select ".calendar-week-group:nth-child(3) .calendar-weekdays.is-hidden[aria-hidden='true'][data-calendar-details-target='weekdays'][data-calendar-details-for='calendar-recap-2024-04-01'] .calendar-weekday", count: 7
+    assert_select ".calendar-week-group:nth-child(3) .calendar-week + .calendar-recap#calendar-recap-2024-04-08.is-hidden[data-calendar-details-target='panel']"
+    assert_select "#calendar-recap-2024-04-08 .calendar-recap-table:nth-of-type(1) thead th:nth-child(2)", text: "2"
+    assert_select "#calendar-recap-2024-04-08 .calendar-recap-table:nth-of-type(2) tbody tr", count: 1
+    assert_select "#calendar-recap-2024-04-08 .calendar-recap-table:nth-of-type(2) tbody tr:nth-child(1) td.col-name", text: bread.name
+    assert_select "#calendar-recap-2024-04-08 .calendar-recap-table:nth-of-type(2) tbody tr:nth-child(1) td:nth-child(2)", text: "1"
+  end
+
+  test "calendar shows recap only under the week with multiple deliveries" do
+    travel_to "2024-04-01"
+    deliveries(:thursday_2).destroy!
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".calendar-recap", count: 1
+    assert_select ".calendar-week-group:nth-child(2) #calendar-recap-2024-04-01"
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child button.calendar-cweek.delivery-meta[aria-expanded='false'][aria-controls='calendar-recap-2024-04-01'][data-calendar-details-target='weekButton'][data-action='calendar-details#toggleWeek']", text: "W14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-weekdays.is-hidden[data-calendar-details-target='weekdays'][data-calendar-details-for='calendar-recap-2024-04-01']"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W15"
+    assert_select ".calendar-week-group:nth-child(3) button.calendar-cweek", count: 0
+    assert_select ".calendar-week-group:nth-child(3) .calendar-recap", count: 0
+    assert_select "button.calendar-details-toggle[aria-controls='calendar-recap-2024-04-01']"
+  end
+
+  test "calendar omits repeated weekdays when only the second week has details" do
+    travel_to "2024-04-01"
+    deliveries(:thursday_1).destroy!
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".calendar-recap", count: 1
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W14"
+    assert_select ".calendar-week-group:nth-child(2) button.calendar-cweek", count: 0
+    assert_select ".calendar-week-group:nth-child(3) #calendar-recap-2024-04-08"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child button.calendar-cweek.delivery-meta[aria-controls='calendar-recap-2024-04-08']", text: "W15"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-weekdays", count: 0
+  end
+
+  test "calendar hides recap and toggle button when each visible week has at most one delivery" do
+    travel_to "2024-04-01"
+    deliveries(:thursday_1).destroy!
+    deliveries(:thursday_2).destroy!
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".calendar"
+    assert_select "turbo-frame#dashboard_calendar .panel[data-controller='calendar-details']", count: 0
+    assert_select ".calendar-recap", count: 0
+    assert_select ".calendar-details-toggle", count: 0
+    assert_select "button.calendar-cweek", count: 0
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W15"
+  end
+
+  test "calendar recap omits complements table when no complements are ordered" do
+    travel_to "2024-04-01"
+    Shop::OrderItem.delete_all
+    BasketsBasketComplement.delete_all
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".calendar-recap", count: 2
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table", count: 1
+    assert_select "#calendar-recap-2024-04-01 .calendar-recap-table thead th.col-name", text: Basket.model_name.human(count: 2)
+  end
+
+  test "calendar localizes ISO week numbers via delivery.cweek" do
+    travel_to "2024-04-01"
+    login admins(:super)
+
+    get root_path(locale: "de")
+
+    assert_response :success
+    assert_select ".calendar-week-group:nth-child(2) .calendar-cweek[title='#{Delivery.human_attribute_name(:cweek, locale: :de)}']", text: "KW 14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-cweek[title='#{Delivery.human_attribute_name(:cweek, locale: :de)}']", text: "KW 15"
+
+    get root_path(locale: "fr")
+
+    assert_response :success
+    assert_select ".calendar-week-group:nth-child(2) .calendar-cweek[title='#{Delivery.human_attribute_name(:cweek, locale: :fr)}']", text: "S14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-cweek[title='#{Delivery.human_attribute_name(:cweek, locale: :fr)}']", text: "S15"
   end
 end

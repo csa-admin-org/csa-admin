@@ -251,4 +251,178 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2.admin-page-title span.delivery-meta", text: "W14"
     assert_select "h2.admin-page-title span.delivery-meta", text: "#1"
   end
+
+  test "index CSV appends a count column per basket complement at the end" do
+    travel_to "2024-04-01"
+    bread, cheese, eggs = basket_complements(:bread, :cheese, :eggs)
+    deliveries(:monday_1).basket_complements << cheese
+    baskets(:anna_1).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: cheese.id, quantity: 3 }
+      })
+    baskets(:jane_1).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: eggs.id, quantity: 2 }
+      })
+
+    get deliveries_path(format: :csv, scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    id_header = Delivery.human_attribute_name(:id)
+    note_header = Delivery.human_attribute_name(:note)
+    note_index = csv.headers.index(note_header)
+
+    assert_equal [ bread.name, cheese.name, eggs.name ], csv.headers[(note_index + 1)..]
+
+    monday = csv.find { |row| row[id_header] == deliveries(:monday_1).id.to_s }
+    assert_equal "1", monday[bread.name]
+    assert_equal "3", monday[cheese.name]
+    assert_equal "0", monday[eggs.name]
+
+    thursday = csv.find { |row| row[id_header] == deliveries(:thursday_1).id.to_s }
+    assert_equal "1", thursday[bread.name]
+    assert_equal "0", thursday[cheese.name]
+    assert_equal "2", thursday[eggs.name]
+  end
+
+  test "index CSV keeps complement names that would otherwise be humanized" do
+    travel_to "2024-04-01"
+    bread = basket_complements(:bread)
+    bread.update!(names: { "en" => "Brot D" })
+
+    get deliveries_path(format: :csv, scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    note_index = csv.headers.index(Delivery.human_attribute_name(:note))
+
+    assert_includes csv.headers[(note_index + 1)..], "Brot D"
+    assert_not_includes csv.headers, "Brot d"
+  end
+
+  test "index CSV date range filter includes FY-used complements as 0 and omits complements unused in that FY" do
+    travel_to "2024-04-01"
+    bread, cheese, eggs = basket_complements(:bread, :cheese, :eggs)
+    deliveries(:thursday_2).basket_complements << cheese
+    baskets(:jane_2).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: cheese.id, quantity: 4 }
+      })
+    BasketsBasketComplement.new(
+      basket: baskets(:john_past_1),
+      basket_complement: eggs,
+      quantity: 2,
+      price: eggs.price).save!(validate: false)
+
+    get deliveries_path(format: :csv, scope: :all, q: {
+      date_gteq: "2024-04-01",
+      date_lteq: "2024-04-07"
+    })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    note_index = csv.headers.index(Delivery.human_attribute_name(:note))
+
+    assert_equal 2, csv.size
+    assert_equal [ bread.name, cheese.name ], csv.headers[(note_index + 1)..]
+    assert_equal 2, csv.sum { |row| row[bread.name].to_i }
+    assert_equal 0, csv.sum { |row| row[cheese.name].to_i }
+    assert_not_includes csv.headers, eggs.name
+  end
+
+  test "index CSV spanning two fiscal years includes complements used in either FY" do
+    travel_to "2024-04-01"
+    bread, cheese, eggs = basket_complements(:bread, :cheese, :eggs)
+    deliveries(:thursday_2).basket_complements << cheese
+    baskets(:jane_2).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: cheese.id, quantity: 4 }
+      })
+    BasketsBasketComplement.new(
+      basket: baskets(:john_past_1),
+      basket_complement: eggs,
+      quantity: 2,
+      price: eggs.price).save!(validate: false)
+
+    get deliveries_path(format: :csv, scope: :all, q: {
+      date_gteq: "2023-04-01",
+      date_lteq: "2024-04-07"
+    })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    note_index = csv.headers.index(Delivery.human_attribute_name(:note))
+
+    assert_equal [ bread.name, cheese.name, eggs.name ], csv.headers[(note_index + 1)..]
+  end
+
+  test "index CSV basket_complements names column only includes complements used on that delivery" do
+    travel_to "2024-04-01"
+    bread = basket_complements(:bread)
+    id_header = Delivery.human_attribute_name(:id)
+    complements_header = Delivery.human_attribute_name(:basket_complements)
+
+    get deliveries_path(format: :csv, scope: :all, q: {
+      date_gteq: "2024-04-01",
+      date_lteq: "2024-04-14"
+    })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+
+    monday_1 = csv.find { |row| row[id_header] == deliveries(:monday_1).id.to_s }
+    thursday_1 = csv.find { |row| row[id_header] == deliveries(:thursday_1).id.to_s }
+    monday_2 = csv.find { |row| row[id_header] == deliveries(:monday_2).id.to_s }
+
+    assert_equal bread.name, monday_1[complements_header]
+    assert_equal bread.name, thursday_1[complements_header]
+    assert_equal "", monday_2[complements_header]
+  end
+
+  test "index CSV adds no complement columns when the organization has no complements" do
+    travel_to "2024-04-01"
+    Shop::ProductVariant.update_all(basket_complement_id: nil)
+    BasketsBasketComplement.delete_all
+    MembershipsBasketComplement.delete_all
+    MembersBasketComplement.delete_all
+    BasketComplement.delete_all
+
+    get deliveries_path(format: :csv, scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+
+    assert_equal Delivery.human_attribute_name(:note), csv.headers.last
+    assert_not_includes csv.headers, Delivery.human_attribute_name(:basket_complements)
+  end
+
+  test "index CSV complement counts respect delivery_basket_counts_include_absences" do
+    travel_to "2024-04-01"
+    bread = basket_complements(:bread)
+    id_header = Delivery.human_attribute_name(:id)
+    baskets(:jane_1).update_column(:state, "absent")
+
+    get deliveries_path(format: :csv, scope: :all, q: {
+      date_gteq: "2024-04-01",
+      date_lteq: "2024-04-07"
+    })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    thursday = csv.find { |row| row[id_header] == deliveries(:thursday_1).id.to_s }
+    assert_equal "0", thursday[bread.name]
+
+    Current.org.update!(delivery_basket_counts_include_absences: true)
+
+    get deliveries_path(format: :csv, scope: :all, q: {
+      date_gteq: "2024-04-01",
+      date_lteq: "2024-04-07"
+    })
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    thursday = csv.find { |row| row[id_header] == deliveries(:thursday_1).id.to_s }
+    assert_equal "1", thursday[bread.name]
+  end
 end

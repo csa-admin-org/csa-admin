@@ -80,7 +80,11 @@ ActiveAdmin.register_page "Dashboard" do
           # Keep the frame for week navigation. Hide it when empty so the column gap does not offset the panels below.
           turbo_frame id: "dashboard_calendar", target: "_top", class: ("is-hidden" unless show_calendar) do
             if show_calendar
-              panel t(".calendar"), icon: "calendar-days", action: calendar_panel_action(calendar) do
+              panel t(".calendar"),
+                icon: "calendar-days",
+                title_append: calendar_details_toggle(calendar),
+                action: calendar_panel_action(calendar),
+                data: ({ controller: "calendar-details" } if calendar.weekly_recaps.any?) do
                 render partial: "active_admin/page/calendar", locals: { calendar: calendar }
               end
             end

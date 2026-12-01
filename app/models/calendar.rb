@@ -29,6 +29,12 @@ class Calendar
     def shop_delivery = delivery || special_delivery
   end
 
+  RecapItem = Data.define(:item, :count)
+  WeeklyRecap = Data.define(:monday, :basket_sizes, :basket_complements) do
+    def baskets_count = basket_sizes.sum(&:count)
+    def present? = basket_sizes.any? || basket_complements.any?
+  end
+
   def self.busy_mondays
     dates = [ Delivery.minimum(:date), Delivery.maximum(:date) ]
     if Current.org.feature?("activity")
@@ -74,7 +80,59 @@ class Calendar
     @days ||= @range.map { |date| build_day(date) }
   end
 
+  def weeks
+    @weeks ||= [ start_on, start_on + 1.week ]
+  end
+
+  def weekly_recaps
+    @weekly_recaps ||= build_weekly_recaps
+  end
+
   private
+
+  def build_weekly_recaps
+    recap_weeks = weeks.filter_map { |monday|
+      week_range = monday..(monday + 6.days)
+      deliveries = @deliveries.select { |date, _| week_range.cover?(date) }.values
+      [ monday, deliveries ] if deliveries.size > 1
+    }
+    return [] if recap_weeks.empty?
+
+    delivery_ids = recap_weeks.flat_map { |_, deliveries| deliveries.map(&:id) }
+    size_counts = basket_size_counts_by_delivery(delivery_ids)
+    complement_counts = BasketComplementCount.counts_by_delivery(delivery_ids, scope: :active)
+
+    basket_sizes = BasketSize.where(id: size_counts.keys.map(&:last).uniq).ordered.to_a
+    basket_complements = BasketComplement.where(id: complement_counts.keys.map(&:last).uniq).ordered.to_a
+
+    recap_weeks.filter_map do |monday, deliveries|
+      sizes = basket_sizes.filter_map { |size|
+        count = deliveries.sum { |delivery| size_counts[[ delivery.id, size.id ]] }
+        RecapItem.new(item: size, count: count) if count.positive?
+      }
+      complements = basket_complements.filter_map { |complement|
+        count = deliveries.sum { |delivery| complement_counts[[ delivery.id, complement.id ]] }
+        RecapItem.new(item: complement, count: count) if count.positive?
+      }
+      recap = WeeklyRecap.new(monday: monday, basket_sizes: sizes, basket_complements: complements)
+      recap if recap.present?
+    end
+  end
+
+  def basket_size_counts_by_delivery(delivery_ids)
+    counts = Hash.new(0)
+    Basket
+      .unscoped
+      .active
+      .where(delivery_id: delivery_ids)
+      .where(quantity: 1..)
+      .group(:delivery_id, :basket_size_id)
+      .sum(:quantity)
+      .each do |key, qty|
+        counts[key] = qty.to_i
+      end
+    counts
+  end
 
   def mondays
     @mondays ||= self.class.busy_mondays

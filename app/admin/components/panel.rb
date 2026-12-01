@@ -10,6 +10,7 @@ class Panel < ActiveAdmin::Component
     count = args.delete(:count) if args.key?(:count)
     count_label = args.delete(:count_label) if args.key?(:count_label)
     icon_name = args.delete(:icon) if args.key?(:icon)
+    title_append = args.delete(:title_append) if args.key?(:title_append)
     super(args)
     add_class "panel"
     if title
@@ -19,6 +20,7 @@ class Panel < ActiveAdmin::Component
             span(class: "panel-title-icon") { icon(icon_name, class: "icon-5") }
           end
           @title = h3(title.to_s, class: "")
+          text_node title_append if title_append
           panel_title_counts(count, count_label)
           status_tag(state) if state
         end

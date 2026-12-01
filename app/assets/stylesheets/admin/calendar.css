@@ -9,6 +9,51 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
+  .calendar-cweek-slot {
+    align-self: flex-start;
+    margin-top: auto;
+    padding-top: 0.375rem;
+  }
+
+  .calendar-cweek.delivery-meta {
+    font-size: 0.5625rem;
+  }
+
+  button.calendar-cweek {
+    border: 0;
+    cursor: pointer;
+
+    &[aria-expanded="true"] {
+      background-color: var(--color-gray-200);
+      color: var(--color-ink-secondary);
+    }
+
+    &:hover {
+      background-color: var(--color-gray-200);
+      color: var(--color-gray-700);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-green-500);
+      outline-offset: 1px;
+    }
+
+    &:where(.dark, .dark *) {
+      &[aria-expanded="true"] {
+        background-color: var(--color-gray-700);
+      }
+
+      &:hover {
+        background-color: var(--color-gray-700);
+        color: var(--color-gray-200);
+      }
+
+      &:focus-visible {
+        outline-color: var(--color-green-400);
+      }
+    }
+  }
+
   .calendar-weekday {
     padding-bottom: 0.375rem;
     text-align: center;
@@ -19,7 +64,7 @@
     color: var(--color-ink-muted);
   }
 
-  .calendar-week + .calendar-week {
+  .calendar-week-group + .calendar-week-group {
     margin-top: 0.5rem;
     border-top: 1px solid var(--color-line);
     padding-top: 0.5rem;
@@ -170,5 +215,80 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 400;
+  }
+
+  .calendar-recap {
+    margin-top: 0.5rem;
+  }
+
+  .calendar-recap-table {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .calendar-recap-table + .calendar-recap-table {
+    margin-top: 0.5rem;
+  }
+
+  .calendar-recap .data-table :where(thead > tr > th) {
+    padding-block: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    white-space: normal;
+  }
+
+  .calendar-recap .data-table :where(tbody > tr > td) {
+    padding-block: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .calendar-recap .data-table :where(th, td):first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .calendar-recap .data-table :where(th, td):last-child {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .calendar-details-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    padding: 0.25rem;
+    color: var(--color-gray-700);
+    cursor: pointer;
+
+    svg {
+      display: block;
+    }
+
+    &:hover {
+      background-color: var(--color-gray-100);
+      color: var(--color-green-600);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-green-500);
+      outline-offset: 1px;
+    }
+
+    &:where(.dark, .dark *) {
+      color: var(--color-gray-300);
+
+      &:hover {
+        background-color: var(--color-gray-800);
+        color: var(--color-green-400);
+      }
+
+      &:focus-visible {
+        outline-color: var(--color-green-400);
+      }
+    }
   }
 }

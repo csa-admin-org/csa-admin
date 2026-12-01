@@ -56,25 +56,49 @@ ActiveAdmin.register Delivery do
 
   csv do
     counts = {}
+    export_collection = collection.except(:limit, :offset)
+    delivery_ids = export_collection.select(:id)
+    fiscal_years =
+      if params.dig(:q, :during_year).present?
+        [ Current.org.fiscal_year_for(params.dig(:q, :during_year)) ]
+      else
+        dates = export_collection.reorder(nil).distinct.pluck("deliveries.date")
+        if dates.empty?
+          dates = [ params.dig(:q, :date_eq), params.dig(:q, :date_gteq), params.dig(:q, :date_lteq) ].filter_map do |d|
+            Date.parse(d.to_s) if d.present?
+          rescue Date::Error
+            nil
+          end
+        end
+        dates.map { |date| Current.org.fiscal_year_for(date) }.uniq
+      end
+    complement_counts = BasketComplementCount.counts_by_delivery(delivery_ids)
+    complements = BasketComplementCount.used_in_fiscal_years(fiscal_years).to_a
+
     column(:id)
     column(:fiscal_year)
     column(:date)
     column(:number)
     column(:baskets) { |d| (counts[d.id] ||= d.basket_counts).all.sum(&:count) }
     BasketSize.for(
-      Basket.deliverable.where(delivery_id: collection.except(:limit, :offset).select(:id))
+      Basket.deliverable.where(delivery_id: delivery_ids)
     ).each do |basket_size|
       column(basket_size.name) { |d| (counts[d.id] ||= d.basket_counts).sum_basket_size(basket_size.id) }
     end
     column(:absent_baskets) { |d| d.basket_counts(scope: :absent).all.sum(&:count) }
     if BasketComplement.kept.any?
-      column(:basket_complements) { |d| d.basket_complements.map(&:name).to_sentence }
+      column(:basket_complements) { |d|
+        complements.select { |c| complement_counts[[ d.id, c.id ]].positive? }.map(&:name).to_sentence
+      }
     end
     if feature?("shop")
       column("#{t("shop.title")}: #{Delivery.human_attribute_name(:shop_open)}") { |d| d.shop_configured_open? }
     end
     column(:basket_size_price_percentage)
     column(:note)
+    complements.each do |complement|
+      column(complement.name, humanize_name: false) { |d| complement_counts[[ d.id, complement.id ]] }
+    end
   end
 
   action_item :delivery_cycle, only: :index do
