@@ -1,23 +1,18 @@
 @layer components {
   .delivery-name {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.3rem;
     white-space: nowrap;
   }
 
   .delivery-meta {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
     border-radius: 0.25rem;
     background-color: var(--color-gray-100);
-    padding: 0.16em 0.35em 0.09em;
-    font-size: 0.82em;
+    font-size: 0.8125rem;
     font-weight: 500;
-    line-height: 1;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
     color: var(--color-ink-muted);
 
     &:where(.dark, .dark *) {
@@ -46,20 +41,15 @@
   }
 
   .admin-page-title .delivery-name {
-    align-items: center;
     gap: 0.45rem;
   }
 
-  .admin-page-title .delivery-meta {
-    font-size: 1.125rem;
-  }
-
   .panel-title .delivery-name {
-    align-items: center;
     gap: 0.375rem;
   }
 
   .panel-title .delivery-meta {
+    padding-block: 0.1875rem;
     font-size: 0.875rem;
   }
 }
