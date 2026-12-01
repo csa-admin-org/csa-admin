@@ -461,7 +461,7 @@ GEM
       logger (~> 1.6)
       rexml (~> 3.3)
       thor
-    phony (3.0.8)
+    phony (3.0.9)
     phony_rails (0.15.0)
       activesupport (>= 3.0)
       phony (>= 2.18.12)
@@ -951,7 +951,7 @@ CHECKSUMS
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   pdfrb (0.8.13) sha256=88243389a22b82d706f6e047876235d7e8f7f572cddcf9f91ca613a6f787db49
-  phony (3.0.8) sha256=d00757d8919dd5c344d5b813bd1b88d4c5d7d0c9456a50a958c57afa0d43b2d5
+  phony (3.0.9) sha256=e83a4696fb333ccce5377a7e3500d4af6f1635dc0c766a0187572857da6f07a2
   phony_rails (0.15.0) sha256=30b395499f7975daf8554e2b7c19885c039dba6281ffa93715ec01506f1951dc
   postmark (1.25.1) sha256=2ac110fa1b4f85a62996fdc63167922eea1c4284a9a7ceb9e007f2758d9e17be
   postmark-rails (0.22.1) sha256=fcea27dda4f7418123d7723622ec5447df4dacacc10a20a40add0f6789135d8f
