@@ -78,7 +78,7 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
     get basket_contents_path(q: { delivery_id_eq: week_14.id, cweek: 15 })
 
     assert_response :success
-    assert_select "label[for='q_cweek']", text: "W"
+    assert_select "label[for='q_cweek']", text: Delivery.human_attribute_name(:cweek)
     assert_select "select[name='q[delivery_id_eq]'] option", text: week_14.to_label
     assert_equal [ ActionController::Base.helpers.strip_tags(week_15.display_name(format: :number)) ], delivery_dates
   end

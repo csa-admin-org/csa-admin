@@ -13,7 +13,7 @@ ActiveAdmin.register Delivery do
   filter :date
   filter :cweek,
     as: :select,
-    label: -> { t("delivery.cweek_label") },
+    label: -> { Delivery.human_attribute_name(:cweek) },
     collection: -> { cweeks_collection }
   filter :wday, as: :select, collection: -> { wdays_collection }
   filter :month, as: :select, collection: -> { months_collection }

@@ -32,7 +32,7 @@ ActiveAdmin.register BasketContent do
     collection: -> { grouped_by_date(Delivery, past: :first) }
   filter :cweek,
     as: :select,
-    label: -> { t("delivery.cweek_label") },
+    label: -> { Delivery.human_attribute_name(:cweek) },
     collection: -> { cweeks_collection }
   filter :product, as: :select, collection: -> { basket_content_products_collection }
   filter :producer, as: :select, collection: -> { Producer.kept }

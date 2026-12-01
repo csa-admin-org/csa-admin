@@ -233,7 +233,7 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     get deliveries_path(scope: :all, q: { during_year: 2024, cweek: 14 })
 
     assert_response :success
-    assert_select "label[for='q_cweek']", text: "W"
+    assert_select "label[for='q_cweek']", text: Delivery.human_attribute_name(:cweek)
     headers = css_select("table.data-table thead th").map { |th| th.text.strip }
     assert_equal [ "#", "W" ], headers.first(2)
     assert_select "span.delivery-meta", text: "W14"
