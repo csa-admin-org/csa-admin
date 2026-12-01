@@ -69,7 +69,7 @@ ActiveAdmin.register Shop::Product do
     column(:price) { |p| p["variant_price"] }
     column(:weight_in_kg) { |p| p["variant_weight_in_kg"] }
     column(:unit) { |p| p["variant_unit"] }
-    column(Shop::ProductVariant.human_attribute_name(:stock_filter)) { |p| helpers.shop_quantity(p["variant_stock"]) }
+    column(Shop::ProductVariant.human_attribute_name(:stock_filter)) { |p| shop_quantity(p["variant_stock"]) }
     column(:available)
   end
 

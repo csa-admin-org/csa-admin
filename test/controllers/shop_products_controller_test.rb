@@ -107,6 +107,25 @@ class ShopProductsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p.inline-hints", text: I18n.t("formtastic.hints.shop/product_variant.unit")
   end
 
+  test "csv export formats variant stock and handles blank stock" do
+    shop_product_variants(:flour_wheat).update!(unit: "kg", stock: 1.25)
+
+    get shop_products_path(format: :csv)
+
+    assert_response :success
+    csv = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+    variant_header = Shop::Product.human_attribute_name(:product_variant)
+    stock_header = Shop::ProductVariant.human_attribute_name(:stock_filter)
+
+    bread = csv.find { |row| row[variant_header] == shop_product_variants(:bread_500).name }
+    oil = csv.find { |row| row[variant_header] == shop_product_variants(:oil_500).name }
+    flour = csv.find { |row| row[variant_header] == shop_product_variants(:flour_wheat).name }
+
+    assert_nil bread[stock_header]
+    assert_equal "100", oil[stock_header]
+    assert_equal "1.25", flour[stock_header]
+  end
+
   private
 
   def login(admin)
