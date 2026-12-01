@@ -55,7 +55,7 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal [ earlier_delivery, later_delivery ].map { |delivery|
-      I18n.l(delivery.date, format: :number)
+      ActionController::Base.helpers.strip_tags(delivery.display_name(format: :number))
     }, delivery_dates
 
     get basket_contents_path(
@@ -64,8 +64,23 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal [ later_delivery, earlier_delivery ].map { |delivery|
-      I18n.l(delivery.date, format: :number)
+      ActionController::Base.helpers.strip_tags(delivery.display_name(format: :number))
     }, delivery_dates
+  end
+
+  test "index filters by localized ISO week and clears mismatched delivery filter" do
+    product = basket_content_products(:carrots)
+    week_14 = deliveries(:monday_1) # 2024-04-01 -> W14
+    week_15 = deliveries(:monday_2) # 2024-04-08 -> W15
+    create_basket_content(product: product, delivery: week_14)
+    create_basket_content(product: product, delivery: week_15)
+
+    get basket_contents_path(q: { delivery_id_eq: week_14.id, cweek: 15 })
+
+    assert_response :success
+    assert_select "label[for='q_cweek']", text: "W"
+    assert_select "select[name='q[delivery_id_eq]'] option", text: week_14.to_label
+    assert_equal [ ActionController::Base.helpers.strip_tags(week_15.display_name(format: :number)) ], delivery_dates
   end
 
   test "csv of a cleared delivery filter is the whole fiscal year" do
@@ -91,9 +106,9 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".paginated-collection-footer a[href*='.csv']" do |links|
       assert_not_includes links.first["href"], "delivery_id_eq"
     end
-    assert_includes delivery_dates, I18n.l(deliveries(:monday_1).date, format: :number)
-    assert_includes delivery_dates, I18n.l(deliveries(:monday_2).date, format: :number)
-    assert_not_includes delivery_dates, I18n.l(deliveries(:monday_future_1).date, format: :number)
+    assert_includes delivery_dates, ActionController::Base.helpers.strip_tags(deliveries(:monday_1).display_name(format: :number))
+    assert_includes delivery_dates, ActionController::Base.helpers.strip_tags(deliveries(:monday_2).display_name(format: :number))
+    assert_not_includes delivery_dates, ActionController::Base.helpers.strip_tags(deliveries(:monday_future_1).display_name(format: :number))
 
     get basket_contents_path(q: { during_year: year }, format: :csv)
 

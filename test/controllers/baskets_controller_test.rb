@@ -382,7 +382,7 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def shift_delivery_label(delivery)
-    "#{I18n.l(delivery.date, format: :medium)} #{delivery.display_number}"
+    delivery.to_label
   end
 
   def login(admin)

@@ -3,9 +3,7 @@
     logo_data_uri: logo_data_uri,
     title: depot_page.depot_name,
     delivery_date: delivery_date,
-    announcement: depot_page.announcement,
-    page: depot_page.page,
-    total_pages: depot_page.total_pages %>
+    announcement: depot_page.announcement %>
 
   <% if depot_page.sheet_table %>
     <%= render "pdfs/deliveries/depot_table",
@@ -19,5 +17,9 @@
 
   <%= render "pdfs/deliveries/footer",
     footer_text: footer_text,
-    generated_at_label: generated_at_label %>
+    generated_at_label: generated_at_label,
+    delivery_week: delivery_week,
+    delivery_number: delivery_number,
+    page: depot_page.page,
+    total_pages: depot_page.total_pages %>
 </div>

@@ -68,7 +68,16 @@ module XLSX
       @worksheet.change_row_bold(0, true)
     end
 
-    def add_column(header, values, border: "none", align: "left", max_width: nil, min_width: 5, format: nil)
+    def add_print_header(text)
+      @worksheet.header_footer ||= RubyXL::HeaderFooterSettings.new
+      @worksheet.header_footer.odd_header = RubyXL::StringNode.new(value: text)
+    end
+
+    def default_border
+      "none"
+    end
+
+    def add_column(header, values, border: default_border, align: "left", max_width: nil, min_width: 5, format: nil)
       @worksheet.add_cell(0, @column, header)
       @worksheet.sheet_data[0][@column].change_font_bold(true)
 

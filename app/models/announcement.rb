@@ -67,9 +67,9 @@ class Announcement < ApplicationRecord
           errors.add(
             :base,
             I18n.t("errors.messages.announcement_not_unique",
-              delivery: delivery.display_name,
+              delivery: delivery.to_label,
               depot: depot.name,
-              other_text: announcement.text.truncate(30)).html_safe)
+              other_text: announcement.text.truncate(30)))
         end
       end
     end

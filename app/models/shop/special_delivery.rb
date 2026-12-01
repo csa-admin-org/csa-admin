@@ -6,6 +6,7 @@ module Shop
     include HasFiscalYear
     include TranslatedRichTexts
     include TranslatedAttributes
+    include DeliveryLabel
 
     self.table_name = "shop_special_deliveries"
 
@@ -49,12 +50,6 @@ module Shop
     def gid
       to_global_id.to_s
     end
-
-    def display_name(format: :medium)
-      "#{I18n.l(date, format: format)} (#{display_number})"
-    end
-
-    def name; display_name; end
 
     def display_number
       I18n.t "activerecord.attributes.shop/special_delivery.special"

@@ -1,5 +1,24 @@
+<%# locals: (footer_text:, generated_at_label:, delivery_week:, delivery_number:, page: nil, total_pages: nil) %>
+
 <% if footer_text.present? %>
   <div class="delivery-footer-note"><%= footer_text %></div>
 <% end %>
 
-<div class="delivery-timestamp"><%= generated_at_label %></div>
+<div class="delivery-footer-bar">
+  <div class="delivery-footer-meta">
+    <span class="delivery-footer-week"><%= delivery_week %></span>
+
+    <% if delivery_number.present? %>
+      <span class="delivery-footer-sep">·</span>
+      <span class="delivery-footer-number"><%= delivery_number %></span>
+    <% end %>
+  </div>
+
+  <div class="delivery-footer-timestamp"><%= generated_at_label %></div>
+
+  <div class="delivery-footer-page">
+    <% if total_pages.to_i > 1 %>
+      <%= page %> / <%= total_pages %>
+    <% end %>
+  </div>
+</div>

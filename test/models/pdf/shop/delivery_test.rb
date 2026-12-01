@@ -25,10 +25,20 @@ class PDF::Shop::DeliveryTest < ActiveSupport::TestCase
       }
     })
 
-    pdf_strings = save_pdf_and_return_strings(delivery)
+    pdf = PDF::Shop::Delivery.new(delivery)
+    html = pdf.render_html
+    assert_includes html, 'class="shop-delivery-date"'
+    footer_html = html.split('class="delivery-footer-bar"').last
+    assert_not_includes footer_html, "4 April 2024"
+    assert_includes footer_html, "W14"
+    assert_includes footer_html, "#2"
+
+    pdf_strings = pdf_strings(pdf.render)
     assert_includes pdf_strings, "Jane Doe"
     assert_includes pdf_strings, "Bakery"
     assert_includes pdf_strings, "4 April 2024"
+    assert_includes pdf_strings, "W14"
+    assert_includes pdf_strings, "#2"
     assert_includes pdf_strings, "Delivery note"
     assert_contains pdf_strings, "Quantity", "Product"
     assert_contains pdf_strings, "2", "Bread, 500g, Farm"

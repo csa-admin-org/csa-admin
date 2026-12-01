@@ -18,8 +18,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 0 20pt 0 15pt;
-  min-height: 110pt;
+  margin: 0 20pt;
+  min-height: 60pt;
 }
 
 .delivery-logo {
@@ -28,82 +28,126 @@
 }
 
 .delivery-header {
-  max-width: 350pt;
+  max-width: 380pt;
   text-align: right;
 }
 
-.delivery-header-title,
-.delivery-header-date,
-.delivery-header-page {
-  font-size: 24pt;
-  line-height: 1.05;
+.delivery-header-title {
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #000000;
 }
 
-.delivery-header-date,
-.delivery-header-page {
-  margin-top: 4pt;
+.delivery-header-meta {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 5pt;
+  margin-top: 6pt;
+  font-size: 11pt;
+  line-height: 1.15;
+  color: #222222;
+}
+
+.delivery-depot-page .delivery-header-meta {
+  font-size: 14pt;
+  color: #444444;
+}
+
+.delivery-header-date {
+  font-weight: 400;
+}
+
+.delivery-header-week {
+  font-weight: 700;
+  color: #111111;
+}
+
+.delivery-header-number {
+  font-weight: 700;
+  color: #444444;
+}
+
+.delivery-header-sep {
+  color: #888888;
 }
 
 .delivery-announcement {
   max-width: 290pt;
-  margin: 4pt 0 0 20pt;
-  font-size: 13pt;
+  margin: 10pt 0 0 20pt;
+  padding: 4pt 0 4pt 8pt;
+  border-left: 2pt solid #222222;
+  font-size: 11pt;
   font-weight: 700;
   line-height: 1.3;
+  color: #000000;
 }
 
 .delivery-rotated-headers {
   position: relative;
-  height: 14pt;
   margin: 0 auto;
 }
 
 .delivery-rotated-label {
   position: absolute;
-  bottom: 4pt;
+  display: block;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transform: rotate(-45deg);
   transform-origin: left bottom;
 }
 
+.delivery-rotated-label.is-vertical {
+  transform: rotate(-90deg);
+}
+
 .delivery-summary-section {
-  margin-top: 38pt;
+  margin-top: 8pt;
 }
 
 .delivery-depot-section {
-  margin-top: 66pt;
+  margin-top: 6pt;
 }
 
 .delivery-depot-section.has-announcement {
-  margin-top: 16pt;
+  margin-top: 8pt;
 }
 
 .delivery-table {
   margin: 0 auto;
-  border-collapse: separate;
-  border-spacing: 0;
+  border-collapse: collapse;
   table-layout: fixed;
-}
-
-.delivery-table thead + tbody tr:first-child td {
-  border-top: 1pt solid #000000;
 }
 
 .delivery-table th,
 .delivery-table td {
   vertical-align: middle;
   border: 0;
+  border-bottom: 0.5pt solid #d8d8d8;
+}
+
+.delivery-table td {
+  font-weight: 400;
+  border-left: 0.5pt solid #e6e6e6;
+}
+
+.delivery-table td:first-child {
+  border-left: 0;
 }
 
 .delivery-table th {
   font-weight: 700;
   background-color: #ffffff;
+  border-top: 0;
+  border-bottom: 0.75pt solid #000000;
 }
 
-.delivery-table td {
-  font-weight: 400;
+.delivery-table tbody tr:last-child td {
+  border-bottom: 0.5pt solid #bbbbbb;
 }
 
 .delivery-table .is-align-left {
@@ -123,34 +167,26 @@
 }
 
 .delivery-table tbody tr:nth-child(even) td {
-  background-color: #dddddd;
+  background-color: #f6f6f6;
 }
 
 .delivery-table th.is-shaded,
-.delivery-table td.is-shaded,
+.delivery-table td.is-shaded {
+  background-color: #efefef;
+}
+
 .delivery-table tbody tr:nth-child(even) td.is-shaded {
-  background-color: #cccccc;
+  background-color: #e8e8e8;
 }
 
 .delivery-table th.is-total,
-.delivery-table td.is-total,
-.delivery-table tbody tr:nth-child(even) td.is-total {
-  background-color: #999999;
+.delivery-table td.is-total {
+  background-color: #e4e4e4;
   font-weight: 700;
 }
 
-.delivery-table.has-bottom-rule tbody tr:last-child td {
-  border-bottom: 1pt solid #cccccc;
-}
-
-.delivery-table.has-right-rule thead th:last-child,
-.delivery-table.has-right-rule tbody td:last-child {
-  border-right: 1pt solid #cccccc;
-}
-
-.delivery-table th.has-border-left,
-.delivery-table td.has-border-left {
-  border-left: 1pt solid #cccccc;
+.delivery-table tbody tr:nth-child(even) td.is-total {
+  background-color: #dcdcdc;
 }
 
 .delivery-table th.is-name-col,
@@ -182,22 +218,38 @@
   padding: 1.2pt 1pt;
 }
 
+.delivery-summary-table.is-cols-compact thead th,
+.delivery-summary-table.is-cols-compact td {
+  font-size: 8.5pt;
+  padding-left: 1pt;
+  padding-right: 1pt;
+}
+
+.delivery-summary-table.is-cols-tight thead th,
+.delivery-summary-table.is-cols-tight td {
+  font-size: 7.5pt;
+  padding-left: 0.5pt;
+  padding-right: 0.5pt;
+}
+
 .delivery-summary-table th.is-name-col,
 .delivery-summary-table td.is-name-col {
-  padding-right: 10pt;
+  padding-right: 8pt;
+  padding-left: 4pt;
 }
 
 .delivery-summary-table.is-narrow-name th.is-name-col,
 .delivery-summary-table.is-narrow-name td.is-name-col {
   padding-right: 4pt;
+  padding-left: 2pt;
 }
 
 .delivery-summary-subtable {
-  margin-top: 14pt;
+  margin-top: 10pt;
 }
 
 .delivery-summary-subtable tbody tr:first-child td {
-  border-top: 1pt solid #cccccc;
+  border-top: 0.5pt solid #bbbbbb;
 }
 
 .delivery-depot-table thead th {
@@ -208,52 +260,53 @@
 
 .delivery-depot-table thead th.is-name-col,
 .delivery-depot-table td.is-member-cell {
-  padding-right: 10pt;
+  padding-right: 8pt;
+  padding-left: 4pt;
 }
 
 .delivery-depot-table.is-narrow-name thead th.is-name-col,
 .delivery-depot-table.is-narrow-name td.is-member-cell {
   padding-right: 4pt;
+  padding-left: 2pt;
 }
 
 .delivery-depot-table td.is-member-cell {
-  font-size: 12pt;
+  font-size: 11.5pt;
   line-height: 1.15;
-  padding-top: 4.5pt;
-  padding-bottom: 4.5pt;
-  padding-left: 5pt;
-}
-
-.delivery-depot-table.is-home-delivery td.is-member-cell {
-  font-size: 11pt;
   padding-top: 4pt;
   padding-bottom: 4pt;
 }
 
+.delivery-depot-table.is-home-delivery td.is-member-cell {
+  font-size: 11pt;
+  padding-top: 3.5pt;
+  padding-bottom: 3.5pt;
+}
+
 .delivery-member-info {
   margin-top: 2pt;
-  font-size: 9pt;
+  font-size: 8.5pt;
   font-style: italic;
-  color: #777777;
+  color: #555555;
   line-height: 1.15;
 }
 
 .delivery-depot-table td.is-address-cell {
   font-size: 10pt;
   line-height: 1.15;
-  padding: 3.5pt 4pt;
+  padding: 3.5pt 5pt;
 }
 
 .delivery-depot-table td.is-num-col {
-  font-size: 12pt;
+  font-size: 11.5pt;
   line-height: 1.15;
-  padding: 4.5pt 2pt;
+  padding: 4pt 2pt;
 }
 
 .delivery-depot-table td.is-extra-cell {
   font-size: 10pt;
   line-height: 1.15;
-  padding: 4pt 5pt;
+  padding: 4pt 4pt;
 }
 
 .delivery-depot-table.is-home-delivery td.is-extra-cell {
@@ -263,85 +316,134 @@
 
 .delivery-depot-table td.is-overlay,
 .delivery-depot-table tbody tr:nth-child(even) td.is-overlay {
-  background-color: #bbbbbb;
+  background-color: #e6e6e6;
+  box-shadow: inset 2pt 0 0 #222222;
   font-weight: 700;
   font-style: normal;
 }
 
 .delivery-depot-table td.is-absent {
   font-style: italic;
-  color: #999999;
+  color: #777777;
 }
 
 .delivery-note {
-  margin: 24pt 65pt 0;
+  margin: 18pt 65pt 0;
   padding: 8pt 12pt;
-  background-color: #ffedd5;
-  color: #9a3413;
-  border-radius: 5pt;
+  background-color: #f5f5f5;
+  color: #111111;
+  border: 0.5pt solid #cccccc;
+  border-radius: 2pt;
   font-size: 10pt;
   line-height: 1.4;
   text-align: center;
 }
 
 .delivery-basket-content-section.is-variant-summary {
-  margin-top: 36pt;
+  margin-top: 20pt;
 }
 
 .delivery-basket-content-section.is-variant-depot {
-  margin-top: 48pt;
+  margin-top: 24pt;
 }
 
 .delivery-basket-content-title {
-  margin: 0 0 28pt;
-  font-size: 20pt;
-  font-weight: 400;
-  line-height: 1.1;
-}
-
-.delivery-basket-content-section.is-variant-depot .delivery-basket-content-title {
-  margin-bottom: 18pt;
-}
-
-.delivery-basket-content-section.is-variant-depot .delivery-rotated-headers {
-  height: 18pt;
+  margin: 0 0 6pt;
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #111111;
 }
 
 .delivery-basket-content-table.is-variant-summary thead th {
   font-size: 9pt;
   line-height: 1.15;
-  padding: 4pt 5pt;
+  padding: 4pt 4pt;
 }
 
 .delivery-basket-content-table.is-variant-summary.is-tier-normal td {
   font-size: 9pt;
   line-height: 1.15;
-  padding: 3.5pt 5pt;
+  padding: 3.5pt 4pt;
 }
 
 .delivery-basket-content-table.is-variant-summary.is-tier-medium td {
-  font-size: 9pt;
+  font-size: 8.5pt;
   line-height: 1.1;
-  padding: 2.5pt 4pt;
+  padding: 2.5pt 3pt;
 }
 
 .delivery-basket-content-table.is-variant-summary.is-tier-compact td {
   font-size: 8pt;
   line-height: 1.05;
-  padding: 1.2pt 3pt;
+  padding: 1.5pt 2pt;
+}
+
+.delivery-basket-content-table.is-variant-summary.is-cols-medium thead th,
+.delivery-basket-content-table.is-variant-summary.is-cols-medium td {
+  font-size: 8pt;
+  padding: 3pt 2.5pt;
+}
+
+.delivery-basket-content-table.is-variant-summary.is-cols-compact thead th,
+.delivery-basket-content-table.is-variant-summary.is-cols-compact td {
+  font-size: 7.5pt;
+  line-height: 1.1;
+  padding: 2.5pt 1.5pt;
+}
+
+.delivery-basket-content-table.is-variant-summary.is-cols-tight thead th,
+.delivery-basket-content-table.is-variant-summary.is-cols-tight td {
+  font-size: 6.5pt;
+  line-height: 1.05;
+  padding: 2pt 1pt;
+}
+
+.delivery-basket-content-table.is-variant-summary.is-cols-compact th.is-name-col,
+.delivery-basket-content-table.is-variant-summary.is-cols-compact td.is-name-col {
+  font-size: 7.5pt;
+  padding-right: 5pt;
+  padding-left: 2pt;
+}
+
+.delivery-basket-content-table.is-variant-summary.is-cols-tight th.is-name-col,
+.delivery-basket-content-table.is-variant-summary.is-cols-tight td.is-name-col {
+  font-size: 7pt;
+  padding-right: 4pt;
+  padding-left: 2pt;
+}
+
+.delivery-qty-value {
+  display: block;
+  line-height: 1.05;
+}
+
+.delivery-qty-unit {
+  display: block;
+  font-size: 0.8em;
+  line-height: 1;
+  color: #555555;
+  font-weight: 400;
+}
+
+.delivery-basket-content-table.is-variant-depot tbody tr:first-child td {
+  border-top: 0.75pt solid #000000;
 }
 
 .delivery-basket-content-table.is-variant-depot tbody tr:nth-child(odd) td {
-  background-color: #dddddd;
+  background-color: #f6f6f6;
 }
 
 .delivery-basket-content-table.is-variant-depot tbody tr:nth-child(even) td {
   background-color: #ffffff;
 }
 
-.delivery-basket-content-table.is-variant-depot tbody tr:nth-child(odd) td.is-shaded,
+.delivery-basket-content-table.is-variant-depot tbody tr:nth-child(odd) td.is-shaded {
+  background-color: #e8e8e8;
+}
+
 .delivery-basket-content-table.is-variant-depot tbody tr:nth-child(even) td.is-shaded {
-  background-color: #cccccc;
+  background-color: #efefef;
 }
 
 .delivery-basket-content-table.is-variant-depot td {
@@ -352,11 +454,12 @@
 
 .delivery-basket-content-table th.is-name-col,
 .delivery-basket-content-table td.is-name-col {
-  padding-right: 10pt;
+  padding-right: 8pt;
+  padding-left: 4pt;
 }
 
 .delivery-changes-body {
-  padding: 12pt 20pt 0;
+  padding: 16pt 20pt 0;
 }
 
 .delivery-changes-table {
@@ -376,8 +479,9 @@
   font-weight: 700;
   text-align: left;
   vertical-align: middle;
-  padding: 5pt 5pt 8pt;
+  padding: 5pt 6pt 7pt;
   background-color: #ffffff;
+  border-bottom: 0.75pt solid #000000;
 }
 
 .delivery-changes-member-col,
@@ -388,12 +492,11 @@
 .delivery-changes-depot-row td {
   font-size: 8pt;
   font-weight: 700;
-  color: #888888;
-  background-color: #eeeeee;
+  color: #333333;
+  background-color: #f2f2f2;
   vertical-align: middle;
-  padding: 3.5pt 5pt;
-  border-top: 0.5pt solid #bbbbbb;
-  border-bottom: 0.5pt solid #bbbbbb;
+  padding: 3.5pt 6pt;
+  border-bottom: 0.5pt solid #d8d8d8;
 }
 
 .delivery-changes-entry-row {
@@ -401,45 +504,21 @@
 }
 
 .delivery-changes-entry-row td {
-  padding: 4pt 5pt;
+  padding: 4pt 6pt;
   vertical-align: middle;
   background-color: #ffffff;
-  border-bottom: 0.5pt solid #dddddd;
+  border-bottom: 0.5pt solid #e2e2e2;
 }
 
 .delivery-changes-entry-row.is-dimmed td {
   font-style: italic;
-  color: #999999;
+  color: #777777;
 }
 
 .delivery-change-label {
-  color: #666666;
+  color: #555555;
 }
 
 .delivery-change-empty {
-  color: #999999;
-}
-
-.delivery-footer-note {
-  position: absolute;
-  top: 762pt;
-  left: 20pt;
-  right: 20pt;
-  height: 50pt;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11pt;
-  line-height: 1.25;
-  text-align: center;
-}
-
-.delivery-timestamp {
-  position: absolute;
-  top: 822pt;
-  left: 20pt;
-  right: 20pt;
-  font-size: 8pt;
-  line-height: 1.15;
-  text-align: center;
+  color: #777777;
 }

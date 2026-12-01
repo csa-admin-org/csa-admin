@@ -3,7 +3,8 @@
 <div class="delivery-depot-section<%= " has-announcement" if has_announcement %>">
   <%= render "pdfs/deliveries/rotated_headers",
     headers: table.rotated_headers,
-    width: table.width %>
+    width: table.width,
+    height: table.header_height %>
 
   <table
     class="
@@ -11,8 +12,7 @@
       "delivery-table",
       "delivery-depot-table",
       (table.home_delivery ? "is-home-delivery" : nil),
-      ((table.name_col_width + table.address_col_width) < 120 ? "is-narrow-name" : nil),
-      (table.has_bottom_rule ? "has-bottom-rule" : nil)
+      ((table.name_col_width + table.address_col_width) < 120 ? "is-narrow-name" : nil)
       ].compact.join(" ") %>
     "
     style="width: <%= table.width %>pt;"
@@ -31,8 +31,7 @@
               <%= [
               (col_idx.zero? ? "is-name-col" : nil),
               "is-align-#{cell.align}",
-              (cell.shaded ? "is-shaded" : nil),
-              (cell.left_border ? "has-border-left" : nil)
+              (cell.shaded ? "is-shaded" : nil)
               ].compact.join(" ") %>
             "
           >
@@ -65,7 +64,7 @@
             </td>
           <% end %>
 
-          <td class="is-extra-cell is-align-right<%= " is-absent" if row.absent %><%= " is-overlay" if row.extra_overlay %><%= " has-border-left" if table.show_last_col_left_border %>">
+          <td class="is-extra-cell is-align-right<%= " is-absent" if row.absent %><%= " is-overlay" if row.extra_overlay %>">
             <%= row.extra_text %>
           </td>
         </tr>

@@ -277,7 +277,7 @@ class ShopOrdersControllerTest < ActionDispatch::IntegrationTest
     get shop_orders_path, params: { q: { _delivery_gid_eq: delivery.gid } }
 
     assert_response :success
-    plain = "#{I18n.l(delivery.date, format: :medium)} ##{delivery.number}"
+    plain = ActionController::Base.helpers.strip_tags(delivery.display_name)
     title = css_select("title").text
     assert_includes title, plain
     assert_not_includes title, "<"

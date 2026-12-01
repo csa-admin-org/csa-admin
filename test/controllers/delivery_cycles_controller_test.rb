@@ -178,6 +178,18 @@ class DeliveryCyclesControllerTest < ActionDispatch::IntegrationTest
     assert BasketShift.exists?(shift.id)
   end
 
+  test "show page places short week column next to delivery number" do
+    login admins(:super)
+
+    get delivery_cycle_path(delivery_cycles(:mondays))
+
+    assert_response :success
+    headers = css_select("table.table-auto thead th").first(4).map { |th| th.text.strip }
+    assert_equal [ "#", "W", "Day", "Date" ], headers
+    assert_select "table.table-auto span.delivery-meta", text: "W14"
+    assert_select "table.table-auto span.delivery-meta", text: "#1"
+  end
+
   private
 
   def index_row_by_header(cycle)

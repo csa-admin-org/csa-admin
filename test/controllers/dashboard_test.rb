@@ -183,4 +183,20 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "tbody[data-controller='sortable'] .cluster.is-nowrap > .sortable-handle"
   end
+
+  test "next delivery panel title drops prefix and shows weekday, date, week, and number" do
+    travel_to "2024-04-01"
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".panel-title a[href='#{delivery_path(deliveries(:monday_1))}']" do |links|
+      text = links.first.text.squish
+      assert_equal "Monday 1 April W14 #1", text
+    end
+    assert_select ".panel-title", text: /Delivery on/, count: 0
+    assert_select ".panel-title span.delivery-meta", text: "W14"
+    assert_select ".panel-title span.delivery-meta", text: "#1"
+  end
 end

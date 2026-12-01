@@ -30,6 +30,10 @@ ActiveAdmin.register BasketContent do
   filter :delivery,
     as: :select,
     collection: -> { grouped_by_date(Delivery, past: :first) }
+  filter :cweek,
+    as: :select,
+    label: -> { t("delivery.cweek_label") },
+    collection: -> { cweeks_collection }
   filter :product, as: :select, collection: -> { basket_content_products_collection }
   filter :producer, as: :select, collection: -> { Producer.kept }
   filter :basket_size, as: :select, collection: -> { BasketSize.ordered.paid }
@@ -78,7 +82,7 @@ ActiveAdmin.register BasketContent do
     title
   } do
     unless params.dig(:q, :delivery_id_eq).present?
-      column :delivery, ->(bc) { I18n.l bc.delivery.date, format: :number }, class: "is-nowrap", sortable: :delivery_date
+      column :delivery, ->(bc) { link_to bc.delivery.display_name(format: :number), bc.delivery }, class: "is-nowrap", sortable: :delivery_date
     end
     column :product, ->(bc) {
       display_with_unit_price(bc.unit_price, bc.unit) {
@@ -296,8 +300,11 @@ ActiveAdmin.register BasketContent do
     # A request with no delivery stays that way: the index and the CSV are the fiscal year.
     if delivery_id = params.dig(:q, :delivery_id_eq)
       if delivery = Delivery.find_by(id: delivery_id)
+        cweek = params.dig(:q, :cweek).presence
         fy_year = params.dig(:q, :during_year)
-        if fy_year && fy_year.to_i != delivery.fy_year
+        if cweek && delivery.date.cweek != cweek.to_i
+          params[:q].delete(:delivery_id_eq)
+        elsif fy_year && fy_year.to_i != delivery.fy_year
           params[:q][:delivery_id_eq] = BasketContent.closest_delivery(fy_year)&.id
         else
           params[:q][:during_year] = delivery.fy_year

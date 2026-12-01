@@ -35,7 +35,7 @@ ActiveAdmin.register Absence do
       absence_ids = @collection_before_scope.distinct.pluck(:id)
       delivery_ids = Basket.where(absence_id: absence_ids).distinct.pluck(:delivery_id)
       Delivery.where(id: delivery_ids).reorder(date: :desc).map { |d|
-        [ d.display_name, d.date ]
+        [ d.to_label, d.date ]
       }
     },
     label: -> { Delivery.model_name.human }

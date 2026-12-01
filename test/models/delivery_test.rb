@@ -359,4 +359,29 @@ class DeliveryTest < ActiveSupport::TestCase
 
     assert Delivery.current_year_ongoing?
   end
+
+  test "display_name and to_label include localized week and delivery number" do
+    delivery = deliveries(:monday_1) # 2024-04-01 -> ISO week 14
+
+    I18n.with_locale(:fr) do
+      assert_equal "Lundi 1 avril 2024 · S14 · #1", delivery.to_label(format: :long, capitalize: true)
+      html = delivery.display_name(format: :long, capitalize: true)
+      assert_includes html, 'class="delivery-meta"'
+      assert_includes html, "S14"
+      assert_includes html, "#1"
+      assert_not_includes html, "·"
+    end
+
+    I18n.with_locale(:de) do
+      assert_equal "Montag 1. April 2024 · KW 14 · #1", delivery.to_label(format: :long, capitalize: true)
+    end
+  end
+
+  test "cweek scope filters deliveries by ISO week number" do
+    week_14 = Delivery.cweek(14)
+
+    assert_includes week_14, deliveries(:monday_1)
+    assert_includes week_14, deliveries(:thursday_1)
+    assert_not_includes week_14, deliveries(:monday_2)
+  end
 end

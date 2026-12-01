@@ -763,12 +763,6 @@ _:
           _de: Bei Fragen oder Anmerkungen zu dieser Seite gerne <a href="/support">Kontakt aufnehmen</a>.
           _it: Sentitevi liberi di <a href="/support">contattarmi</a> se avete domande o commenti su questa pagina.
           _nl: Bij vragen of opmerkingen over deze pagina, gerust <a href="/support">contact opnemen</a>.
-        next_delivery:
-          _en: Delivery on %{delivery}
-          _fr: Livraison du %{delivery}
-          _de: Lieferung vom %{delivery}
-          _it: Consegna %{delivery}
-          _nl: Levering op %{delivery}
         no_baskets/bag:
           _en: No bags for this delivery
           _fr: Aucun sac pour cette livraison

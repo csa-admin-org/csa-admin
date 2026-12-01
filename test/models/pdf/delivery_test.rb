@@ -38,6 +38,8 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
 
     pdf_strings = save_pdf_and_return_strings(delivery)
     assert_includes pdf_strings, "1 April 2024"
+    assert_includes pdf_strings, "W14"
+    assert_includes pdf_strings, "#1"
 
     assert_includes pdf_strings, "Our farm"
     assert_includes pdf_strings, "Medium basket"
@@ -618,6 +620,101 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
       assert_includes text, "2 / 2"
       assert_includes text, "Produce 1"
       assert_includes text, "Produce 22"
+    end
+  end
+
+  test "includes delivery date, short ISO week, and number in recap header and depot footer across locales" do
+    travel_to "2024-01-01"
+    delivery = deliveries(:monday_1) # 2024-04-01 -> ISO week 14
+
+    expected_by_locale = {
+      en: [ "1 April 2024", "W14" ],
+      fr: [ "1 avril 2024", "S14" ],
+      de: [ "1. April 2024", "KW 14" ],
+      it: [ "1 aprile 2024", "S14" ],
+      nl: [ "1 april 2024", "W14" ]
+    }
+
+    expected_by_locale.each do |locale, (expected_date, expected_week)|
+      I18n.with_locale(locale) do
+        pdf = PDF::Delivery.new(delivery)
+        html = pdf.render_html
+        assert_includes html, 'class="delivery-header-meta"'
+        assert_includes html, 'class="delivery-footer-bar"'
+        assert_not_includes html, "has-bottom-rule"
+        assert_not_includes html, "has-right-rule"
+
+        depot_html = PDF::Delivery.new(delivery, depots(:farm)).render_html
+        assert_includes depot_html, 'class="delivery-header-date"'
+        assert_not_includes depot_html, 'class="delivery-header-week"'
+        assert_not_includes depot_html, 'class="delivery-header-number"'
+        assert_includes depot_html, 'class="delivery-footer-bar"'
+        assert_includes depot_html, 'class="delivery-footer-week"'
+        assert_includes depot_html, 'class="delivery-footer-number"'
+        footer_html = depot_html.split('class="delivery-footer-bar"').last
+        assert_not_includes footer_html, expected_date
+        assert_includes footer_html, expected_week
+        assert_includes footer_html, delivery.display_number
+
+        pages = pdf_pages(pdf.render)
+        assert pages.size >= 3
+        pages.each do |page_strings|
+          assert_includes page_strings, expected_date
+          assert_includes page_strings, expected_week
+          assert_includes page_strings, delivery.display_number
+        end
+      end
+    end
+  end
+
+  test "summary basket content uses tight responsive layout and vertical headers for many products" do
+    travel_to "2024-01-01"
+    Current.org.update!(basket_content_delivery_pdf_visible: true)
+    delivery = deliveries(:monday_1)
+
+    26.times do |i|
+      product = BasketContent::Product.create!(names: { en: "Produce #{i + 1} (Local Farm)" }, unit: "kg")
+      create_basket_content(
+        delivery: delivery,
+        product: product,
+        basket_size_ids_quantities: { medium_id => 4000, large_id => 4000 },
+        depots: Depot.all,
+        unit: "kg")
+    end
+
+    pdf = PDF::Delivery.new(delivery)
+    html = pdf.render_html
+    assert_includes html, "is-cols-tight"
+    assert_includes html, "delivery-qty-value"
+    assert_includes html, "delivery-qty-unit"
+    assert_includes html, "delivery-rotated-label is-vertical"
+
+    text = pdf_strings(pdf.render).join("\n")
+    assert_includes text, "8.00"
+    assert_includes text, "kg"
+    assert_includes text, "Farm"
+  end
+
+  test "bounds long rotated headers within page width" do
+    travel_to "2024-01-01"
+    delivery = deliveries(:monday_1)
+    long_complement = BasketComplement.create!(
+      names: { en: "Very Long Artisanal Sourdough Bread From Local Mill" },
+      public_names: { en: "Very Long Artisanal Sourdough Bread From Local Mill" },
+      price: 5,
+      delivery_ids: [ delivery.id ])
+    baskets(:john_1).update!(
+      baskets_basket_complements_attributes: {
+        "0" => { basket_complement_id: long_complement.id, quantity: 1 }
+      })
+
+    pdf = PDF::Delivery.new(delivery)
+    summary_table = pdf.send(:build_summary_table)
+    table_left = (PDF::Delivery::PAGE_WIDTH - summary_table.width) / 2.0
+
+    summary_table.rotated_headers.each do |header|
+      right_edge = table_left + header.left + header.width * PDF::Delivery::COS_45
+      assert_operator right_edge, :<=, PDF::Delivery::PAGE_WIDTH - PDF::Delivery::RIGHT_PAGE_MARGIN + 1.0
     end
   end
 

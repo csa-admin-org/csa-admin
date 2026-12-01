@@ -86,7 +86,7 @@ ActiveAdmin.register Shop::Order do
     column(:member_id) { |o| o.member&.display_id }
     column(:name) { |o| o.member.name }
     column(:emails) { |o| o.member.emails_array.join(", ") }
-    column(:delivery) { |o| strip_tags(o.delivery.display_name) }
+    column(:delivery) { |o| o.delivery.to_label }
     column(:delivery_date) { |o| o.delivery.date }
     column(:depot) { |o| o.depot&.name }
     column :created_at

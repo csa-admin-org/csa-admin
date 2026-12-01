@@ -198,7 +198,7 @@ ActiveAdmin.register Member do
                   end
                 }
               end
-              row(:delivery) { link_to next_basket.delivery.display_name(format: :long), next_basket.delivery }
+              row(:delivery) { link_to next_basket.delivery.display_name(format: :long, capitalize: true), next_basket.delivery }
               if feature?("shop")
                 shop_order = next_basket.delivery.shop_orders.all_without_cart.find_by(member_id: member.id)
                 row(t("shop.title")) { auto_link shop_order }

@@ -10,12 +10,6 @@
       <% end %>
 
       <div class="shop-delivery-date"><%= delivery_date %></div>
-
-      <% if page.total_pages > 1 %>
-        <div class="shop-delivery-page-number">
-          <%= page.page %> / <%= page.total_pages %>
-        </div>
-      <% end %>
     </div>
   </div>
 
@@ -23,11 +17,11 @@
 
   <%= render "pdfs/shop/deliveries/items_table", items: page.items %>
 
-  <div class="shop-delivery-footer">
-    <% if footer_text.present? %>
-      <p class="shop-delivery-footer-note"><%= footer_text %></p>
-    <% end %>
-
-    <p class="shop-delivery-timestamp"><%= generated_at_label %></p>
-  </div>
+  <%= render "pdfs/deliveries/footer",
+    footer_text: footer_text,
+    generated_at_label: generated_at_label,
+    delivery_week: delivery_week,
+    delivery_number: delivery_number,
+    page: page.page,
+    total_pages: page.total_pages %>
 </div>

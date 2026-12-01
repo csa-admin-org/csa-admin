@@ -302,6 +302,10 @@ module ApplicationHelper
     }
   end
 
+  def cweeks_collection
+    Array(1..53).map { |w| [ Delivery.display_cweek(w), w ] }
+  end
+
   def theme_icon_select_options
     HasTheme::THEMES.map { |theme|
       {

@@ -3,6 +3,8 @@
 module PDF
   module Shop
     class Delivery < PDF::Base
+      include PDF::DeliveryMeta
+
       ITEMS_PER_PAGE = 26
 
       Page = Data.define(:member_name, :depot_name, :page, :total_pages, :items)
@@ -32,7 +34,7 @@ module PDF
       end
 
       def stylesheets
-        %w[pdf/shop_delivery]
+        %w[pdf/shop_delivery pdf/delivery_footer]
       end
 
       def creation_date
@@ -41,10 +43,8 @@ module PDF
 
       def view_assigns
         {
-          logo_data_uri: org_logo_data_uri(size: 110),
-          delivery_date: I18n.l(delivery.date),
+          **delivery_meta_assigns,
           footer_text: Current.org.shop_delivery_pdf_footer.presence,
-          generated_at_label: "– #{I18n.l(current_time, format: :short)} –",
           pages: build_pages
         }
       end

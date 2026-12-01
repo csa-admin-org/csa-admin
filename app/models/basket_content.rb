@@ -26,6 +26,7 @@ class BasketContent < ApplicationRecord
     joins(:delivery)
       .where(deliveries: { date: Current.org.fiscal_year_for(year).range })
   }
+  scope :cweek, ->(cweek) { joins(:delivery).merge(Delivery.cweek(cweek)) }
 
   validates :delivery, presence: true
   validates :unit, inclusion: { in: UNITS }, presence: true
@@ -95,7 +96,7 @@ class BasketContent < ApplicationRecord
   end
 
   def self.ransackable_scopes(_auth_object = nil)
-    %i[basket_size_eq during_year]
+    %i[basket_size_eq during_year cweek]
   end
 
   def self.basket_size_ids_percentages_pro_rated(basket_sizes = BasketSize.paid.reorder(:id))

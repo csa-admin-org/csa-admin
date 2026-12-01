@@ -1,6 +1,14 @@
 # frozen_string_literal: true
 
 module DeliveriesHelper
+  def delivery_cweek_tag(delivery)
+    tag.span(delivery.display_cweek, class: "delivery-meta")
+  end
+
+  def delivery_number_tag(delivery)
+    tag.span(delivery.display_number, class: "delivery-meta")
+  end
+
   def delivery_fiscal_year_frame(date, bulk: nil)
     date = delivery_fiscal_year_date(date)
     confirm = delivery_create_confirm(date)

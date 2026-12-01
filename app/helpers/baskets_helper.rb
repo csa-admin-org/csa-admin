@@ -135,7 +135,7 @@ module BasketsHelper
   # Plain text: a <select> option cannot hold markup, and Safari's menu drops
   # the label entirely when the option contains nested elements.
   def admin_shift_delivery_label(delivery)
-    "#{l(delivery.date, format: :medium)} #{delivery.display_number}"
+    delivery.to_label
   end
 
   def basket_shift_targets_member_collection(source)

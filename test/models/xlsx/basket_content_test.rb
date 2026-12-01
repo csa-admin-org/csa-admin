@@ -165,4 +165,71 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
 
     assert_nil blank_rows.second[producer_column]
   end
+
+  test "sets thin borders on all cells across summary, depot, and producers sheets" do
+    delivery = deliveries(:monday_1)
+    product = basket_content_products(:carrots)
+    product.update!(producer: producers(:farm))
+    create_basket_content(
+      delivery: delivery,
+      product: product,
+      basket_size_ids_quantities: { small_id => 100, medium_id => 200 },
+      depots: Depot.all,
+      unit: "kg",
+      unit_price: 2.5)
+
+    workbook = workbook_for(delivery)
+
+    workbook.worksheets.each do |sheet|
+      sheet.sheet_data.rows.compact.each do |row|
+        row.cells.each do |cell|
+          next unless cell
+
+          %i[top bottom left right].each do |side|
+            assert_equal "thin", cell.get_border(side),
+              "Expected #{side} thin border on #{sheet.sheet_name} cell (#{cell.row}, #{cell.column})"
+          end
+        end
+      end
+    end
+  end
+
+  test "includes delivery date and localized ISO week in print header across locales without shifting data" do
+    delivery = deliveries(:monday_1) # 2024-04-01 -> ISO week 14
+    product = basket_content_products(:carrots)
+    product.update!(producer: producers(:farm))
+    create_basket_content(
+      delivery: delivery,
+      product: product,
+      basket_size_ids_quantities: { small_id => 100 },
+      depots: Depot.all,
+      unit: "kg",
+      unit_price: 2)
+
+    expected_by_locale = {
+      en: [ "1 April 2024", "W14" ],
+      fr: [ "1 avril 2024", "S14" ],
+      de: [ "1. April 2024", "KW 14" ],
+      it: [ "1 aprile 2024", "S14" ],
+      nl: [ "1 april 2024", "W14" ]
+    }
+
+    expected_by_locale.each do |locale, (expected_date, expected_week)|
+      I18n.with_locale(locale) do
+        workbook = workbook_for(delivery)
+        assert workbook.worksheets.size >= 3
+
+        workbook.worksheets.each do |sheet|
+          header = sheet.header_footer&.odd_header&.value
+          assert header.present?, "Expected print header on #{sheet.sheet_name} (#{locale})"
+          assert_includes header, expected_date
+          assert_includes header, expected_week
+        end
+
+        summary_rows = rows_for(workbook.worksheets.first)
+        assert_equal BasketContent::Product.model_name.human(count: 2), summary_rows.first.first
+        assert_equal "Carrots", summary_rows.second.first
+      end
+    end
+  end
 end

@@ -34,6 +34,22 @@ module XLSX
 
     private
 
+    def add_worksheet(name)
+      super
+      add_print_header(print_header_text)
+      @worksheet
+    end
+
+    def default_border
+      "thin"
+    end
+
+    def print_header_text
+      date = I18n.l(@delivery.date)
+      title = ::BasketContent.model_name.human(count: 2)
+      "&L&B#{date} · #{@delivery.display_cweek}&B&R#{title} #{@delivery.display_number} – &A"
+    end
+
     def build_summary_worksheet
       add_worksheet I18n.t("delivery.summary")
 

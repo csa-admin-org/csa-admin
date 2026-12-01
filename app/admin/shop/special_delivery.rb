@@ -66,7 +66,7 @@ ActiveAdmin.register Shop::SpecialDelivery do
 
   sidebar_handbook_link("shop#special-deliveries")
 
-  show title: ->(d) { d.display_name(format: :long).capitalize } do |delivery|
+  show title: ->(d) { d.display_name(format: :long, capitalize: true) } do |delivery|
     columns do
       column do
         all = Shop::DeliveryTotal.all_by_producer(delivery)

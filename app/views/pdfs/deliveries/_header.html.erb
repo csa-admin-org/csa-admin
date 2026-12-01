@@ -1,15 +1,24 @@
-<%# locals: (logo_data_uri:, title:, delivery_date:, announcement: nil, page: nil, total_pages: nil) %>
+<%# locals: (logo_data_uri:, title:, delivery_date: nil, delivery_week: nil, delivery_number: nil, announcement: nil) %>
 
 <div class="delivery-top">
   <%= image_tag logo_data_uri, class: "delivery-logo", alt: Current.org.name %>
 
   <div class="delivery-header">
     <div class="delivery-header-title"><%= title %></div>
-    <div class="delivery-header-date"><%= delivery_date %></div>
 
-    <% if total_pages.to_i > 1 %>
-      <div class="delivery-header-page">
-        <%= page %> / <%= total_pages %>
+    <% if delivery_date.present? %>
+      <div class="delivery-header-meta">
+        <span class="delivery-header-date"><%= delivery_date %></span>
+
+        <% if delivery_week.present? %>
+          <span class="delivery-header-sep">·</span>
+          <span class="delivery-header-week"><%= delivery_week %></span>
+        <% end %>
+
+        <% if delivery_number.present? %>
+          <span class="delivery-header-sep">·</span>
+          <span class="delivery-header-number"><%= delivery_number %></span>
+        <% end %>
       </div>
     <% end %>
   </div>

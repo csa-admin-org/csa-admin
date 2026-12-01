@@ -23,7 +23,7 @@ ActiveAdmin.register_page "Dashboard" do
         column do
           if next_delivery
             date_format = next_delivery.fiscal_year == Current.fiscal_year ? :long_no_year : :long
-            panel t(".next_delivery", delivery: link_to(next_delivery.display_name(format: date_format), next_delivery)).html_safe, icon: "calendar", action: next_delivery_panel_action(next_delivery) do
+            panel link_to(next_delivery.display_name(format: date_format, capitalize: true), next_delivery), icon: "calendar", action: next_delivery_panel_action(next_delivery) do
               counts = next_delivery.basket_counts
               complement_counts = next_delivery.basket_complement_counts
               if counts.present? || complement_counts.present?

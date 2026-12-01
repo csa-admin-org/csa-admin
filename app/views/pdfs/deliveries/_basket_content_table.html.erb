@@ -8,7 +8,8 @@
 
   <%= render "pdfs/deliveries/rotated_headers",
     headers: table.rotated_headers,
-    width: table.width %>
+    width: table.width,
+    height: table.header_height %>
 
   <table
     class="
@@ -17,8 +18,7 @@
       "delivery-basket-content-table",
       "is-variant-#{table.variant}",
       "is-tier-#{table.tier}",
-      (table.has_right_rule ? "has-right-rule" : nil),
-      (table.has_bottom_rule ? "has-bottom-rule" : nil)
+      "is-cols-#{table.col_tier}"
       ].compact.join(" ") %>
     "
     style="width: <%= table.width %>pt;"
@@ -41,7 +41,12 @@
                 ].compact.join(" ") %>
               "
             >
-              <%= cell.text %>
+              <% if cell.unit %>
+                <span class="delivery-qty-value"><%= cell.text %></span>
+                <span class="delivery-qty-unit"><%= cell.unit %></span>
+              <% else %>
+                <%= cell.text %>
+              <% end %>
             </th>
           <% end %>
         </tr>
@@ -64,7 +69,12 @@
                 ].compact.join(" ") %>
               "
             >
-              <%= cell.text %>
+              <% if cell.unit %>
+                <span class="delivery-qty-value"><%= cell.text %></span>
+                <span class="delivery-qty-unit"><%= cell.unit %></span>
+              <% else %>
+                <%= cell.text %>
+              <% end %>
             </td>
           <% end %>
         </tr>

@@ -1,7 +1,8 @@
 <div class="delivery-summary-section">
   <%= render "pdfs/deliveries/rotated_headers",
     headers: table.rotated_headers,
-    width: table.width %>
+    width: table.width,
+    height: table.header_height %>
 
   <table
     class="
@@ -9,9 +10,8 @@
       "delivery-table",
       "delivery-summary-table",
       "is-tier-#{table.tier}",
-      (table.depot_name_width < 120 ? "is-narrow-name" : nil),
-      (table.has_right_rule ? "has-right-rule" : nil),
-      (table.main_section.has_bottom_rule ? "has-bottom-rule" : nil)
+      "is-cols-#{table.col_tier}",
+      (table.depot_name_width < 120 ? "is-narrow-name" : nil)
       ].compact.join(" ") %>
     "
     style="width: <%= table.width %>pt;"
@@ -76,9 +76,8 @@
         "delivery-summary-table",
         "delivery-summary-subtable",
         "is-tier-#{table.tier}",
-        (table.depot_name_width < 120 ? "is-narrow-name" : nil),
-        (table.has_right_rule ? "has-right-rule" : nil),
-        (section.has_bottom_rule ? "has-bottom-rule" : nil)
+        "is-cols-#{table.col_tier}",
+        (table.depot_name_width < 120 ? "is-narrow-name" : nil)
         ].compact.join(" ") %>
       "
       style="width: <%= table.width %>pt;"

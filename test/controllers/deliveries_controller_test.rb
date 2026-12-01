@@ -226,4 +226,29 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes csv.headers, small.name
     assert_not_includes csv.headers, medium.name
   end
+
+  test "index shows short localized week column and filters by cweek" do
+    travel_to "2024-01-01"
+
+    get deliveries_path(scope: :all, q: { during_year: 2024, cweek: 14 })
+
+    assert_response :success
+    assert_select "label[for='q_cweek']", text: "W"
+    headers = css_select("table.data-table thead th").map { |th| th.text.strip }
+    assert_equal [ "#", "W" ], headers.first(2)
+    assert_select "span.delivery-meta", text: "W14"
+    assert_select "span.delivery-meta", text: "#1"
+    assert_select "tr#delivery_#{deliveries(:monday_1).id}"
+    assert_select "tr#delivery_#{deliveries(:monday_2).id}", count: 0
+  end
+
+  test "show page title includes week label and delivery number with shared meta style" do
+    delivery = deliveries(:monday_1)
+
+    get delivery_path(delivery)
+
+    assert_response :success
+    assert_select "h2.admin-page-title span.delivery-meta", text: "W14"
+    assert_select "h2.admin-page-title span.delivery-meta", text: "#1"
+  end
 end

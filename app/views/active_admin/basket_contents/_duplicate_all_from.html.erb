@@ -5,7 +5,7 @@
 
   <p><%= t(".text") %></p>
 
-  <%= f.select :from_delivery_id, deliveries.map { |d| [ I18n.l(d.date, format: :medium), d.id ] }, {}, { class: "btn is-compact text-sm" } %>
+  <%= f.select :from_delivery_id, deliveries.map { |d| [ d.to_label, d.id ] }, {}, { class: "btn is-compact text-sm" } %>
 
   <div class="cluster is-end">
     <button type="submit" class="btn btn-sm">

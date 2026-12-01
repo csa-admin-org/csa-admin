@@ -40,7 +40,7 @@ ActiveAdmin.register HomeDeliveryAddress do
             as: :check_boxes,
             for: Delivery,
             collection: baskets.map { |b|
-              [ "#{l(b.delivery.date, format: :medium)} (#{b.depot.name})", b.delivery_id ]
+              [ "#{b.delivery.to_label} (#{b.depot.name})", b.delivery_id ]
             },
             disabled: taken_ids,
             label: false,

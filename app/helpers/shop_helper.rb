@@ -100,7 +100,7 @@ module ShopHelper
         Delivery.shop_open + Shop::SpecialDelivery.all
       end
     deliveries.uniq.sort_by(&:date).reverse.map do |delivery|
-      [ delivery.display_name, delivery.to_global_id ]
+      [ delivery.to_label, delivery.to_global_id ]
     end
   end
 

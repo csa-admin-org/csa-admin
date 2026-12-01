@@ -11,6 +11,10 @@ ActiveAdmin.register Delivery do
     as: :select,
     collection: -> { fiscal_years_collection }
   filter :date
+  filter :cweek,
+    as: :select,
+    label: -> { t("delivery.cweek_label") },
+    collection: -> { cweeks_collection }
   filter :wday, as: :select, collection: -> { wdays_collection }
   filter :month, as: :select, collection: -> { months_collection }
   filter :basket_complements,
@@ -31,8 +35,9 @@ ActiveAdmin.register Delivery do
     if future_fiscal_year_filter? || (feature?("shop") && coming_delivery_scope?)
       selectable_column(class: "w-px")
     end
-    column "#", ->(delivery) { delivery.number }, class: "w-px"
-    column :date, ->(delivery) { l(delivery.date, format: :medium).capitalize }, class: "text-right is-nowrap"
+    column "#", ->(delivery) { delivery_number_tag(delivery) }, class: "w-px text-right"
+    column t("delivery.cweek_label"), ->(delivery) { delivery_cweek_tag(delivery) }, class: "w-px text-right"
+    column :date, ->(delivery) { l(delivery.date, format: :medium).upcase_first }, class: "text-right is-nowrap"
     if BasketComplement.kept.any?
       column(:basket_complements) { |d| d.basket_complements.map(&:name).to_sentence }
     end
@@ -115,8 +120,8 @@ ActiveAdmin.register Delivery do
       column do
         panel t(".details"), icon: "notebook-text" do
           attributes_table do
-            row("#") { delivery.number }
-            row(:cweek) { delivery.date.cweek }
+            row("#") { delivery_number_tag(delivery) }
+            row(:cweek) { delivery_cweek_tag(delivery) }
             row(:note) { text_format(delivery.note) }
           end
         end

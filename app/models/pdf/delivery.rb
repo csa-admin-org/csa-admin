@@ -2,35 +2,39 @@
 
 module PDF
   class Delivery < Base
+    include DeliveryMeta
     include ActionView::Helpers::NumberHelper
     include ApplicationHelper
     include NumbersHelper
 
     PAGE_WIDTH = 595.28
     PAGE_HEIGHT = 841.89
+    COS_45 = Math.cos(Math::PI / 4)
+    RIGHT_PAGE_MARGIN = 12.0
 
-    RotatedHeader = Data.define(:label, :left, :width, :color, :font_size)
+    RotatedHeader = Data.define(:label, :left, :top, :width, :color, :font_size, :angle)
     Column = Data.define(:width, :align, :shaded, :total, :bold)
-    SummarySection = Data.define(:rows, :has_bottom_rule)
+    SummarySection = Data.define(:rows)
     SummaryTable = Data.define(
       :width,
       :depot_name_width,
       :tier,
-      :has_right_rule,
+      :col_tier,
+      :header_height,
       :rotated_headers,
       :columns,
       :header_values,
       :main_section,
       :extra_sections
     )
-    BasketContentCell = Data.define(:text, :align)
+    BasketContentCell = Data.define(:text, :unit, :align)
     BasketContentTable = Data.define(
       :page_border,
       :width,
       :tier,
+      :col_tier,
       :variant,
-      :has_right_rule,
-      :has_bottom_rule,
+      :header_height,
       :rotated_headers,
       :columns,
       :header_cells,
@@ -39,7 +43,7 @@ module PDF
     SummaryPage = Data.define(:summary_table, :basket_content_table, :delivery_note)
     ChangesGroup = Data.define(:depot_name, :entries)
     ChangesEntry = Data.define(:member_name, :dimmed, :changes)
-    DepotHeaderCell = Data.define(:text, :align, :shaded, :left_border)
+    DepotHeaderCell = Data.define(:text, :align, :shaded)
     DepotCounterCell = Data.define(:text, :shaded, :absent)
     DepotMemberRow = Data.define(
       :name,
@@ -56,8 +60,7 @@ module PDF
       :name_col_width,
       :address_col_width,
       :home_delivery,
-      :show_last_col_left_border,
-      :has_bottom_rule,
+      :header_height,
       :rotated_headers,
       :column_widths,
       :header_cells,
@@ -99,7 +102,7 @@ module PDF
     end
 
     def stylesheets
-      %w[pdf/delivery]
+      %w[pdf/delivery pdf/delivery_footer]
     end
 
     def title
@@ -112,10 +115,8 @@ module PDF
 
     def view_assigns
       {
-        logo_data_uri: org_logo_data_uri(size: 110),
-        delivery_date: I18n.l(delivery.date),
+        **delivery_meta_assigns,
         footer_text: Current.org.delivery_pdf_footer.presence,
-        generated_at_label: "– #{I18n.l(current_time, format: :short)} –",
         summary_pages: @target_depot ? [] : build_summary_pages,
         changes_groups: @target_depot ? [] : build_changes_groups,
         depot_pages: build_depot_pages
@@ -286,10 +287,12 @@ module PDF
 
       return [ SummaryPage.new(summary_table: summary_table, basket_content_table: nil, delivery_note: note) ] unless basket_content_table
 
-      summary_used = estimate_summary_table_height(summary_table)
-      available_space = PAGE_HEIGHT - 182.0 - summary_used - 100
-      rows_needed = 3 + @depots.size
-      if rows_needed * 18 > available_space
+      summary_used = summary_table.header_height + estimate_summary_table_height(summary_table)
+      bottom_margin = note.present? ? 100 : 50
+      available_space = PAGE_HEIGHT - 140.0 - summary_used - bottom_margin
+      bc_row_h = basket_content_table.col_tier.in?(%i[compact tight]) ? 24 : 18
+      bc_needed = 44 + basket_content_table.header_height + 24 + @depots.size * bc_row_h
+      if bc_needed > available_space
         [
           SummaryPage.new(summary_table: summary_table, basket_content_table: nil, delivery_note: nil),
           SummaryPage.new(summary_table: nil, basket_content_table: basket_content_table, delivery_note: note)
@@ -325,10 +328,12 @@ module PDF
       _page_border, width, number_width, depot_name_width, _extra_width =
         fitted_table_geometry(number_columns)
 
-      rotated_headers = build_summary_rotated_headers(
+      col_tier = summary_column_tier(number_width)
+      header_height, rotated_headers = build_summary_rotated_headers(
         basket_sizes: basket_sizes,
         basket_complements: basket_complements,
         shop_products: shop_products,
+        table_width: width,
         depot_name_width: depot_name_width,
         number_width: number_width)
 
@@ -364,26 +369,24 @@ module PDF
             basket_complements: basket_complements,
             shop_products: shop_products)
         end
-        SummarySection.new(rows: rows, has_bottom_rule: rows.size.odd?)
+        SummarySection.new(rows: rows)
       end
-
-      main_has_bottom_rule = extra_sections.any? || depot_rows.size.odd?
 
       SummaryTable.new(
         width: width,
         depot_name_width: depot_name_width,
         tier: summary_density_tier,
-        has_right_rule: columns.size.odd?,
+        col_tier: col_tier,
+        header_height: header_height,
         rotated_headers: rotated_headers,
         columns: columns,
         header_values: header_values,
-        main_section: SummarySection.new(rows: depot_rows, has_bottom_rule: main_has_bottom_rule),
+        main_section: SummarySection.new(rows: depot_rows),
         extra_sections: extra_sections
       )
     end
 
-    def build_summary_rotated_headers(basket_sizes:, basket_complements:, shop_products:, depot_name_width:, number_width:)
-      offset_x = 8
+    def build_summary_rotated_headers(basket_sizes:, basket_complements:, shop_products:, table_width:, depot_name_width:, number_width:)
       bs_total_label =
         if Current.org.delivery_basket_count_scope == :all
           Current.org.delivery_total_label
@@ -392,21 +395,20 @@ module PDF
         end
 
       items = []
-      basket_sizes.each { |bs| items << [ bs.public_name, 8, 150 ] }
-      items << [ bs_total_label, 9, 150 ]
-      basket_complements.each { |bc| items << [ bc.public_name, 8, 150 ] }
-      items << [ I18n.t("shop.title_orders", count: 1), 8, 100 ] if @shop_orders.any?
-      shop_products.each { |product| items << [ product.delivery_sheet_name, 8, 100 ] }
+      basket_sizes.each { |bs| items << [ bs.public_name, 8 ] }
+      items << [ bs_total_label, 9 ]
+      basket_complements.each { |bc| items << [ bc.public_name, 8 ] }
+      items << [ I18n.t("shop.title_orders", count: 1), 8 ] if @shop_orders.any?
+      shop_products.each { |product| items << [ product.delivery_sheet_name, 8 ] }
 
-      items.each_with_index.map do |(label, size, width), i|
-        RotatedHeader.new(
-          label: label,
-          left: depot_name_width + i * number_width + offset_x,
-          width: width,
-          color: i.even? ? "#666666" : "#000000",
-          font_size: size
-        )
-      end
+      build_rotated_headers(
+        items: items,
+        table_width: table_width,
+        start_x: depot_name_width,
+        number_width: number_width,
+        max_height: 106,
+        min_height: 44
+      )
     end
 
     def build_summary_totals_values(basket_sizes, basket_complements, shop_products)
@@ -444,8 +446,7 @@ module PDF
       Array(depot).map { |value| value.is_a?(Depot) ? value.id : value }
     end
 
-    def fitted_table_geometry(number_columns, extra_width: 0, preferred_page_border: 65, min_name_width: 80, preferred_number_width: 25)
-      min_page_border = 20
+    def fitted_table_geometry(number_columns, extra_width: 0, preferred_page_border: 65, min_page_border: 20, min_name_width: 80, preferred_number_width: 25)
       number_width = preferred_number_width
       page_border = preferred_page_border
       width = PAGE_WIDTH - 2 * page_border
@@ -466,6 +467,94 @@ module PDF
       end
 
       [ page_border, width, number_width, width - extra_width - number_columns * number_width, extra_width ]
+    end
+
+    def summary_column_tier(number_width)
+      if number_width >= 22
+        :normal
+      elsif number_width >= 17
+        :compact
+      else
+        :tight
+      end
+    end
+
+    def basket_content_column_tier(number_width)
+      if number_width >= 36
+        :normal
+      elsif number_width >= 29
+        :medium
+      elsif number_width >= 20
+        :compact
+      else
+        :tight
+      end
+    end
+
+    def build_rotated_headers(items:, table_width:, start_x:, number_width:, max_height:, min_height: 36, angle: 45)
+      table_left = (PAGE_WIDTH - table_width) / 2.0
+      specs = items.each_with_index.map do |(label, font_size, custom_color), i|
+        col_center = start_x + i * number_width + number_width / 2.0
+        color = custom_color || (i.even? ? "#444444" : "#000000")
+
+        if angle == 90
+          left = (col_center + 0.38 * font_size).round(2)
+          max_len = [ (max_height - 8).floor, 24 ].max
+          rendered_len = [ estimate_bold_text_width(label, font_size).ceil + 4, max_len ].min
+          rise = rendered_len
+        else
+          left = (col_center + 0.35 * font_size).round(2)
+          max_len_v = ((max_height - 8 - font_size * COS_45) / COS_45).floor
+          x_abs = table_left + left
+          max_len_h = (((PAGE_WIDTH - RIGHT_PAGE_MARGIN) - x_abs) / COS_45).floor
+          max_len = [ [ max_len_v, max_len_h ].min, 24 ].max
+          rendered_len = [ estimate_bold_text_width(label, font_size).ceil + 4, max_len ].min
+          rise = rendered_len * COS_45 + font_size * COS_45
+        end
+
+        {
+          label: label,
+          left: left,
+          width: max_len,
+          color: color,
+          font_size: font_size,
+          rise: rise
+        }
+      end
+
+      max_rise = specs.map { |s| s[:rise] }.max || 0
+      container_height = [ [ (max_rise + 8).ceil, min_height ].max, max_height ].min
+
+      headers = specs.map do |spec|
+        RotatedHeader.new(
+          label: spec[:label],
+          left: spec[:left],
+          top: (container_height - spec[:font_size] - 4).round(2),
+          width: spec[:width],
+          color: spec[:color],
+          font_size: spec[:font_size],
+          angle: angle
+        )
+      end
+
+      [ container_height, headers ]
+    end
+
+    def estimate_bold_text_width(text, font_size)
+      text.to_s.each_char.sum do |ch|
+        factor =
+          case ch
+          when " ", "i", "l", "I", "j", "t", "f", "r", ".", ",", ":", ";", "'", "|", "!", "(", ")", "[", "]", "-", "–"
+            0.34
+          when "W", "M", "m", "w", "G", "O", "Q", "D", "H", "N", "U", "Œ", "Æ"
+            0.78
+          when "A".."Z", "À".."Ö", "Ø".."Þ"
+            0.66
+          else
+            0.56
+          end
+        factor * font_size
+      end
     end
 
     def build_changes_groups
@@ -587,17 +676,14 @@ module PDF
       address_width = home_delivery ? (member_name_width / 2.0) : 0
       name_col_width = member_name_width - address_width
 
-      rotated_headers = build_depot_rotated_headers(
+      header_height, rotated_headers = build_depot_rotated_headers(
         basket_sizes: basket_sizes,
         basket_complements: basket_complements,
         has_shop_orders: has_shop_orders,
         shop_products: shop_products,
+        table_width: width,
         offset_base: member_name_width,
         number_width: number_width)
-
-      colors_offset = home_delivery ? 1 : 0
-      column_count = (home_delivery ? 2 : 1) + number_columns + 1
-      show_last_col_left_border = (column_count % 2) == colors_offset
 
       column_widths = [ name_col_width ]
       column_widths << address_width if home_delivery
@@ -611,8 +697,7 @@ module PDF
         basket_complements: basket_complements,
         shop_orders: shop_orders,
         has_shop_orders: has_shop_orders,
-        shop_products: shop_products,
-        show_last_col_left_border: show_last_col_left_border)
+        shop_products: shop_products)
 
       rows = members.map do |member|
         basket = baskets.find { |b| b.membership.member_id == member.id }
@@ -667,8 +752,7 @@ module PDF
         name_col_width: name_col_width,
         address_col_width: address_width,
         home_delivery: home_delivery,
-        show_last_col_left_border: show_last_col_left_border,
-        has_bottom_rule: rows.size.odd?,
+        header_height: header_height,
         rotated_headers: rotated_headers,
         column_widths: column_widths,
         header_cells: header_cells,
@@ -676,40 +760,36 @@ module PDF
       )
     end
 
-    def build_depot_rotated_headers(basket_sizes:, basket_complements:, has_shop_orders:, shop_products:, offset_base:, number_width:)
-      offset_x = 6
-      labels = []
-      basket_sizes.each { |bs| labels << bs.public_name }
-      basket_complements.each { |bc| labels << bc.public_name }
-      labels << I18n.t("shop.title_orders", count: 1) if has_shop_orders
-      shop_products.each { |product| labels << product.delivery_sheet_name }
+    def build_depot_rotated_headers(basket_sizes:, basket_complements:, has_shop_orders:, shop_products:, table_width:, offset_base:, number_width:)
+      items = []
+      basket_sizes.each { |bs| items << [ bs.public_name, 8.5 ] }
+      basket_complements.each { |bc| items << [ bc.public_name, 8.5 ] }
+      items << [ I18n.t("shop.title_orders", count: 1), 8.5 ] if has_shop_orders
+      shop_products.each { |product| items << [ product.delivery_sheet_name, 8.5 ] }
 
-      labels.each_with_index.map do |label, i|
-        RotatedHeader.new(
-          label: label,
-          left: offset_base + i * number_width + offset_x,
-          width: 150,
-          color: i.even? ? "#666666" : "#000000",
-          font_size: 10
-        )
-      end
+      build_rotated_headers(
+        items: items,
+        table_width: table_width,
+        start_x: offset_base,
+        number_width: number_width,
+        max_height: 108,
+        min_height: 44
+      )
     end
 
-    def build_depot_header_cells(depot:, home_delivery:, basket_sizes:, basket_complements:, shop_orders:, has_shop_orders:, shop_products:, show_last_col_left_border:)
+    def build_depot_header_cells(depot:, home_delivery:, basket_sizes:, basket_complements:, shop_orders:, has_shop_orders:, shop_products:)
       cells = [
         DepotHeaderCell.new(
           text: Member.model_name.human,
           align: home_delivery ? :left : :right,
-          shaded: false,
-          left_border: false
+          shaded: false
         )
       ]
       if home_delivery
         cells << DepotHeaderCell.new(
           text: ::Delivery.human_attribute_name(:address),
           align: :left,
-          shaded: false,
-          left_border: false
+          shaded: false
         )
       end
 
@@ -718,8 +798,7 @@ module PDF
         cells << DepotHeaderCell.new(
           text: text,
           align: :center,
-          shaded: counter_idx.even?,
-          left_border: false
+          shaded: counter_idx.even?
         )
         counter_idx += 1
       }
@@ -737,8 +816,7 @@ module PDF
       cells << DepotHeaderCell.new(
         text: extra_label.to_s,
         align: :right,
-        shaded: false,
-        left_border: show_last_col_left_border
+        shaded: false
       )
       cells
     end
@@ -794,46 +872,68 @@ module PDF
       return if @basket_contents.empty?
 
       products = @basket_contents.sort_by { |bc| bc.product.name }
+      min_page_border, min_name_width =
+        if products.size >= 24
+          [ 14, 60 ]
+        elsif products.size >= 16
+          [ 16, 72 ]
+        else
+          [ 20, 80 ]
+        end
+
       page_border, width, number_width, depot_name_width, _extra =
         fitted_table_geometry(
           products.size,
           preferred_page_border: 40,
-          min_name_width: 80,
+          min_page_border: min_page_border,
+          min_name_width: min_name_width,
           preferred_number_width: 40)
 
-      offset_x = [ (number_width * 0.375).round(1), 15 ].min
-      rotated_headers = products.each_with_index.map do |bc, i|
-        RotatedHeader.new(
-          label: bc.product.name,
-          left: depot_name_width + i * number_width + offset_x,
-          width: 150,
-          color: i.even? ? "#666666" : "#000000",
-          font_size: 8
-        )
-      end
+      col_tier = basket_content_column_tier(number_width)
+      stack_units = col_tier.in?(%i[compact tight])
+      angle = products.size >= 14 ? 90 : 45
+      header_font_size =
+        case col_tier
+        when :tight then 7
+        when :compact then 7.5
+        else 8
+        end
+
+      header_height, rotated_headers = build_rotated_headers(
+        items: products.map { |bc| [ bc.product.name, header_font_size ] },
+        table_width: width,
+        start_x: depot_name_width,
+        number_width: number_width,
+        max_height: angle == 90 ? 118 : 88,
+        min_height: 44,
+        angle: angle
+      )
 
       columns = [
         Column.new(width: depot_name_width, align: :right, shaded: false, total: false, bold: false)
       ]
       products.size.times do |i|
         col_idx = i + 1
-        columns << Column.new(width: number_width, align: :right, shaded: col_idx.odd?, total: false, bold: false)
+        columns << Column.new(
+          width: number_width,
+          align: stack_units ? :center : :right,
+          shaded: col_idx.odd?,
+          total: false,
+          bold: false
+        )
       end
 
-      header_cells = [ BasketContentCell.new(text: Depot.model_name.human, align: :right) ]
+      header_cells = [ BasketContentCell.new(text: Depot.model_name.human, unit: nil, align: :right) ]
       products.each do |bc|
         total_qty = @depots.sum { |depot| basket_content_depot_total(bc, [ depot.id ]) }
-        header_cells << BasketContentCell.new(text: format_basket_content_quantity(total_qty, bc.unit), align: :right)
+        header_cells << format_basket_content_cell(total_qty, bc.unit, stacked: stack_units)
       end
 
       rows = @depots.map do |depot|
-        cells = [ BasketContentCell.new(text: depot.name, align: :right) ]
+        cells = [ BasketContentCell.new(text: depot.name, unit: nil, align: :right) ]
         products.each do |bc|
           qty = basket_content_depot_total(bc, [ depot.id ])
-          cells << BasketContentCell.new(
-            text: format_basket_content_quantity(qty, bc.unit),
-            align: qty.positive? ? :right : :center
-          )
+          cells << format_basket_content_cell(qty, bc.unit, stacked: stack_units)
         end
         cells
       end
@@ -842,9 +942,9 @@ module PDF
         page_border: page_border,
         width: width,
         tier: summary_density_tier,
+        col_tier: col_tier,
         variant: :summary,
-        has_right_rule: columns.size.odd?,
-        has_bottom_rule: rows.size.odd?,
+        header_height: header_height,
         rotated_headers: rotated_headers,
         columns: columns,
         header_cells: header_cells,
@@ -867,22 +967,15 @@ module PDF
           min_name_width: 80,
           preferred_number_width: 50)
 
-      offset_x = number_width / 2.0 - 3
-      rotated_headers = basket_sizes.each_with_index.map do |bs, i|
-        RotatedHeader.new(
-          label: bs.public_name,
-          left: product_name_width + i * number_width + offset_x,
-          width: 150,
-          color: i.even? ? "#666666" : "#000000",
-          font_size: 10
-        )
-      end
-      rotated_headers << RotatedHeader.new(
-        label: I18n.t("delivery.total"),
-        left: product_name_width + basket_sizes.size * number_width + offset_x,
-        width: 150,
-        color: "#000000",
-        font_size: 12
+      items = basket_sizes.map { |bs| [ bs.public_name, 9 ] }
+      items << [ I18n.t("delivery.total"), 10, "#000000" ]
+      header_height, rotated_headers = build_rotated_headers(
+        items: items,
+        table_width: width,
+        start_x: product_name_width,
+        number_width: number_width,
+        max_height: 80,
+        min_height: 40
       )
 
       columns = [
@@ -900,19 +993,13 @@ module PDF
       end
 
       rows = products.map do |bc|
-        cells = [ BasketContentCell.new(text: bc.product.name, align: :right) ]
+        cells = [ BasketContentCell.new(text: bc.product.name, unit: nil, align: :right) ]
         basket_sizes.each do |bs|
           qty = bc.basket_quantity(bs)
-          cells << BasketContentCell.new(
-            text: format_basket_content_quantity(qty, bc.unit),
-            align: qty.positive? ? :right : :center
-          )
+          cells << format_basket_content_cell(qty, bc.unit, stacked: false)
         end
         total_qty = basket_content_depot_total(bc, [ depot.id ])
-        cells << BasketContentCell.new(
-          text: format_basket_content_quantity(total_qty, bc.unit),
-          align: total_qty.positive? ? :right : :center
-        )
+        cells << format_basket_content_cell(total_qty, bc.unit, stacked: false)
         cells
       end
 
@@ -920,9 +1007,9 @@ module PDF
         page_border: page_border,
         width: width,
         tier: :normal,
+        col_tier: :normal,
         variant: :depot,
-        has_right_rule: columns.size.odd?,
-        has_bottom_rule: rows.size.even?,
+        header_height: header_height,
         rotated_headers: rotated_headers,
         columns: columns,
         header_cells: nil,
@@ -949,24 +1036,31 @@ module PDF
       end
     end
 
-    def format_basket_content_quantity(quantity, unit)
-      return "\u2013" if quantity.zero?
+    def format_basket_content_cell(quantity, unit, stacked:)
+      return BasketContentCell.new(text: "\u2013", unit: nil, align: :center) if quantity.zero?
 
-      sep = "\u202F"
+      value, unit_label = format_basket_content_parts(quantity, unit)
+      if stacked
+        BasketContentCell.new(text: value, unit: unit_label, align: :center)
+      else
+        BasketContentCell.new(text: "#{value}\u202F#{unit_label}", unit: nil, align: :right)
+      end
+    end
+
+    def format_basket_content_parts(quantity, unit)
       case unit
       when "kg"
         if quantity < 1
-          grams = (quantity * 1000).to_i
-          "#{grams}#{sep}g\u00A0\u00A0"
+          [ (quantity * 1000).to_i.to_s, "g" ]
         elsif quantity < 10
-          "#{number_with_precision(quantity, precision: 2)}#{sep}kg"
+          [ number_with_precision(quantity, precision: 2), "kg" ]
         elsif quantity < 100
-          "#{number_with_precision(quantity, precision: 1)}#{sep}kg"
+          [ number_with_precision(quantity, precision: 1), "kg" ]
         else
-          "#{quantity.to_i}#{sep}kg"
+          [ quantity.to_i.to_s, "kg" ]
         end
       when "pc"
-        "#{quantity.to_i}#{sep}pc"
+        [ quantity.to_i.to_s, "pc" ]
       end
     end
   end

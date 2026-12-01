@@ -392,7 +392,8 @@ module AdminHelper
 
   def option_for_select(records, options = nil)
     records.map { |record|
-      [ record.display_name, record.id, option_html_options(record, options&.call(record)) ].compact
+      label = record.respond_to?(:to_label) ? record.to_label : record.display_name
+      [ label, record.id, option_html_options(record, options&.call(record)) ].compact
     }
   end
 

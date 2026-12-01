@@ -1,54 +1,53 @@
 .shop-delivery-page {
-  padding: 20pt 20pt 72pt;
+  padding: 20pt 20pt 80pt;
 }
 
 .shop-delivery-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  min-height: 120pt;
+  min-height: 70pt;
 }
 
 .shop-delivery-logo {
   width: 110pt;
   height: auto;
-  margin-left: -5pt;
 }
 
 .shop-delivery-header {
-  max-width: 430pt;
-  padding-top: 5pt;
+  max-width: 380pt;
   text-align: right;
 }
 
 .shop-delivery-member {
-  font-size: 22pt;
-  line-height: 1.05;
-  margin-bottom: 10pt;
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #000000;
 }
 
 .shop-delivery-depot {
-  font-size: 18pt;
-  line-height: 1.05;
-  margin-bottom: 5pt;
+  margin-top: 6pt;
+  font-size: 15pt;
+  font-weight: 400;
+  line-height: 1.15;
+  color: #222222;
 }
 
 .shop-delivery-date {
-  font-size: 18pt;
-  line-height: 1.05;
-}
-
-.shop-delivery-page-number {
-  font-size: 22pt;
-  font-weight: 700;
-  line-height: 1.05;
-  margin-top: 15pt;
+  margin-top: 4pt;
+  font-size: 14pt;
+  font-weight: 400;
+  line-height: 1.15;
+  color: #444444;
 }
 
 .shop-delivery-title {
-  margin: 20pt 0 14pt;
-  font-size: 11pt;
+  margin: 22pt 0 10pt;
+  font-size: 13pt;
+  font-weight: 700;
   line-height: 1.15;
+  color: #111111;
 }
 
 .shop-delivery-table {
@@ -60,56 +59,43 @@
 }
 
 .shop-delivery-table thead th {
-  padding: 0 0 6pt;
+  padding: 4.5pt 6pt;
   font-weight: 700;
   text-align: left;
   vertical-align: middle;
   line-height: 1.15;
-}
-
-.shop-delivery-header-quantity {
-  width: 65pt;
-}
-
-.shop-delivery-table tbody tr:nth-child(odd) {
-  background-color: #dddddd;
-}
-
-.shop-delivery-table tbody tr:nth-child(even) {
   background-color: #ffffff;
+  border-top: 0;
+  border-bottom: 0.75pt solid #000000;
+}
+
+.shop-delivery-table thead th.shop-delivery-header-quantity {
+  width: 72pt;
+  padding-right: 14pt;
+  text-align: right;
+}
+
+.shop-delivery-table tbody td {
+  padding: 4.5pt 6pt;
+  vertical-align: middle;
+  border-bottom: 0.5pt solid #d8d8d8;
+}
+
+.shop-delivery-table tbody tr:last-child td {
+  border-bottom: 0.5pt solid #bbbbbb;
+}
+
+.shop-delivery-table tbody tr:nth-child(even) td {
+  background-color: #f6f6f6;
 }
 
 .shop-delivery-quantity {
-  width: 65pt;
-  padding: 3.5pt 5pt 3.5pt 20pt;
-  text-align: left;
-  vertical-align: middle;
+  width: 72pt;
+  padding-right: 14pt;
+  text-align: right;
+  font-weight: 700;
 }
 
 .shop-delivery-product {
-  padding: 3.5pt 5pt 3.5pt 0;
   text-align: left;
-  vertical-align: middle;
-}
-
-.shop-delivery-footer {
-  position: absolute;
-  top: 782pt;
-  left: 20pt;
-  right: 20pt;
-  text-align: center;
-}
-
-.shop-delivery-footer-note {
-  margin: 0;
-  font-size: 11pt;
-  line-height: 1.15;
-  white-space: pre-line;
-}
-
-.shop-delivery-timestamp {
-  margin: 0;
-  padding-top: 25pt;
-  font-size: 8pt;
-  line-height: 1.15;
 }

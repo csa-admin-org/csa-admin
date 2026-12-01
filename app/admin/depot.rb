@@ -139,7 +139,7 @@ ActiveAdmin.register Depot do
     columns do
       column do
         if delivery = params[:delivery_id] ? Delivery.find(params[:delivery_id]) : depot.next_delivery
-          panel t("active_admin.page.index.next_delivery", delivery: link_to(delivery.display_name(format: :long), delivery)).html_safe, icon: "calendar", action: icon_file_links(
+          panel link_to(delivery.display_name(format: :long, capitalize: true), delivery), icon: "calendar", action: icon_file_links(
             icon_file_link(:xlsx, delivery_path(delivery, format: :xlsx, depot_id: depot.id), title: Delivery.human_attribute_name(:summary)),
             icon_file_link(:pdf, delivery_path(delivery, format: :pdf, depot_id: depot.id), title: Delivery.human_attribute_name(:sheets), target: "_blank")) do
             attrs = {}

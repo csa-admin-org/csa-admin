@@ -115,6 +115,18 @@ _:
       _de: Änderungen
       _it: Modifiche
       _nl: Wijzigingen
+    cweek:
+      _en: W%{cweek}
+      _fr: S%{cweek}
+      _de: KW %{cweek}
+      _it: S%{cweek}
+      _nl: W%{cweek}
+    cweek_label:
+      _en: W
+      _fr: S
+      _de: KW
+      _it: S
+      _nl: W
     delivered_by:
       _en: Delivered by
       _fr: Livré par

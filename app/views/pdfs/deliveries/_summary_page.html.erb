@@ -2,7 +2,9 @@
   <%= render "pdfs/deliveries/header",
     logo_data_uri: logo_data_uri,
     title: t("delivery.summary"),
-    delivery_date: delivery_date %>
+    delivery_date: delivery_date,
+    delivery_week: delivery_week,
+    delivery_number: delivery_number %>
 
   <% if summary_page.summary_table %>
     <%= render "pdfs/deliveries/summary_table", table: summary_page.summary_table %>

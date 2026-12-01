@@ -4,9 +4,9 @@ class Delivery < ApplicationRecord
   MAX_FUTURE_FISCAL_YEAR_MONTHS = 8.months
 
   include HasDate
+  include DeliveryLabel
   include HasFiscalYear
   include BulkDatesInsert
-  include ActionView::Helpers::TagHelper
   include Auditing
 
   default_scope { order(:date) }
@@ -127,18 +127,6 @@ class Delivery < ApplicationRecord
   def delivered?
     past?
   end
-
-  def display_name(format: :medium, capitalize: false)
-    content_tag(:span) {
-      content_tag(:span, class: "tabular-nums") {
-        txt = I18n.l(date, format: format)
-        txt = txt.capitalize if capitalize
-        txt
-      } + " #{display_number}"
-    }.html_safe
-  end
-
-  def name; display_name; end
 
   def display_number
     "##{number}"

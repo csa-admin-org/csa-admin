@@ -56,12 +56,12 @@ ActiveAdmin.register DeliveryCycle do
           panel title, icon: "calendar-days", count: deliveries.count do
             if deliveries.any?
               table_for deliveries, class: "table-auto" do
-                column "#", ->(d) { d.number }
+                column "#", ->(d) { delivery_number_tag(d) }, class: "w-px text-right"
+                column t("delivery.cweek_label"), ->(d) { delivery_cweek_tag(d) }, class: "w-px text-right"
                 column t("attributes.day"), ->(d) { I18n.t("date.day_names")[d.date.wday] }, class: "text-right"
                 column t("attributes.date"), ->(d) {
                   auto_link d, l(d.date, format: :day_month), data: { "table-row-action": "show" }
                 }, class: "text-right"
-                column t("attributes.cweek"), ->(d) { d.date.cweek }, class: "text-right"
                 unless Current.fiscal_year.standard?
                   column t("attributes.year"), ->(d) { d.date.year }, class: "text-right"
                 end
