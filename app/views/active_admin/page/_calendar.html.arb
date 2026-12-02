@@ -70,7 +70,7 @@ div class: "calendar" do
               end
             end
 
-            if day_index.zero?
+            if day_index == week.size - 1
               div class: "calendar-cweek-slot" do
                 if recap
                   button cweek_label,

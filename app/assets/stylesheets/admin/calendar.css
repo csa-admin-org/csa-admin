@@ -1,6 +1,6 @@
 @layer components {
   .calendar {
-    padding: 0.25rem 0.5rem 0.75rem;
+    padding: 0.25rem 0.5rem;
   }
 
   .calendar-weekdays,
@@ -10,29 +10,39 @@
   }
 
   .calendar-cweek-slot {
-    align-self: flex-start;
+    display: flex;
+    align-self: flex-end;
     margin-top: auto;
-    padding-top: 0.375rem;
+    margin-bottom: -0.25rem;
+    margin-inline-end: -0.25rem;
+    padding-top: 0.125rem;
+  }
+
+  .calendar-counts + .calendar-cweek-slot {
+    padding-top: 0.25rem;
   }
 
   .calendar-cweek.delivery-meta {
-    padding: 0.0625rem 0.25rem;
-    font-size: 0.5625rem;
-    line-height: 0.75rem;
+    background-color: transparent;
+    padding: 0.125rem 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
+    font-weight: 400;
+    color: var(--color-ink-muted);
   }
 
   button.calendar-cweek {
     border: 0;
     cursor: pointer;
 
-    &[aria-expanded="true"] {
-      background-color: var(--color-gray-200);
+    &:hover {
+      background-color: var(--color-gray-100);
       color: var(--color-ink-secondary);
     }
 
-    &:hover {
+    &[aria-expanded="true"] {
       background-color: var(--color-gray-200);
-      color: var(--color-gray-700);
+      color: var(--color-ink-secondary);
     }
 
     &:focus-visible {
@@ -41,13 +51,12 @@
     }
 
     &:where(.dark, .dark *) {
-      &[aria-expanded="true"] {
-        background-color: var(--color-gray-700);
+      &:hover {
+        background-color: var(--color-gray-800);
       }
 
-      &:hover {
+      &[aria-expanded="true"] {
         background-color: var(--color-gray-700);
-        color: var(--color-gray-200);
       }
 
       &:focus-visible {

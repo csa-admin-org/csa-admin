@@ -39,8 +39,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".calendar-nav-control.is-disabled", count: 1
     assert_select ".calendar-nav-control[href='/?week=2024-W13'][data-turbo-frame='dashboard_calendar'][data-turbo-action='advance']"
     assert_select ".calendar-nav-control[href='/?week=2024-W15'][data-turbo-frame='dashboard_calendar'][data-turbo-action='advance']"
-    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child button.calendar-cweek.delivery-meta[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-01'][title='#{Delivery.human_attribute_name(:cweek)}']", text: "W14"
-    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child button.calendar-cweek.delivery-meta[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-08'][title='#{Delivery.human_attribute_name(:cweek)}']", text: "W15"
+    assert_select ".calendar-day:first-child .calendar-cweek", count: 0
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:last-child button.calendar-cweek.delivery-meta[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-01'][title='#{Delivery.human_attribute_name(:cweek)}']", text: "W14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:last-child button.calendar-cweek.delivery-meta[type='button'][aria-expanded='false'][aria-controls='calendar-recap-2024-04-08'][title='#{Delivery.human_attribute_name(:cweek)}']", text: "W15"
     assert_select ".calendar-nav-range", text: "1 Apr–14 Apr"
   end
 
@@ -260,9 +261,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".calendar-recap", count: 1
     assert_select ".calendar-week-group:nth-child(2) #calendar-recap-2024-04-01"
-    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child button.calendar-cweek.delivery-meta[aria-expanded='false'][aria-controls='calendar-recap-2024-04-01'][data-calendar-details-target='weekButton'][data-action='calendar-details#toggleWeek']", text: "W14"
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:last-child button.calendar-cweek.delivery-meta[aria-expanded='false'][aria-controls='calendar-recap-2024-04-01'][data-calendar-details-target='weekButton'][data-action='calendar-details#toggleWeek']", text: "W14"
     assert_select ".calendar-week-group:nth-child(3) .calendar-weekdays.is-hidden[data-calendar-details-target='weekdays'][data-calendar-details-for='calendar-recap-2024-04-01']"
-    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W15"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:last-child span.calendar-cweek.delivery-meta", text: "W15"
     assert_select ".calendar-week-group:nth-child(3) button.calendar-cweek", count: 0
     assert_select ".calendar-week-group:nth-child(3) .calendar-recap", count: 0
     assert_select "button.calendar-details-toggle[aria-controls='calendar-recap-2024-04-01']"
@@ -277,10 +278,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".calendar-recap", count: 1
-    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W14"
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:last-child span.calendar-cweek.delivery-meta", text: "W14"
     assert_select ".calendar-week-group:nth-child(2) button.calendar-cweek", count: 0
     assert_select ".calendar-week-group:nth-child(3) #calendar-recap-2024-04-08"
-    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child button.calendar-cweek.delivery-meta[aria-controls='calendar-recap-2024-04-08']", text: "W15"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:last-child button.calendar-cweek.delivery-meta[aria-controls='calendar-recap-2024-04-08']", text: "W15"
     assert_select ".calendar-week-group:nth-child(3) .calendar-weekdays", count: 0
   end
 
@@ -298,8 +299,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".calendar-recap", count: 0
     assert_select ".calendar-details-toggle", count: 0
     assert_select "button.calendar-cweek", count: 0
-    assert_select ".calendar-week-group:nth-child(2) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W14"
-    assert_select ".calendar-week-group:nth-child(3) .calendar-day:first-child span.calendar-cweek.delivery-meta", text: "W15"
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:last-child span.calendar-cweek.delivery-meta", text: "W14"
+    assert_select ".calendar-week-group:nth-child(3) .calendar-day:last-child span.calendar-cweek.delivery-meta", text: "W15"
   end
 
   test "calendar recap omits complements table when no complements are ordered" do
@@ -331,5 +332,19 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".calendar-week-group:nth-child(2) .calendar-cweek[title='#{Delivery.human_attribute_name(:cweek, locale: :fr)}']", text: "S14"
     assert_select ".calendar-week-group:nth-child(3) .calendar-cweek[title='#{Delivery.human_attribute_name(:cweek, locale: :fr)}']", text: "S15"
+  end
+
+  test "calendar renders week chip below counts when Sunday has a delivery" do
+    travel_to "2024-04-01"
+    deliveries(:thursday_1).update_columns(date: Date.new(2024, 4, 7))
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".calendar-week-group:nth-child(2) .calendar-day:last-child.is-delivery" do
+      assert_select "a.calendar-date", text: "7"
+      assert_select ".calendar-counts + .calendar-cweek-slot button.calendar-cweek.delivery-meta[aria-expanded='false'][aria-controls='calendar-recap-2024-04-01']", text: "W14"
+    end
   end
 end
