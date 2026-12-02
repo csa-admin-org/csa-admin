@@ -228,7 +228,12 @@ module PDF
         @shop_orders
           .joins(items: :product_variant)
           .pluck(shop_product_variants: :basket_complement_id)
-      @all_basket_complements = BasketComplement.where(id: complement_ids.uniq).ordered.to_a
+      @all_basket_complements =
+        BasketComplement
+          .displayed_in_delivery_sheets
+          .where(id: complement_ids.uniq)
+          .ordered
+          .to_a
 
       @all_shop_products = @shop_orders.products_displayed_in_delivery_sheets.to_a
     end
@@ -317,7 +322,7 @@ module PDF
 
     def build_summary_table
       basket_sizes = BasketSize.for(@baskets)
-      basket_complements = BasketComplement.for(@baskets, @shop_orders)
+      basket_complements = BasketComplement.displayed_in_delivery_sheets.for(@baskets, @shop_orders)
       shop_products = @shop_orders.products_displayed_in_delivery_sheets
 
       bs_size = basket_sizes.size + 1

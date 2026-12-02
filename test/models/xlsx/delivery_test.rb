@@ -161,6 +161,86 @@ class XLSX::DeliveryTest < ActiveSupport::TestCase
     assert_includes depot_member_names(delivery, depots(:bakery)), "Anna Doe"
   end
 
+  test "excludes complements with display_in_delivery_sheets disabled from summary, depot, and absence sheets" do
+    travel_to "2024-01-01"
+    delivery = deliveries(:thursday_1)
+    delivery.update!(shop_open: true)
+    bread = basket_complements(:bread)
+    eggs = basket_complements(:eggs)
+    shop_product_variants(:oil_500).update!(basket_complement: eggs)
+
+    baskets(:jane_1).baskets_basket_complements.create!(basket_complement: eggs, quantity: 2)
+    create_shop_order(
+      member: members(:jane),
+      delivery: delivery,
+      depot: depots(:bakery),
+      items_attributes: {
+        "0" => {
+          product_id: shop_products(:bread).id,
+          product_variant_id: shop_product_variants(:bread_500).id,
+          quantity: 3
+        },
+        "1" => {
+          product_id: shop_products(:oil).id,
+          product_variant_id: shop_product_variants(:oil_500).id,
+          quantity: 1
+        }
+      })
+
+    bread.update!(display_in_delivery_sheets: false)
+
+    workbook = workbook_for(delivery)
+    summary_rows = sheet_rows(workbook.worksheets.find { |s| s.sheet_name == I18n.t("delivery.summary") })
+    assert_not_includes summary_rows.first, "Bread"
+    assert_includes summary_rows.first, "Eggs"
+
+    bakery_rows = sheet_rows(workbook.worksheets.find { |s| s.sheet_name.start_with?("Bakery") })
+    bakery_header = bakery_rows.first
+    jane_row = bakery_rows.find { |row| row.first == "Jane Doe" }
+    comp_col = bakery_header.index(Basket.human_attribute_name(:complement_ids))
+    shop_comp_col = bakery_header.index("#{Basket.human_attribute_name(:complement_ids)} (#{::Shop::Order.model_name.human(count: 1)})")
+
+    assert_equal "2x Eggs", jane_row[comp_col]
+    assert_equal "Eggs", jane_row[shop_comp_col]
+
+    eggs.update!(display_in_delivery_sheets: false)
+
+    workbook = workbook_for(delivery)
+    summary_rows = sheet_rows(workbook.worksheets.find { |s| s.sheet_name == I18n.t("delivery.summary") })
+    bakery_rows = sheet_rows(workbook.worksheets.find { |s| s.sheet_name.start_with?("Bakery") })
+    bakery_header = bakery_rows.first
+
+    assert_not_includes summary_rows.first, "Bread"
+    assert_not_includes summary_rows.first, "Eggs"
+    assert_nil bakery_header.index(Basket.human_attribute_name(:complement_ids))
+    assert_nil bakery_header.index("#{Basket.human_attribute_name(:complement_ids)} (#{::Shop::Order.model_name.human(count: 1)})")
+  end
+
+  test "excludes complements with display_in_delivery_sheets disabled from absence sheet" do
+    delivery = absent_basket_with_complement
+    basket_complements(:cheese).update!(display_in_delivery_sheets: false)
+
+    sheet = workbook_for(delivery).worksheets.find { |worksheet|
+      worksheet.sheet_name.start_with?(Absence.model_name.human(count: 2))
+    }
+    rows = sheet_rows(sheet)
+    header = rows.first
+    anna = rows.find { |row| row.first == "Anna Doe" }
+    comp_col = header.index(Basket.human_attribute_name(:complement_ids))
+
+    assert_not_nil comp_col
+    assert_nil anna[comp_col]
+
+    basket_complements(:bread).update!(display_in_delivery_sheets: false)
+
+    sheet = workbook_for(delivery).worksheets.find { |worksheet|
+      worksheet.sheet_name.start_with?(Absence.model_name.human(count: 2))
+    }
+    rows = sheet_rows(sheet)
+
+    assert_nil rows.first.index(Basket.human_attribute_name(:complement_ids))
+  end
+
   private
 
   def absent_basket_with_complement

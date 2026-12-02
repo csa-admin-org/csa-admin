@@ -21,7 +21,7 @@
 - **BasketSize** (`app/models/basket_size.rb`): A tier of basket (e.g., Small, Medium, Large) with a base price. `paid` scope excludes the zero-price "complements only" size.
 - **BasketContent** (`app/models/basket_content.rb`): A product distribution record for a specific delivery. Defines how a product's total quantity is split across basket sizes. Belongs to a single `Delivery`.
 - **BasketContent::Product** (`app/models/basket_content/product.rb`): A product that can appear in basket contents (e.g., carrots, cucumbers).
-- **BasketComplement** (`app/models/basket_complement.rb`): An add-on product (e.g., bread, eggs) that members can subscribe to alongside their basket.
+- **BasketComplement** (`app/models/basket_complement.rb`): A complement (e.g., bread, eggs) that members can subscribe to alongside their basket, and which `Shop::ProductVariant` records can also link to. When `display_in_delivery_sheets` (default `true`) is off, it is omitted from the delivery sheets PDF and XLSX summary while staying on memberships, baskets, and invoices with billing unaffected.
 - **Depot** (`app/models/depot.rb`): A pickup location where members collect their baskets.
 - **Membership** (`app/models/membership.rb`): A member's subscription for a fiscal year, linking them to a basket size, delivery cycle, depot, and optional complements.
 - **Member** (`app/models/member.rb`): A person or household subscribed to the CSA.
@@ -32,6 +32,7 @@
 
 ## Key Concepts
 
+- **Delivery sheets**: Per-depot PDF sheets and the per-delivery XLSX summary generated on the fly by `PDF::Delivery` and `XLSX::Delivery`; copy terms live in `TRANSLATIONS.md`.
 - **Basket i18n Scope**: A per-organization setting (`organizations.basket_i18n_scope`) that controls the terminology used for "basket" throughout the app. Possible scopes: `basket`, `bag`, `share`, `package`, `cone`, `crate`. Each scope provides distinct translations in all 5 languages. Modeled after `activity_i18n_scope`. Helpers: `BasketsHelper#basket_human_name`, `baskets_human_name`, `basket_content_human_name`, `basket_size_human_name`, `basket_complement_human_name`, `t_basket`, `basket_scoped_attribute`.
 
 - **Activity i18n Scope**: A per-organization setting (`organizations.activity_i18n_scope`) that controls the terminology for required member work. Possible scopes: `hour_work`, `halfday_work`, `day_work`, `basket_preparation`.

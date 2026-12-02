@@ -37,8 +37,32 @@ class BasketComplementsControllerTest < ActionDispatch::IntegrationTest
     get edit_basket_complement_path(complement)
 
     assert_response :success
+    assert_select "fieldset.inputs" do
+      assert_select "legend", text: Delivery.human_attribute_name(:sheets)
+      assert_select "a[href='#{handbook_page_path("deliveries", anchor: "delivery-sheets")}']"
+      assert_select "input[type=checkbox][name='basket_complement[display_in_delivery_sheets]'][checked]"
+    end
     assert_select "fieldset[data-controller='form-details-preview']"
     assert_select "input#basket_complement_form_detail_en[placeholder*='4']"
+  end
+
+  test "update toggles display_in_delivery_sheets" do
+    login admins(:super)
+    complement = basket_complements(:bread)
+
+    patch basket_complement_path(complement), params: {
+      basket_complement: { display_in_delivery_sheets: "0" }
+    }
+
+    assert_redirected_to basket_complements_path
+    assert_not complement.reload.display_in_delivery_sheets
+
+    patch basket_complement_path(complement), params: {
+      basket_complement: { display_in_delivery_sheets: "1" }
+    }
+
+    assert_redirected_to basket_complements_path
+    assert complement.reload.display_in_delivery_sheets
   end
 
   test "form details preview follows the form price and deliveries" do

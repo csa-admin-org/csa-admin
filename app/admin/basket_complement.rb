@@ -68,6 +68,13 @@ ActiveAdmin.register BasketComplement do
       end
     end
 
+    f.inputs Delivery.human_attribute_name(:sheets), icon: "file-spreadsheet",
+      action: handbook_icon_link("deliveries", anchor: "delivery-sheets") do
+      f.input :display_in_delivery_sheets,
+        as: :boolean,
+        hint: t("formtastic.hints.basket_complement.display_in_delivery_sheets")
+    end
+
     f.inputs Admin.human_attribute_name(:notifications), icon: "mail-check",
       action: handbook_icon_link("deliveries", anchor: "complement-notifications") do
       f.input :emails, as: :string
@@ -124,6 +131,7 @@ ActiveAdmin.register BasketComplement do
     :price,
     :activity_participations_demanded_annually,
     :visible,
+    :display_in_delivery_sheets,
     :member_order_priority,
     :emails,
     :notify_days_before_delivery,

@@ -2,13 +2,15 @@
 
 module XLSX
   class Delivery < Base
+    include HasDescription
+
     def initialize(delivery, depot = nil)
       @delivery = delivery
       @baskets = @delivery.baskets.send(Current.org.delivery_basket_count_scope)
       @shop_orders = @delivery.shop_orders.all_without_cart
       @shop_products = @shop_orders.products_displayed_in_delivery_sheets
       @depots = Depot.where(id: (@baskets.pluck(:depot_id) + @shop_orders.pluck(:depot_id)).uniq)
-      @basket_complements = BasketComplement.for(@baskets, @shop_orders)
+      @basket_complements = BasketComplement.displayed_in_delivery_sheets.for(@baskets, @shop_orders)
       @basket_sizes = BasketSize.for(@baskets)
 
       unless depot
@@ -182,7 +184,7 @@ module XLSX
     end
 
     def absence_complements(baskets)
-      ids = BasketComplement.for(baskets).pluck(:id) | @basket_complements.map(&:id)
+      ids = BasketComplement.displayed_in_delivery_sheets.for(baskets).pluck(:id) | @basket_complements.map(&:id)
       BasketComplement.where(id: ids).ordered
     end
 
@@ -240,10 +242,11 @@ module XLSX
         Basket.model_name.human,
         members.map { |m| m.basket&.basket_description || "-" },
         border: border)
+      complement_ids = complements.map(&:id).to_set
       if complements.any?
         add_column(
           Basket.human_attribute_name(:complement_ids),
-          members.map { |m| m.basket&.complements_description },
+          members.map { |m| basket_complements_description(m.basket, complement_ids) },
           border: border)
       end
       if Current.org.feature?("shop")
@@ -254,7 +257,7 @@ module XLSX
         if complements.any?
           add_column(
             "#{Basket.human_attribute_name(:complement_ids)} (#{::Shop::Order.model_name.human(count: 1)})",
-            members.map { |m| m.shop_order&.complements_description },
+            members.map { |m| shop_order_complements_description(m.shop_order, complement_ids) },
             border: border)
         end
         if @shop_products.any?
@@ -293,6 +296,27 @@ module XLSX
       return if member.basket&.absent?
 
       overlays[member.id]
+    end
+
+    def basket_complements_description(basket, complement_ids)
+      return unless basket
+
+      basket.baskets_basket_complements
+        .select { |bbc| complement_ids.include?(bbc.basket_complement_id) }
+        .filter_map(&:description)
+        .to_sentence
+        .presence
+    end
+
+    def shop_order_complements_description(shop_order, complement_ids)
+      return unless shop_order
+
+      shop_order.items.filter_map { |item|
+        complement = item.product_variant.basket_complement
+        next unless complement && complement_ids.include?(complement.id)
+
+        describe(complement, item.quantity.to_i, public_name: true)
+      }.to_sentence.presence
     end
 
     def highlight_overlay_cells(members, overlays, street_column, zip_column, city_column, note_column)

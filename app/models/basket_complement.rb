@@ -50,6 +50,9 @@ class BasketComplement < ApplicationRecord
       .uniq
     where(id: ids)
   }
+  scope :displayed_in_delivery_sheets, -> {
+    where(display_in_delivery_sheets: true)
+  }
 
   validates :activity_participations_demanded_annually,
     numericality: { greater_than_or_equal_to: 0 },

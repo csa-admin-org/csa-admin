@@ -440,6 +440,12 @@ _:
           _it: prova
           _nl: proef
       basket_complement:
+        display_in_delivery_sheets:
+          _en: Display on delivery sheets
+          _fr: Afficher sur les fiches de livraison
+          _de: Auf den Lieferscheinen anzeigen
+          _it: Visualizzare sulle schede di consegna
+          _nl: Weergeven op de leveringsbladen
         notify_days_before_delivery:
           _en: Days before delivery
           _fr: Jours avant la livraison
@@ -924,7 +930,7 @@ _:
         sheets:
           _en: Sheets
           _fr: Fiches
-          _de: Blätter
+          _de: Lieferscheine
           _it: Fogli
           _nl: Bladen
         sheets_pdf:

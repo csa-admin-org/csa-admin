@@ -718,6 +718,56 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
     end
   end
 
+  test "excludes complements with display_in_delivery_sheets disabled from summary and depot sheets" do
+    travel_to "2024-01-01"
+    delivery = deliveries(:thursday_1)
+    delivery.update!(shop_open: true)
+    bread = basket_complements(:bread)
+    eggs = basket_complements(:eggs)
+
+    baskets(:jane_1).baskets_basket_complements.create!(basket_complement: eggs, quantity: 2)
+    create_shop_order(
+      member: members(:jane),
+      delivery: delivery,
+      depot: depots(:bakery),
+      items_attributes: {
+        "0" => {
+          product_id: shop_products(:bread).id,
+          product_variant_id: shop_product_variants(:bread_500).id,
+          quantity: 3
+        }
+      })
+
+    bread.update!(display_in_delivery_sheets: false)
+
+    pdf = PDF::Delivery.new(delivery)
+    summary_headers = pdf.send(:build_summary_table).rotated_headers.map(&:label)
+    depot_headers = pdf.send(:build_depot_pages).first.sheet_table.rotated_headers.map(&:label)
+    pdf_strings = pdf_strings(pdf.render)
+
+    assert_not_includes summary_headers, "Bread"
+    assert_includes summary_headers, "Eggs"
+    assert_not_includes depot_headers, "Bread"
+    assert_includes depot_headers, "Eggs"
+    assert_not_includes pdf_strings, "Bread"
+    assert_includes pdf_strings, "Eggs"
+    assert_includes baskets(:jane_1).reload.complements, bread
+
+    eggs.update!(display_in_delivery_sheets: false)
+
+    pdf = PDF::Delivery.new(delivery)
+    summary_headers = pdf.send(:build_summary_table).rotated_headers.map(&:label)
+    depot_headers = pdf.send(:build_depot_pages).first.sheet_table.rotated_headers.map(&:label)
+    pdf_strings = pdf_strings(pdf.render)
+
+    assert_not_includes summary_headers, "Bread"
+    assert_not_includes summary_headers, "Eggs"
+    assert_not_includes depot_headers, "Bread"
+    assert_not_includes depot_headers, "Eggs"
+    assert_not_includes pdf_strings, "Bread"
+    assert_not_includes pdf_strings, "Eggs"
+  end
+
   private
 
   def absent_basket_with_complement

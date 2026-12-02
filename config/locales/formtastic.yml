@@ -178,6 +178,12 @@ _:
           _de: Jede Abonnements mit diesem Zusatz werden bei Änderungen automatisch aktualisiert. <b>Achtung, <a href='/handbook/billing#price-change'>die Rechnungung dieser Abonnements kann beeinflusst werden.</a></b>
           _it: Tutti gli abbonamenti che hanno sottoscritto questo supplemento verranno automaticamente aggiornati in caso di modifica. <b>Attenzione, <a href='/handbook/billing#price-change'>la fatturazione di questi abbonamenti potrebbe essere influenzata.</a></b>
           _nl: Alle lidmaatschappen met deze aanvulling worden automatisch bijgewerkt bij wijzigingen. <b>Let op, <a href='/handbook/billing#price-change'>de facturering van deze lidmaatschappen kan worden beïnvloed.</a></b>
+        display_in_delivery_sheets:
+          _en: If disabled, this complement is not listed on the delivery sheets (PDF) and summary (XLSX). It remains on memberships and invoices.
+          _fr: Si désactivé, ce complément n'apparaît pas sur les fiches de livraison (PDF) ni dans le récapitulatif (XLSX). Il reste présent sur les abonnements et les factures.
+          _de: Wenn deaktiviert, wird dieser Zusatz weder auf den Lieferscheinen (PDF) noch in der Zusammenfassung (XLSX) aufgeführt. Er bleibt auf Abonnements und Rechnungen erhalten.
+          _it: Se disattivato, questa aggiunta non appare sulle schede di consegna (PDF) né nel riepilogo (XLSX). Resta presente su abbonamenti e fatture.
+          _nl: Indien uitgeschakeld, wordt deze aanvulling niet vermeld op de leveringsbladen (PDF) en in het leveringsoverzicht (XLSX). Ze blijft behouden op lidmaatschappen en facturen.
         emails:
           _en: These email addresses (separated by a comma) receive the complement count before each delivery.
           _fr: Ces adresses e-mail (séparées par une virgule) reçoivent la quantité de complément avant chaque livraison.

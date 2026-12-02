@@ -199,6 +199,10 @@ Lorsqu'activé, deux tableaux supplémentaires apparaissent sur les fiches:
 
 Si le tableau des produits ne tient pas sur la même page que le tableau des membres existant, il apparaîtra automatiquement sur une page séparée.
 
+### <%= BasketComplement.model_name.human(count: 2) %> sur les fiches {#complements-on-sheets}
+
+Chaque <%= BasketComplement.model_name.human.downcase %> apparaît par défaut sur les fiches (PDF) et dans le récapitulatif (XLSX). Pour le masquer des deux, désactivez "<%= BasketComplement.human_attribute_name(:display_in_delivery_sheets) %>" dans sa section "<%= Delivery.human_attribute_name(:sheets) %>". Il reste présent sur les abonnements et les factures.
+
 ### Produits d'épicerie {#shop-on-sheets}
 
 Un produit d'épicerie n'apparaît sur les fiches que si une variante est [liée à un complément](/handbook/shop#products) (colonne du complément) ou si "<%= Shop::Product.human_attribute_name(:display_in_delivery_sheets) %>" est activé (une seule variante). La place est limitée. Tous les produits d'épicerie n'ont pas leur place sur la fiche.

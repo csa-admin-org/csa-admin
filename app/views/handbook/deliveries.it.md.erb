@@ -199,6 +199,10 @@ Quando attivato, due tabelle aggiuntive appaiono sulle schede:
 
 Se la tabella dei prodotti non entra nella stessa pagina della tabella dei membri esistente, apparirà automaticamente su una pagina separata.
 
+### <%= BasketComplement.model_name.human(count: 2) %> sulle schede {#complements-on-sheets}
+
+Ogni <%= BasketComplement.model_name.human.downcase %> appare per impostazione predefinita sulle schede (PDF) e nel riepilogo (XLSX). Per nasconderla da entrambi, disattiva "<%= BasketComplement.human_attribute_name(:display_in_delivery_sheets) %>" nella sua sezione "<%= Delivery.human_attribute_name(:sheets) %>". Resta presente su abbonamenti e fatture.
+
 ### Prodotti bottega {#shop-on-sheets}
 
 Un prodotto bottega appare sui fogli solo se una variante è [collegata a un complemento](/handbook/shop#products) (colonna del complemento) o se "<%= Shop::Product.human_attribute_name(:display_in_delivery_sheets) %>" è attivo (una sola variante). Lo spazio è limitato. Non ogni prodotto bottega va sul foglio.

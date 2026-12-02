@@ -199,6 +199,10 @@ When enabled, two additional tables appear on the sheets:
 
 If the product table doesn't fit on the same page as the existing members table, it will automatically appear on a separate page.
 
+### <%= BasketComplement.model_name.human(count: 2) %> on sheets {#complements-on-sheets}
+
+Every <%= BasketComplement.model_name.human.downcase %> appears on the sheets (PDF) and in the summary (XLSX) by default. To hide one from both, turn off "<%= BasketComplement.human_attribute_name(:display_in_delivery_sheets) %>" in its "<%= Delivery.human_attribute_name(:sheets) %>" section. It stays on memberships and invoices.
+
 ### Shop products {#shop-on-sheets}
 
 A shop product appears on the sheets only when a variant is [linked to a complement](/handbook/shop#products) (complement column) or when "<%= Shop::Product.human_attribute_name(:display_in_delivery_sheets) %>" is on (one variant). Space is limited. Not every shop product belongs on the sheet.

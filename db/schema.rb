@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_20_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_02_115206) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -237,6 +237,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_20_120000) do
     t.string "emails"
     t.string "language", default: "fr", null: false
     t.integer "notify_days_before_delivery", default: 1, null: false
+    t.boolean "display_in_delivery_sheets", default: true, null: false
     t.index ["discarded_at"], name: "index_basket_complements_on_discarded_at"
     t.index ["visible"], name: "index_basket_complements_on_visible"
   end

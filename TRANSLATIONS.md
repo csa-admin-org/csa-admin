@@ -171,6 +171,22 @@ Shop feature names (keep these, do not invent synonyms):
 
 - Use "voi" for Admin UI and admin emails, "tu" for member-facing and handbook.
 
+## Domain Terminology
+
+Keep these terms consistent across locales (see also the Shop feature names table above):
+
+|                         | EN              | FR                  | DE              | IT                 | NL                 |
+| ----------------------- | --------------- | ------------------- | --------------- | ------------------ | ------------------ |
+| Delivery sheets (PDF)   | delivery sheets | fiches de livraison | Lieferscheine   | schede di consegna | leveringsbladen    |
+| Delivery summary (XLSX) | summary         | récapitulatif       | Zusammenfassung | riepilogo          | leveringsoverzicht |
+| Complement              | complement      | complément          | Zusatz          | aggiunta           | aanvulling         |
+| Membership              | membership      | abonnement          | Abonnement      | abbonamento        | lidmaatschap       |
+
+Short forms (`delivery.sheets` pane/label): "sheets" (EN), "fiches" (FR), "Lieferscheine" (DE; older running copy sometimes uses "Blätter"), "schede" (IT), "bladen" (NL).
+
+- Never say "add-on" or "supplement" for complements; in German use "Zusatz" (scoped "Korbzusatz", "Taschenzusatz", ...), never "Ergänzung", and "Abonnement", never "Abo".
+- Shared copy (hints, handbook) must not name the basket noun, since it varies with `basket_i18n_scope` (`basket`, `bag`, `share`, `package`, `cone`, `crate`) and breaks grammar across languages (e.g., German dative plurals); say "memberships" or interpolate the scoped model name only where grammar is safe.
+
 ## Writing Style
 
 - **Use straight double quotes in every language.** Write `"..."` for quoted terminology,
