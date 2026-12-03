@@ -389,6 +389,50 @@ class Support::ReplyHtmlTest < ActiveSupport::TestCase
     end
   end
 
+  test "drops apple mail spacer paragraphs between margin blocks and before wrapped quotes" do
+    body = <<~HTML
+      <p style="margin: 0px;"><span>Hello,</span></p>
+      <p style="margin: 0px;"><span>&nbsp;</span></p>
+      <p style="margin: 0px;"><span>Thanks for the update.</span></p>
+      <p style="margin: 0px;"><span>&nbsp;</span></p>
+      <div><span>
+        <blockquote type="cite"><div>Quoted question?</div></blockquote>
+        <p style="margin: 0px;"><span>Yes, both are possible:</span></p>
+        <p style="margin: 0px;"><span>&nbsp;</span></p>
+        <ul><li>First option</li><li>Second option</li></ul>
+      </span></div>
+    HTML
+    html = <<~HTML
+      <html><body>
+        #{body}
+        <blockquote type="cite">
+          <div>On Monday, Sam wrote:</div>
+          <div>Old thread</div>
+        </blockquote>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+    extracted = Support::ReplyHtml.extract(html)
+    stripped = Support::ReplyHtml.strip_styles(body)
+    presented = Support::ReplyHtml.present(body)
+
+    [ reply, extracted, stripped, presented ].each do |result|
+      root = Nokogiri::HTML::DocumentFragment.parse(result)
+
+      assert_includes result, "Hello,"
+      assert_includes result, "Thanks for the update."
+      assert_includes result, "Quoted question?"
+      assert_includes result, "Yes, both are possible:"
+      assert_includes result, "First option"
+      assert_not_includes result, "Old thread"
+      assert_equal [ "Hello,", "Thanks for the update.", "Yes, both are possible:" ],
+        root.css("p").map { |node| node.text.strip }
+    end
+
+    assert_includes original, "Old thread"
+  end
+
   test "keeps a stored paragraph break and folds a longer run" do
     html = <<~HTML
       <div>Hello.<br><br>Thanks.<br>Sam</div>

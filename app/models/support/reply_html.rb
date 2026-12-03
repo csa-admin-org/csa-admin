@@ -260,13 +260,15 @@ module Support
     private_class_method :collapse_breaks!
 
     # A bare br is a line break. Two in a row are one blank line, which is
-    # how a stored paragraph looks. Only a third, a wrapper spacer, or a run
-    # beside a quote is extra.
+    # how a stored paragraph looks. A spacer beside a quote, between two
+    # margin blocks (including at display time via strip_styles/present),
+    # a third br, or a wrapper spacer is extra.
     def self.drop_spacer?(node, children, index)
       earlier = children[0...index].reverse.find { |child| !spacer?(child) }
       later = children[(index + 1)..].find { |child| !spacer?(child) }
       return true if earlier.nil? || later.nil?
       return true if quote_block?(earlier) || quote_block?(later)
+      return true if margin_block?(earlier) && margin_block?(later)
 
       extra_break?(node, children, index) || wrapper_spacer?(children, index)
     end
@@ -305,6 +307,16 @@ module Support
       inner.size == 1 && quote_block?(inner.first)
     end
     private_class_method :quote_block?
+
+    def self.margin_block?(node)
+      return false unless node&.element?
+      return true if %w[p ul ol pre table blockquote].include?(node.name)
+      return false unless wrapper?(node)
+
+      inner = split_children(node).reject { |child| spacer?(child) }
+      inner.any? && margin_block?(inner.first)
+    end
+    private_class_method :margin_block?
 
     def self.drop_header_only_cites!(root)
       root.css(QUOTE_CSS).each do |node|
