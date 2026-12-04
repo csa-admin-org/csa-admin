@@ -5,6 +5,10 @@ import { hide, addClass } from "components/utils"
 export default class extends Controller {
   static targets = ["row"]
 
+  disconnect() {
+    this.cancelPrefetch()
+  }
+
   navigate(event) {
     const row = event.target.closest("tr")
     if (!row) return
@@ -64,18 +68,46 @@ export default class extends Controller {
     }
   }
 
+  prefetch(event) {
+    const row = event.target.closest("tr")
+    if (!row) return
+
+    if (
+      event.target.closest("a, button, form.button_to, [role='button'], input, select, textarea")
+    ) {
+      this.cancelPrefetch()
+      return
+    }
+
+    const link = this.getRowLink(row)
+    if (!link) {
+      this.cancelPrefetch()
+      return
+    }
+
+    if (this.prefetchedLink === link) return
+
+    this.cancelPrefetch()
+    this.prefetchedLink = link
+    link.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }))
+  }
+
+  cancelPrefetch() {
+    if (!this.prefetchedLink) return
+
+    this.prefetchedLink.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }))
+    this.prefetchedLink = null
+  }
+
+  getRowLink(row) {
+    return (
+      row.querySelector('a[data-table-row-action="show"]') ||
+      row.querySelector('a[data-table-row-action="edit"]')
+    )
+  }
+
   getRowURL(row) {
-    const showLink = row.querySelector('a[data-table-row-action="show"]')
-    if (showLink) {
-      return showLink.href
-    }
-
-    const editLink = row.querySelector('a[data-table-row-action="edit"]')
-    if (editLink) {
-      return editLink.href
-    }
-
-    return null
+    return this.getRowLink(row)?.href || null
   }
 
   getPreviousRow(currentRow) {

@@ -26,6 +26,8 @@ ActiveAdmin.before_load do |app|
                     action: %w[
                       click->table-row#navigate
                       mouseover->table-row#focus
+                      mouseover->table-row#prefetch
+                      mouseleave->table-row#cancelPrefetch
                       keydown->table-row#handleKeydown
                     ].join(" ")
                   },
