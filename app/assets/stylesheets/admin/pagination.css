@@ -118,7 +118,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 0.125rem;
+    border-radius: 0.375rem;
     padding-inline: 0.5rem;
     line-height: 1.25;
     color: var(--color-gray-500);
