@@ -28,7 +28,13 @@ ActiveAdmin.register Promotion do
       link_to text, memberships_with_promotion_path(code)
     }, class: "text-right"
     column :state, ->(code) { promotion_state_tag(code) }, class: "text-right"
-    actions
+    actions do |promotion|
+      if authorized?(:create, Promotion)
+        link_to new_promotion_path(promotion_id: promotion.id), title: t(".duplicate") do
+          icon "copy", class: "icon-5"
+        end
+      end
+    end
   end
 
   show do
@@ -162,6 +168,17 @@ ActiveAdmin.register Promotion do
     }
 
   controller do
+    before_build do |resource|
+      if source = Promotion.kept.find_by(id: params[:promotion_id])
+        resource.names = source.names.dup
+        resource.public_names = source[:public_names].dup
+        resource.ends_on = source.ends_on unless source.ended?
+        resource.amount = source.amount
+        resource.max_uses = source.max_uses
+        resource.commitment_required = source.commitment_required
+      end
+    end
+
     def scoped_collection
       super.kept
     end
