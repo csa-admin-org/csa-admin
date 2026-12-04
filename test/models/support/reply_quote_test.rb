@@ -146,7 +146,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
   test "cuts an apple mail hat geschrieben leftover" do
     html = <<~HTML
       <p>I am changing now all the cycles again.</p>
-      <p>Am Dienstag, 6. Januar 2026 um 09:30:31 +01:00, hat &lt;info@grundnahrig.ch&gt; geschrieben:</p>
+      <p>Am Dienstag, 6. Januar 2026 um 09:30:31 +01:00, hat &lt;info@acme.test&gt; geschrieben:</p>
       <p>ah and i already received 2 emails</p>
     HTML
 

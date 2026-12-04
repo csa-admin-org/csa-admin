@@ -30,7 +30,7 @@ class Support::ReplyBodyTest < ActiveSupport::TestCase
       text_body: <<~TEXT,
         I am changing now all the cycles again.
 
-        Am Dienstag, 6. Januar 2026 um 09:30:31 +01:00, hat <info@grundnahrig.ch> geschrieben:
+        Am Dienstag, 6. Januar 2026 um 09:30:31 +01:00, hat <info@acme.test> geschrieben:
         ah and i already received 2 emails
       TEXT
       stripped: "")
@@ -40,7 +40,7 @@ class Support::ReplyBodyTest < ActiveSupport::TestCase
 
   test "splits a glued hat geschrieben leftover" do
     body = Support::ReplyBody.extract(
-      text_body: "Own hop\n\nAm Dienstag, 6. Januar 2026 um 09:16:06 +01:00, hat <info@grundnahrig.ch> geschrieben:hey Thibaud",
+      text_body: "Own hop\n\nAm Dienstag, 6. Januar 2026 um 09:16:06 +01:00, hat <info@acme.test> geschrieben:hey Thibaud",
       stripped: "")
 
     assert_equal "Own hop", body

@@ -111,14 +111,14 @@ class Support::InboundJobTest < ActiveJob::TestCase
   end
 
   test "attributes the organization mailbox to the ticket admin" do
-    org(email: "info@lafermedugoupil.ch", email_default_from: "contact@acme.test")
+    org(email: "info@example-org.test", email_default_from: "contact@acme.test")
     ticket = Support::Ticket.create!(
       priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
 
     assert_difference "Support::Message.count", 1 do
       ingest(
         "To" => ticket.inbound_email,
-        "From" => "info@lafermedugoupil.ch",
+        "From" => "info@example-org.test",
         "TextBody" => "From the CSA mailbox",
         "MessageID" => "inbound-org-email",
         "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-org-email@mail>" } ])
@@ -131,14 +131,14 @@ class Support::InboundJobTest < ActiveJob::TestCase
   end
 
   test "attributes the organization default from address to the ticket admin" do
-    org(email: "contact@acme.test", email_default_from: "info@lafermedugoupil.ch")
+    org(email: "contact@acme.test", email_default_from: "info@example-org.test")
     ticket = Support::Ticket.create!(
       priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
 
     assert_difference "Support::Message.count", 1 do
       ingest(
         "To" => ticket.inbound_email,
-        "From" => "Info+alias@lafermedugoupil.ch",
+        "From" => "Info+alias@example-org.test",
         "TextBody" => "From the default sender",
         "MessageID" => "inbound-org-from",
         "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-org-from@mail>" } ])
@@ -150,7 +150,7 @@ class Support::InboundJobTest < ActiveJob::TestCase
   end
 
   test "does not invent an admin for the organization mailbox" do
-    org(email: "info@lafermedugoupil.ch")
+    org(email: "info@example-org.test")
     ticket = Support::Ticket.create!(
       priority: :normal, subject: "Help", content: "Opening")
 
@@ -158,7 +158,7 @@ class Support::InboundJobTest < ActiveJob::TestCase
       assert_raises Support::Inbound::UnknownSender do
         ingest(
           "To" => ticket.inbound_email,
-          "From" => "info@lafermedugoupil.ch",
+          "From" => "info@example-org.test",
           "TextBody" => "Hello",
           "MessageID" => "inbound-org-no-admin")
       end

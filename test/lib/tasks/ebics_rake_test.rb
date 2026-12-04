@@ -36,14 +36,14 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "readiness prints sanitized tenant report as JSON" do
-    with_env("TENANT" => "ragedevert") do
+    with_env("TENANT" => "acme") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::ReadinessReport.stub(:new, readiness_report_stub) do
             out, = capture_io { Rake::Task["ebics:readiness"].invoke }
             json = JSON.parse(out)
 
-            assert_equal [ { "tenant" => "ragedevert", "ebics" => { "protocol" => "H005" } } ], json.fetch("results")
+            assert_equal [ { "tenant" => "acme", "ebics" => { "protocol" => "H005" } } ], json.fetch("results")
           end
         end
       end
@@ -54,14 +54,14 @@ class EbicsRakeTest < ActiveSupport::TestCase
     org(country_code: "CH")
     BankConnection.create!(provider: "ebics", name: "HOSTID", state: "initializing")
 
-    with_env("TENANT" => "ragedevert") do
+    with_env("TENANT" => "acme") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::Onboarding.stub(:new, onboarding_stub) do
             out, = capture_io { Rake::Task["ebics:onboarding:status"].invoke }
             json = JSON.parse(out)
 
-            assert_equal "ragedevert", json.fetch("tenant")
+            assert_equal "acme", json.fetch("tenant")
             assert_equal "initialized", json.fetch("state")
             assert_equal "HOSTID", json.dig("group", "host_id")
           end
@@ -71,13 +71,13 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "onboarding initialize requires confirmation and endpoint ids" do
-    with_env("TENANT" => "ragedevert", "CONFIRM" => nil) do
+    with_env("TENANT" => "acme", "CONFIRM" => nil) do
       Tenant.stub(:exists?, true) do
         assert_raises(SystemExit) { capture_io { Rake::Task["ebics:onboarding:initialize"].invoke } }
       end
     end
 
-    with_env("TENANT" => "ragedevert", "CONFIRM" => "true", "URL" => nil) do
+    with_env("TENANT" => "acme", "CONFIRM" => "true", "URL" => nil) do
       Rake::Task["ebics:onboarding:initialize"].reenable
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
@@ -88,7 +88,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "onboarding initialize calls backend when confirmed" do
-    with_env("TENANT" => "ragedevert", "CONFIRM" => "true", "URL" => "https://ebics.example.test", "HOST_ID" => "HOSTID", "CLIENT_ID" => "CLIENTID", "PARTICIPANT_ID" => "PARTICIPANTID", "NAME" => "Test Bank", "KEY_BITS" => "2048") do
+    with_env("TENANT" => "acme", "CONFIRM" => "true", "URL" => "https://ebics.example.test", "HOST_ID" => "HOSTID", "CLIENT_ID" => "CLIENTID", "PARTICIPANT_ID" => "PARTICIPANTID", "NAME" => "Test Bank", "KEY_BITS" => "2048") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::Onboarding.stub(:new, onboarding_stub) do
@@ -108,13 +108,13 @@ class EbicsRakeTest < ActiveSupport::TestCase
     BankConnection.create!(provider: "ebics", name: "HOSTID", state: "initializing")
 
     %w[submit_ini submit_hia finalize].each do |task_name|
-      with_env("TENANT" => "ragedevert", "CONFIRM" => nil) do
+      with_env("TENANT" => "acme", "CONFIRM" => nil) do
         Rake::Task["ebics:onboarding:#{task_name}"].reenable
         assert_raises(SystemExit) { capture_io { Rake::Task["ebics:onboarding:#{task_name}"].invoke } }
       end
     end
 
-    with_env("TENANT" => "ragedevert", "OUTPUT" => Rails.root.join("tmp/test-ebics-letter.pdf").to_s, "CONFIRM" => nil) do
+    with_env("TENANT" => "acme", "OUTPUT" => Rails.root.join("tmp/test-ebics-letter.pdf").to_s, "CONFIRM" => nil) do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::Onboarding.stub(:new, onboarding_stub) do
@@ -128,7 +128,12 @@ class EbicsRakeTest < ActiveSupport::TestCase
     end
 
     %w[submit_ini submit_hia finalize].each do |task_name|
-      with_env("TENANT" => "ragedevert", "CONFIRM" => "true") do
+      with_env("TENANT" => "acme", "CONFIRM" => nil) do
+        Rake::Task["ebics:onboarding:#{task_name}"].reenable
+        assert_raises(SystemExit) { capture_io { Rake::Task["ebics:onboarding:#{task_name}"].invoke } }
+      end
+
+      with_env("TENANT" => "acme", "CONFIRM" => "true") do
         Rake::Task["ebics:onboarding:#{task_name}"].reenable
         Tenant.stub(:exists?, true) do
           Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
@@ -152,7 +157,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
       sepa_direct_debit_pain_message_id: "CSAADMIN/uncertain-attempt",
       sepa_direct_debit_pain_payload_sha256: "a" * 64)
 
-    with_env("TENANT" => "ragedevert", "INVOICE_ID" => invoice.id.to_s, "CONFIRM" => nil) do
+    with_env("TENANT" => "acme", "INVOICE_ID" => invoice.id.to_s, "CONFIRM" => nil) do
       assert_raises(SystemExit) do
         capture_io { Rake::Task["ebics:sepa_direct_debit:confirm_not_accepted"].invoke }
       end
@@ -160,7 +165,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
 
     Rake::Task["ebics:sepa_direct_debit:confirm_not_accepted"].reenable
     with_env(
-      "TENANT" => "ragedevert",
+      "TENANT" => "acme",
       "INVOICE_ID" => invoice.id.to_s,
       "CONFIRM" => "true",
       "BANK_CONFIRMED_NOT_ACCEPTED" => "true") do
@@ -178,7 +183,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "key rotation readiness prints sanitized inventory as JSON" do
-    with_env("TENANT" => "ragedevert") do
+    with_env("TENANT" => "acme") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::KeyRotation.stub(:new, key_rotation_stub) do
@@ -186,7 +191,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
             json = JSON.parse(out)
 
             assert_equal({ "unknown" => 1 }, json.fetch("summary"))
-            assert_equal "ragedevert", json.dig("results", 0, "tenant")
+            assert_equal "acme", json.dig("results", 0, "tenant")
             assert_equal "HOSTID", json.dig("results", 0, "group", "host_id")
             assert_equal "unknown", json.dig("results", 0, "state")
           end
@@ -196,7 +201,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "key rotation prepare requires confirmation" do
-    with_env("TENANT" => "ragedevert", "CONFIRM" => nil) do
+    with_env("TENANT" => "acme", "CONFIRM" => nil) do
       Tenant.stub(:exists?, true) do
         assert_raises(SystemExit) { capture_io { Rake::Task["ebics:key_rotation:prepare"].invoke } }
       end
@@ -213,7 +218,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
       credentials: ebics_credentials,
       settings: active_payment_settings)
 
-    with_env("TENANT" => "ragedevert", "CONFIRM" => "true") do
+    with_env("TENANT" => "acme", "CONFIRM" => "true") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::KeyRotation.stub(:new, key_rotation_stub) do
@@ -238,7 +243,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
       credentials: ebics_credentials,
       settings: active_payment_settings)
 
-    with_env("TENANT" => "ragedevert") do
+    with_env("TENANT" => "acme") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::KeyRotation.stub(:new, key_rotation_stub) do
@@ -255,7 +260,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
 
   test "key rotation submit verify promote perform and discard tasks call model with guards" do
     %w[submit verify promote perform discard_pending purge_previous].each do |task_name|
-      with_env("TENANT" => "ragedevert", "CONFIRM" => nil) do
+      with_env("TENANT" => "acme", "CONFIRM" => nil) do
         Rake::Task["ebics:key_rotation:#{task_name}"].reenable
         assert_raises(SystemExit) { capture_io { Rake::Task["ebics:key_rotation:#{task_name}"].invoke } }
       end
@@ -267,7 +272,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "key rotation batch plan passes filters to coordinator without confirmation" do
-    with_env("TENANTS" => "tapatate, clefdeschamps", "PROVIDER" => "RAIFCHEC", "ALL" => "true", "VERIFY_PAYMENTS" => "true", "CONFIRM" => nil) do
+    with_env("TENANTS" => "acme, beta", "PROVIDER" => "RAIFCHEC", "ALL" => "true", "VERIFY_PAYMENTS" => "true", "CONFIRM" => nil) do
       Billing::EBICS::KeyRotationBatch.stub(:new, key_rotation_batch_stub(expected_method: :plan)) do
         out, = capture_io { Rake::Task["ebics:key_rotation:batch:plan"].invoke }
         json = JSON.parse(out)
@@ -282,7 +287,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
       assert_raises(SystemExit) { capture_io { Rake::Task["ebics:key_rotation:batch:prepare"].invoke } }
     end
 
-    with_env("TENANTS" => "tapatate", "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => nil) do
+    with_env("TENANTS" => "acme", "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => nil) do
       Rake::Task["ebics:key_rotation:batch:prepare"].reenable
       assert_raises(SystemExit) { capture_io { Rake::Task["ebics:key_rotation:batch:prepare"].invoke } }
     end
@@ -291,10 +296,10 @@ class EbicsRakeTest < ActiveSupport::TestCase
   test "key rotation batch perform requires a single tenant and confirmation" do
     [
       { "TENANT" => nil, "TENANTS" => nil, "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => "true" },
-      { "TENANT" => nil, "TENANTS" => "tapatate", "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => "true" },
+      { "TENANT" => nil, "TENANTS" => "acme", "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => "true" },
       { "TENANT" => nil, "TENANTS" => nil, "PROVIDER" => "RAIFCHEC", "ALL" => nil, "CONFIRM" => "true" },
       { "TENANT" => nil, "TENANTS" => nil, "PROVIDER" => nil, "ALL" => "true", "CONFIRM" => "true" },
-      { "TENANT" => "tapatate", "TENANTS" => nil, "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => nil }
+      { "TENANT" => "acme", "TENANTS" => nil, "PROVIDER" => nil, "ALL" => nil, "CONFIRM" => nil }
     ].each do |env|
       with_env(env) do
         Rake::Task["ebics:key_rotation:batch:perform"].reenable
@@ -315,8 +320,8 @@ class EbicsRakeTest < ActiveSupport::TestCase
   end
 
   test "key rotation batch perform calls coordinator for one confirmed tenant" do
-    with_env("TENANT" => "tapatate", "TENANTS" => nil, "PROVIDER" => nil, "ALL" => nil, "VERIFY_PAYMENTS" => "true", "CONFIRM" => "true") do
-      Billing::EBICS::KeyRotationBatch.stub(:new, key_rotation_batch_stub(expected_method: :perform!, expected_tenants: [ "tapatate" ], expected_provider: nil, expected_all: false, expected_verify_payments: true)) do
+    with_env("TENANT" => "acme", "TENANTS" => nil, "PROVIDER" => nil, "ALL" => nil, "VERIFY_PAYMENTS" => "true", "CONFIRM" => "true") do
+      Billing::EBICS::KeyRotationBatch.stub(:new, key_rotation_batch_stub(expected_method: :perform!, expected_tenants: [ "acme" ], expected_provider: nil, expected_all: false, expected_verify_payments: true)) do
         out, = capture_io { Rake::Task["ebics:key_rotation:batch:perform"].invoke }
         json = JSON.parse(out)
 
@@ -335,7 +340,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
       credentials: ebics_credentials,
       settings: active_payment_settings)
 
-    with_env("TENANT" => "wilderauke") do
+    with_env("TENANT" => "acme") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::CapabilitiesMonitor.stub(:new, capabilities_monitor_stub) do
@@ -343,7 +348,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
             json = JSON.parse(out)
 
             assert_equal({ "healthy" => 1 }, json.fetch("summary"))
-            assert_equal "wilderauke", json.dig("results", 0, "tenant")
+            assert_equal "acme", json.dig("results", 0, "tenant")
             assert_equal "MULTIVIA", json.dig("results", 0, "bank")
             assert_equal "healthy", json.dig("results", 0, "health_status")
             assert_empty json.dig("results", 0, "warnings")
@@ -363,14 +368,14 @@ class EbicsRakeTest < ActiveSupport::TestCase
       credentials: ebics_credentials,
       settings: active_payment_settings)
 
-    with_env("TENANT" => "wilderauke") do
+    with_env("TENANT" => "acme") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::CapabilitiesReport.stub(:new, capabilities_report_stub) do
             out, = capture_io { Rake::Task["ebics:capabilities"].invoke }
             json = JSON.parse(out)
 
-            assert_equal "wilderauke", json.fetch("tenant")
+            assert_equal "acme", json.fetch("tenant")
             assert_equal "MULTIVIA", json.dig("active_connection", "name")
             assert_equal "ok", json.dig("h005", "admin_orders", "HTD", "status")
           end
@@ -388,14 +393,14 @@ class EbicsRakeTest < ActiveSupport::TestCase
       credentials: ebics_credentials,
       settings: active_payment_settings)
 
-    with_env("TENANT" => "ragedevert", "FROM" => "2026-06-01", "TO" => "2026-06-02", "ACK" => "false") do
+    with_env("TENANT" => "acme", "FROM" => "2026-06-01", "TO" => "2026-06-02", "ACK" => "false") do
       Tenant.stub(:exists?, true) do
         Tenant.stub(:switch, ->(_tenant, &block) { block.call }) do
           Billing::EBICS::BtfClient.stub(:new, btf_client_stub) do
             out, = capture_io { Rake::Task["ebics:btf_download"].invoke }
             json = JSON.parse(out)
 
-            assert_equal "ragedevert", json.fetch("tenant")
+            assert_equal "acme", json.fetch("tenant")
             assert_equal "2026-06-01", json.fetch("from")
             assert_equal "2026-06-02", json.fetch("to")
             assert_not json.fetch("acknowledge_requested")
@@ -424,7 +429,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
       credentials: ebics_credentials,
       settings: active_payment_settings)
 
-    env = { "TENANT" => "ragedevert", "CONFIRM" => "true" }
+    env = { "TENANT" => "acme", "CONFIRM" => "true" }
 
     with_env(env) do
       Tenant.stub(:exists?, true) do
@@ -502,7 +507,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
   def onboarding_stub
     test = self
     ->(connection: nil) {
-      tenant = "ragedevert"
+      tenant = "acme"
 
       Object.new.tap do |onboarding|
         onboarding.define_singleton_method(:connection) { connection || BankConnection.first }
@@ -546,7 +551,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
 
   def key_rotation_stub
     ->(tenant:, connection: nil) {
-      assert_equal "ragedevert", tenant
+      assert_equal "acme", tenant
       assert_nil connection unless connection
 
       Object.new.tap do |rotation|
@@ -601,7 +606,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
     }
   end
 
-  def key_rotation_batch_stub(expected_method:, expected_tenants: %w[tapatate clefdeschamps], expected_provider: "RAIFCHEC", expected_all: true, expected_verify_payments: true)
+  def key_rotation_batch_stub(expected_method:, expected_tenants: %w[acme beta], expected_provider: "RAIFCHEC", expected_all: true, expected_verify_payments: true)
     ->(tenant_names:, provider:, all:, verify_payments:) {
       assert_equal expected_tenants, tenant_names
       if expected_provider.nil?
@@ -626,7 +631,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
 
   def capabilities_report_stub
     ->(tenant:, connection:) {
-      assert_equal "wilderauke", tenant
+      assert_equal "acme", tenant
       assert_equal "MULTIVIA", connection.name
       Struct.new(:to_h).new({
         "tenant" => tenant,
@@ -646,7 +651,7 @@ class EbicsRakeTest < ActiveSupport::TestCase
 
   def readiness_report_stub
     ->(tenant:) {
-      assert_equal "ragedevert", tenant
+      assert_equal "acme", tenant
       Struct.new(:to_h).new({
         "tenant" => tenant,
         "ebics" => {

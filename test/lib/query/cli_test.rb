@@ -55,21 +55,51 @@ class Query::CLITest < ActiveSupport::TestCase
   test "sql posts body" do
     client = FakeClient.new
     Query::CLI.new(
-      [ "/lamule/sql", "--sql", "SELECT 1" ],
+      [ "/acme/sql", "--sql", "SELECT 1" ],
       client: client,
       out: StringIO.new).run
 
-    assert_equal [ [ "/lamule/sql", { "sql" => "SELECT 1" } ] ], client.posts
+    assert_equal [ [ "/acme/sql", { "sql" => "SELECT 1" } ] ], client.posts
+  end
+
+  test "sql refuses SELECT * on PII tables unless --allow-pii is passed" do
+    client = FakeClient.new
+    error = assert_raises(Query::CLI::Error) {
+      Query::CLI.new(
+        [ "/acme/sql", "--sql", "SELECT * FROM members LIMIT 1" ],
+        client: client,
+        out: StringIO.new).run
+    }
+
+    assert_includes error.message, "Refusing SELECT * on PII table members"
+    assert_empty client.posts
+
+    Query::CLI.new(
+      [ "/acme/sql", "--sql", "SELECT * FROM members LIMIT 1", "--allow-pii" ],
+      client: client,
+      out: StringIO.new).run
+
+    assert_equal [ [ "/acme/sql", { "sql" => "SELECT * FROM members LIMIT 1" } ] ], client.posts
+  end
+
+  test "explain allows SELECT * on PII tables" do
+    client = FakeClient.new
+    Query::CLI.new(
+      [ "/acme/explain", "--sql", "SELECT * FROM members WHERE id = 1" ],
+      client: client,
+      out: StringIO.new).run
+
+    assert_equal [ [ "/acme/explain", { "sql" => "SELECT * FROM members WHERE id = 1" } ] ], client.posts
   end
 
   test "explain posts" do
     client = FakeClient.new
     Query::CLI.new(
-      [ "/lamule/explain", "--sql", "SELECT 1" ],
+      [ "/acme/explain", "--sql", "SELECT 1" ],
       client: client,
       out: StringIO.new).run
 
-    assert_equal [ [ "/lamule/explain", { "sql" => "SELECT 1" } ] ], client.posts
+    assert_equal [ [ "/acme/explain", { "sql" => "SELECT 1" } ] ], client.posts
   end
 
   test "tickets search posts" do
@@ -85,12 +115,12 @@ class Query::CLITest < ActiveSupport::TestCase
   test "tickets search posts tenant filter" do
     client = FakeClient.new
     Query::CLI.new(
-      [ "/tickets/search", "--q", "EBICS", "--tenant", "lamule,ortie" ],
+      [ "/tickets/search", "--q", "EBICS", "--tenant", "acme,beta" ],
       client: client,
       out: StringIO.new).run
 
     assert_equal [
-      [ "/tickets/search", { "q" => "EBICS", "tenant" => "lamule,ortie" } ]
+      [ "/tickets/search", { "q" => "EBICS", "tenant" => "acme,beta" } ]
     ], client.posts
   end
 
@@ -98,9 +128,9 @@ class Query::CLITest < ActiveSupport::TestCase
     client = FakeClient.new
     out = StringIO.new
 
-    Query::CLI.new([ "/lamule/blobs/42" ], client: client, out: out).run
+    Query::CLI.new([ "/acme/blobs/42" ], client: client, out: out).run
 
-    assert_equal [ [ "/lamule/blobs/42", {} ] ], client.gets
+    assert_equal [ [ "/acme/blobs/42", {} ] ], client.gets
     assert_equal "%PDF-1.4", out.string
   end
 
@@ -121,7 +151,7 @@ class Query::CLITest < ActiveSupport::TestCase
     assert_includes out.string, "Auth: CSA_ADMIN_API_TOKEN (missing)"
     assert_includes out.string, "bin/query /organizations"
     assert_includes out.string, "bin/query /tickets/search"
-    assert_includes out.string, "bin/query /lamule/sql"
+    assert_includes out.string, "bin/query /acme/sql"
   end
 
   test "no args prints help" do

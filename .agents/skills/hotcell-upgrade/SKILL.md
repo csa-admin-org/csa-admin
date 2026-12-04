@@ -13,16 +13,12 @@ disable-model-invocation: true
 
 # Hot Cell upgrade
 
-Active Storage image processing runs in the `activestorage-hotcell` Kamal accessory (`config/deploy.yml`), tagged with a 12-char content hash from `bin/hotcell-image-tag`. The `Deploy` workflow (`.github/workflows/deploy.yml`) runs `bin/hotcell-release` before `bundle exec kamal deploy`, automatically building, pushing, and booting/rebooting the cell whenever the `hotcell/` build inputs change. Run `bin/hotcell-release` by hand to release outside CI (pass `--force` to rebuild and reboot even when the tag is unchanged).
-
 ## Steps
 
-1. Bump `activestorage-hotcell-client` in `Gemfile` and the `activestorage-hotcell-server` / `hotcell-server` pins in `hotcell/Gemfile` together to the same version, then refresh both lockfiles (`bundle update activestorage-hotcell-client` at the repo root and `cd hotcell && bundle update`, keeping Linux platforms in `hotcell/Gemfile.lock`).
-2. Read the upstream `basecamp/hotcell` `CHANGELOG.md` `Upgrading` sections for every release between the old and new version.
-3. Apply manual changes to `hotcell/Dockerfile` and `hotcell/config.rb` — the installer never rewrites existing files (check limits, packages, and runtime env vars such as `OMP_NUM_THREADS` / `OMP_THREAD_LIMIT`, where `OMP_NUM_THREADS` must match `activestorage-hotcell` `cpus` in `config/deploy.yml`).
-4. Bump the pinned `basecamp/hotcell` `ref:` in the `hotcell` job of `.github/workflows/ci.yml` to the full commit SHA of the matching tag with a `# vX.Y.Z` comment.
-5. Run `bin/ci` until green.
-6. Ensure `kernel.yama.ptrace_scope >= 1` on `isle.thibaud.gg` (manual one-time host check; Hot Cell refuses to boot at `0`).
-7. Merge to `main` so the `Deploy` workflow builds, pushes, and boots/reboots `activestorage-hotcell` before deploying the app (or run `bin/hotcell-release` manually, with `--force` to force a rebuild), then check `bundle exec kamal hotcell-logs`.
-
-If `.workbench/tasks/hotcell.md` exists in the checkout, check it for local operator notes.
+1. Bump `activestorage-hotcell-client` in `Gemfile` and `activestorage-hotcell-server` / `hotcell-server` in `hotcell/Gemfile` to the same version, then refresh both lockfiles (`bundle update activestorage-hotcell-client` and `cd hotcell && bundle update`, keeping Linux platforms in `hotcell/Gemfile.lock`).
+2. Read every upstream `basecamp/hotcell` `CHANGELOG.md` `Upgrading` section between the old and target versions.
+3. Apply manual updates to `hotcell/Dockerfile` and `hotcell/config.rb` — the installer never rewrites existing files (check limits, packages, and runtime env vars).
+4. Bump the pinned `basecamp/hotcell` `ref:` SHA and `# vX.Y.Z` comment in `.github/workflows/ci.yml` (`hotcell` job).
+5. Run `bin/ci` until green (`HotCellTest` enforces version parity, Linux lockfile platforms, CI tag sync, and `OMP_NUM_THREADS` vs `config/deploy.yml` `cpus`).
+6. Confirm `kernel.yama.ptrace_scope >= 1` on `isle.thibaud.gg` (Hot Cell refuses to boot at `0`).
+7. Merge to `main` so `.github/workflows/deploy.yml` runs `bin/hotcell-release` (or run `bin/hotcell-release [--force]` manually), then inspect `bundle exec kamal hotcell-logs`.

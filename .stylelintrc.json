@@ -2,6 +2,16 @@
   "extends": ["stylelint-config-recommended"],
   "rules": {
     "no-duplicate-selectors": null,
-    "no-descending-specificity": null
-  }
+    "no-descending-specificity": null,
+    "media-feature-name-disallowed-list": ["prefers-color-scheme"],
+    "function-disallowed-list": ["light-dark"]
+  },
+  "overrides": [
+    {
+      "files": ["**/mailer.css"],
+      "rules": {
+        "media-feature-name-disallowed-list": null
+      }
+    }
+  ]
 }

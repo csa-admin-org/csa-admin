@@ -18,11 +18,11 @@ class Billing::EBICS::CapabilitiesReportTest < ActiveSupport::TestCase
       settings: ebics_settings)
 
     report = Billing::EBICS::CapabilitiesReport.new(
-      tenant: "wilderauke",
+      tenant: "acme",
       connection: connection,
       btf_client: FakeBtfClient.new).to_h
 
-    assert_equal "wilderauke", report.fetch("tenant")
+    assert_equal "acme", report.fetch("tenant")
     assert_equal "MULTIVIA", report.dig("active_connection", "name")
     assert_equal BankConnection::FILTERED, report.dig("active_connection", "settings", "downloads", "secret")
     assert_equal "ok", report.dig("h005", "admin_orders", "HTD", "status")
@@ -50,7 +50,7 @@ class Billing::EBICS::CapabilitiesReportTest < ActiveSupport::TestCase
       settings: ebics_settings)
 
     report = Billing::EBICS::CapabilitiesReport.new(
-      tenant: "lafermedugoupil",
+      tenant: "beta",
       connection: connection,
       btf_client: FailingBtfClient.new).to_h
 

@@ -32,7 +32,7 @@ class Tenant::MiddlewareTest < ActiveSupport::TestCase
     })
 
     Tenant.stub(:find_by, "demo-en") do
-      response = app.call(Rack::MockRequest.env_for("http://csa-admin.test/logos/ragedevert"))
+      response = app.call(Rack::MockRequest.env_for("http://csa-admin.test/logos/acme"))
 
       assert_equal 200, response.first
       assert_nil current

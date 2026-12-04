@@ -159,8 +159,8 @@ class LitestreamRakeTest < ActiveSupport::TestCase
 
   test "materialize leaves S3 mirror intact and writes file layout restore tree" do
     Dir.mktmpdir do |dir|
-      source = File.join(dir, "litestream", "ragedevert")
-      dest = File.join(dir, "litestream-restore", "ragedevert")
+      source = File.join(dir, "litestream", "acme")
+      dest = File.join(dir, "litestream-restore", "acme")
       FileUtils.mkdir_p(File.join(source, "0000"))
       FileUtils.mkdir_p(File.join(source, "0009"))
       File.write(File.join(source, "0000", "0000000000000001-0000000000000001.ltx"), "l0")

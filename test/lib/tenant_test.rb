@@ -154,10 +154,10 @@ class TenantTest < ActiveSupport::TestCase
   test "local_url_options use .test in development" do
     with_rails_env("development") do
       assert_equal(
-        { protocol: "https", host: "membres.ragedevert.test" },
-        Tenant.local_url_options("membres.ragedevert.ch"))
-      assert_equal "https://membres.ragedevert.test",
-        Tenant.local_url("membres.ragedevert.ch")
+        { protocol: "https", host: "membres.example.test" },
+        Tenant.local_url_options("membres.example.ch"))
+      assert_equal "https://membres.example.test",
+        Tenant.local_url("membres.example.ch")
     end
   end
 
@@ -165,15 +165,15 @@ class TenantTest < ActiveSupport::TestCase
     with_rails_env("development") do
       with_env("DEV_ORIGIN" => "localhost", "PORT" => "3001") do
         assert_equal(
-          { protocol: "http", host: "membres.ragedevert.localhost", port: "3001" },
-          Tenant.local_url_options("membres.ragedevert.ch"))
-        assert_equal "http://membres.ragedevert.localhost:3001",
-          Tenant.local_url("membres.ragedevert.ch")
+          { protocol: "http", host: "membres.example.localhost", port: "3001" },
+          Tenant.local_url_options("membres.example.ch"))
+        assert_equal "http://membres.example.localhost:3001",
+          Tenant.local_url("membres.example.ch")
         assert_equal(
-          { protocol: "http", host: "membres.ragedevert.localhost", port: 54321 },
-          Tenant.local_url_options("membres.ragedevert.ch", port: 54321))
-        assert_equal "http://membres.ragedevert.localhost:54321",
-          Tenant.local_url("membres.ragedevert.ch", port: 54321)
+          { protocol: "http", host: "membres.example.localhost", port: 54321 },
+          Tenant.local_url_options("membres.example.ch", port: 54321))
+        assert_equal "http://membres.example.localhost:54321",
+          Tenant.local_url("membres.example.ch", port: 54321)
       end
     end
   end

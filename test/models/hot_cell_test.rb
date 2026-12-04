@@ -77,4 +77,16 @@ class HotCellTest < ActiveSupport::TestCase
     assert_match(/\bOMP_NUM_THREADS=#{deploy_cpus}\b/, cell_dockerfile)
     assert_match(/\bOMP_THREAD_LIMIT=\d+\b/, cell_dockerfile)
   end
+
+  test "hotcell lockfile keeps Linux platforms and CI conformance ref matches client version" do
+    cell_lockfile = Rails.root.join("hotcell/Gemfile.lock").read
+    ci_workflow = Rails.root.join(".github/workflows/ci.yml").read
+    version = HotCell::Client::VERSION
+
+    assert_match(/^\s+aarch64-linux-gnu$/, cell_lockfile)
+    assert_match(/^\s+x86_64-linux-gnu$/, cell_lockfile)
+    assert_includes cell_lockfile, "activestorage-hotcell-server (#{version})"
+    assert_includes cell_lockfile, "hotcell-server (#{version})"
+    assert_match(/repository: basecamp\/hotcell\n\s+ref: [0-9a-f]{40} # v#{Regexp.escape(version)}\b/, ci_workflow)
+  end
 end

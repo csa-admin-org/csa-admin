@@ -43,7 +43,7 @@ namespace :ebics do
   end
 
   namespace :key_rotation do
-    desc "Print sanitized EBICS key-rotation readiness inventory (optional TENANT=ragedevert; no live bank calls)"
+    desc "Print sanitized EBICS key-rotation readiness inventory (optional TENANT=acme; no live bank calls)"
     task readiness: :environment do
       print_ebics_json { ebics_task_runner.key_rotation_readiness }
     end
@@ -111,12 +111,12 @@ namespace :ebics do
     end
   end
 
-  desc "Print sanitized EBICS 3.0/H005 readiness report (optional TENANT=ragedevert; no live bank calls)"
+  desc "Print sanitized EBICS 3.0/H005 readiness report (optional TENANT=acme; no live bank calls)"
   task readiness: :environment do
     print_ebics_json { ebics_task_runner.readiness }
   end
 
-  desc "Run EBICS capabilities monitor and print health summary (optional TENANT=ragedevert; live bank calls)"
+  desc "Run EBICS capabilities monitor and print health summary (optional TENANT=acme; live bank calls)"
   task monitor: :environment do
     print_ebics_json { ebics_task_runner.monitor }
   end

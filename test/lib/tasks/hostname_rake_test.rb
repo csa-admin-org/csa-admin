@@ -130,13 +130,13 @@ class HostnameRakeTest < ActiveSupport::TestCase
 
   test "info row includes CA and min TLS for an existing hostname" do
     row = custom_hostname_info_row(
-      "pluk",
-      "admin.plukcsa.nl",
+      "acme",
+      "admin.acme.example",
       custom_hostname_stub(method: "txt", certificate_authority: "ssl_com"))
 
     assert_equal [
-      "pluk",
-      "admin.plukcsa.nl",
+      "acme",
+      "admin.acme.example",
       "active",
       "active",
       "txt",
@@ -147,14 +147,14 @@ class HostnameRakeTest < ActiveSupport::TestCase
 
   test "info row marks missing custom hostnames" do
     assert_equal(
-      [ "pluk", "admin.plukcsa.nl", "missing", "-", "-", "-", "-" ],
-      custom_hostname_info_row("pluk", "admin.plukcsa.nl", nil))
+      [ "acme", "admin.acme.example", "missing", "-", "-", "-", "-" ],
+      custom_hostname_info_row("acme", "admin.acme.example", nil))
   end
 
   test "info row defaults missing CA and min TLS" do
     row = custom_hostname_info_row(
-      "ragedevert",
-      "admin.ragedevert.ch",
+      "beta",
+      "admin.beta.example",
       custom_hostname_stub(
         method: "http",
         certificate_authority: nil,

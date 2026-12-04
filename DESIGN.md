@@ -4,53 +4,23 @@ UI and visual conventions for the admin and members portals. Read this when work
 
 ## CSS
 
-Native CSS. Propshaft serves `admin.css` and `member.css`, which `@import` sheets under `shared/`, `admin/`, and `members/`. Save and refresh.
+Native no-build CSS served by Propshaft (`admin.css` / `member.css` importing `shared/`, `admin/`, `members/`).
 
-**New widget.** Add a file next to its siblings, `@import` it from the portal entry, name the thing (`.panel-action-row`). Do not attach a long class string to a one-off `div`.
+- **New widget:** add a sheet next to its siblings, `@import` it from the portal entry, and name the thing (`.panel-action-row`). Do not attach long utility strings to a one-off `div`.
+- **Tokens:** colors and space live in `shared/tokens.css`. Numbered greys/greens stay put; semantic names flip on `html.dark` / `.dark`. Do not invent tokens for 1–2× pairs, hover-only greens, status inversions, or CodeJar hex.
+- **Dark mode:** stored preference is `system|light|dark` on `html[data-theme]`; paint via `html.dark` / `.dark` (enforced by Stylelint; `mailer.css` is the only exception).
+- **Classes:** name the thing, not the paint (`.btn`, `.status-tag`, `.panel`). Prefix portal chrome (`member-app`, `member-nav`, `admin-*`) and Stimulus state maps (`member-menu-open`); page widgets stay unprefixed (`shop-cart`, `billing-card`).
+- **Utilities:** tiny helpers live in `shared/utilities.css` (`is-*`, `cluster`/`stack`, `icon-*`, type helpers). Do not grow a spacing scale in HTML. Tooltip/menu visibility is nested (`.tooltip.is-visible`).
+- **ActiveAdmin gem markup:** style with descendant selectors; do not fork gem templates to rename classes.
+- **Spacing & media queries:** members page gutter uses `--inline-space` (`1rem` mobile, `1ch` from `48rem`) with matching bleeds; Formtastic and tables stay `rem` (do not find-replace `rem`). Repeat breakpoint `rem` values in `@media` (`48rem` / `64rem` / `40rem`); `@custom-media` waits for a newer Safari floor (currently 16.6).
 
-- Colors and space live in `shared/tokens.css`. Change them there. Numbered greys/greens stay put. Semantic names flip on `html.dark` / `.dark`. Do not invent a token for a 1–2× pair, a hover-only green, a status inversion, or CodeJar hex.
-- Stored preference is `system|light|dark` on `html[data-theme]`. Paint via `html.dark` / `.dark`. Do not switch to `@media (prefers-color-scheme)` or `light-dark()`. `mailer.css` keeps `@media (prefers-color-scheme: dark)` because mail clients do not get `html.dark`.
-- Markup we own uses semantic classes (`.btn`, `.status-tag`, `.panel`). Name the thing, not the paint.
-- Prefix members layout chrome (`member-app`, `member-nav`) and Stimulus maps (`member-menu-open`). Admin chrome uses `admin-` the same way. Page widgets do not (`shop-cart`, `billing-card`).
-- Tiny utilities live in `shared/utilities.css` (`is-*`, `cluster` / `stack`, `icon-*`, type helpers). Read that file. Do not grow a spacing scale in HTML. Tooltip/menu visibility is nested (`.tooltip.is-visible`).
-- ActiveAdmin gem HTML is styled with descendant selectors. Do not fork gem templates to rename their classes.
-- Members page gutter is `--inline-space` (`1rem` on mobile, `1ch` from `48rem`) on rewritten chrome, with matching bleeds. Formtastic and tables stay `rem`. Do not find-replace rem.
-- `@media` repeats rem (`48rem` / `64rem` / `40rem`). `var()` is invalid in queries. `@custom-media` waits for a later Safari floor (today 16.6).
-- Icons: Lucide SVGs via `icon("name")`. Size and mute them in CSS.
+## Icons
 
-## Icons in Panels and Form Fieldsets
-
-Both `panel` and `f.inputs` support the `icon:` option:
-
-```ruby
-panel "Title", icon: "icon-name" do
-  # ...
-end
-
-f.inputs "Title", icon: "icon-name" do
-  f.input :field
-end
-```
-
-Icons render at half opacity at `1.25rem` (`.icon-5` / `.panel-title-icon`) — a muted visual cue, not a distraction.
-
-**Only titled fieldsets get icons** — bare `f.inputs do` blocks (no title string) should never receive an icon.
-
-When a fieldset has extra options, place `icon:` before them:
-
-```ruby
-f.inputs "Title", icon: "icon-name", data: { controller: "..." } do
-f.inputs "Title", icon: "icon-name", "data-controller" => "..." do
-```
-
-Use the same icon for the same concept everywhere (panels, fieldsets, nav).
+- **Source:** [Lucide](https://lucide.dev) SVGs in `app/assets/images/icons/{name}.svg` (24×24, `stroke-width="1.5"`, no `class` — enforced by `DesignConventionsTest`). Two non-Lucide exceptions: `banknotes` (Heroicon, plural bills) and `redo-off` (hand-made "no renewal").
+- **Usage:** render via `icon("name")`, `panel "Title", icon: "name"`, or `f.inputs "Title", icon: "name"` (place `icon:` before extra options; titled fieldsets only). Size and mute icons in CSS (`.icon-5` / `.panel-title-icon`).
+- **Consistency:** one icon per concept across nav, panels, and fieldsets. The panel icon for a concept **must** match the nav icon when one exists.
 
 ### Icon Mapping
-
-All icons are sourced from [Lucide](https://lucide.dev), stored as SVGs in
-`app/assets/images/icons/`. Two custom exceptions are noted below.
-
-The panel icon for a concept **must** match the nav icon when one exists.
 
 #### Resource / Model Icons
 
@@ -107,24 +77,9 @@ The panel icon for a concept **must** match the nav icon when one exists.
 | Updates             | `gift`                   | What's new                  |
 | Analytics           | `chart-no-axes-combined` | Historical year-over-year   |
 
-### Custom Icons
-
-Two icons in `app/assets/images/icons/` are **not** from Lucide:
-
-- **`banknotes`** — Custom Heroicon (stacked bills). Lucide only has singular `banknote`.
-  Used for billing/payment panels and nav.
-- **`redo-off`** — Custom icon (redo arrow with slash). Hand-made for "no renewal" state.
-
 ### Adding New Icons
 
 1. Find the icon on [Lucide](https://lucide.dev)
 2. Download the SVG and save to `app/assets/images/icons/{name}.svg`
 3. Set `stroke-width="1.5"` and remove the `class` attribute
 4. Use via `icon("name")`, `panel "Title", icon: "name"`, or `f.inputs "Title", icon: "name"`
-
-### Style Guidelines
-
-- **Lucide only** — all icons come from Lucide (two custom exceptions noted above)
-- **24px / stroke 1.5** — all SVGs use `width="24" height="24"` and `stroke-width="1.5"`
-- **Match nav icons** — if a concept has a nav icon, the panel must use the same one
-- **One icon per concept** — same concept = same icon everywhere

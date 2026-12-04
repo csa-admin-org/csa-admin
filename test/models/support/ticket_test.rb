@@ -140,7 +140,7 @@ class Support::TicketTest < ActiveSupport::TestCase
   end
 
   test "context_path keeps the path of an admin URL" do
-    ticket = Support::Ticket.new(context: "https://admin.ragedevert.ch/members/870")
+    ticket = Support::Ticket.new(context: "https://admin.acme.test/members/870")
     assert_equal "/members/870", ticket.context_path
   end
 

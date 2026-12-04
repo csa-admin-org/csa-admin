@@ -9,9 +9,9 @@ class Support::ForwardedQuoteTest < ActiveSupport::TestCase
 
       Gérard
 
-      De : Rage de Vert [mailto:info@ragedevert.ch]
+      De : Acme CSA [mailto:info@acme.test]
       Envoyé : samedi 25 mai 2024 05:18
-      À : donzeteissier@net2000.ch
+      À : member@example.test
       Objet : Email rejeté (HardBounce)
 
       L'email a été rejeté.
@@ -20,20 +20,20 @@ class Support::ForwardedQuoteTest < ActiveSupport::TestCase
     wrapped = Support::ForwardedQuote.wrap(text)
 
     assert_includes wrapped, "Salut Thibaud"
-    assert_includes wrapped, "> De : Rage de Vert [mailto:info@ragedevert.ch]"
+    assert_includes wrapped, "> De : Acme CSA [mailto:info@acme.test]"
     assert_includes wrapped, "> Objet : Email rejeté (HardBounce)"
     assert_includes wrapped, "> L'email a été rejeté."
     refute_includes wrapped.lines.first, ">"
   end
 
   test "unmashes a glued origine header" do
-    text = "Bonne journée.\nRaphaël\n---------- Message d'origine ----------De : Rage de Vert <info@ragedevert.ch>À : raphael.coquoz@bluewin.chDate : 07.05.2026 11:08 CESTSujet : Nouvelle réinscription"
+    text = "Bonne journée.\nAlex\n---------- Message d'origine ----------De : Acme CSA <info@acme.test>À : alex@example.testDate : 07.05.2026 11:08 CESTSujet : Nouvelle réinscription"
 
     wrapped = Support::ForwardedQuote.wrap(text)
 
     assert_includes wrapped, "> ---------- Message d'origine ----------"
-    assert_includes wrapped, "> De : Rage de Vert <info@ragedevert.ch>"
-    assert_includes wrapped, "> À : raphael.coquoz@bluewin.ch"
+    assert_includes wrapped, "> De : Acme CSA <info@acme.test>"
+    assert_includes wrapped, "> À : alex@example.test"
     assert_includes wrapped, "> Sujet : Nouvelle réinscription"
   end
 

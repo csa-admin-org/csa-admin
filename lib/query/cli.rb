@@ -6,6 +6,18 @@ require_relative "client"
 module Query
   class CLI
     USAGE = "Usage: bin/query PATH [flags]   or   bin/query -h"
+    PII_TABLES = %w[
+      admins
+      bank_connections
+      home_delivery_addresses
+      invoices
+      members
+      payments
+      sepa_mandates
+      support_messages
+    ].freeze
+    SELECT_STAR_PATTERN = /\bselect\s+(?:distinct\s+)?(?:[\w"`]+\.)?\*/i
+    BOOLEAN_FLAGS = %w[allow_pii].freeze
 
     def self.start(argv)
       new(argv).run
@@ -30,6 +42,8 @@ module Query
       raise Error, USAGE unless path&.start_with?("/")
 
       body = client_params
+      allow_pii = body.delete("allow_pii")
+      guard_pii_select_star!(path, body["sql"]) unless allow_pii
       if blob?(path)
         @out.binmode if @out.respond_to?(:binmode)
         @out.write(client.download(path))
@@ -73,20 +87,20 @@ module Query
           bin/query /organizations --absences_included_mode provisional_absence
           bin/query /bank_connections --provider ebics --state ready
           bin/query /tickets/search --q absences --per 20
-          bin/query /tickets/search --q EBICS --tenant lamule,ortie
+          bin/query /tickets/search --q EBICS --tenant acme,beta
 
         One tenant (path /:tenant). Webhook already has the slug.
         Never GET ?sql= / GET ?q=.
 
-          bin/query /lamule/schema
-          bin/query /lamule/schema/invoices
-          bin/query /lamule/models
-          bin/query /lamule/sql --sql 'SELECT id, state FROM invoices WHERE id = 310'
-          bin/query /lamule/explain --sql 'SELECT * FROM baskets WHERE membership_id = 12'
-          bin/query /lamule/blobs/42 > invoice.pdf
+          bin/query /acme/schema
+          bin/query /acme/schema/invoices
+          bin/query /acme/models
+          bin/query /acme/sql --sql 'SELECT id, state FROM invoices WHERE id = 310'
+          bin/query /acme/explain --sql 'SELECT * FROM baskets WHERE membership_id = 12'
+          bin/query /acme/blobs/42 > invoice.pdf
 
         Flags: --sql --q --tenant --attributes --provider --state --active
-               --page --per  (and other GET query / POST JSON keys)
+               --page --per --allow-pii  (and other GET query / POST JSON keys)
       HELP
     end
 
@@ -102,13 +116,24 @@ module Query
       path.match?(%r{/blobs/\d+\z})
     end
 
+    def guard_pii_select_star!(path, sql)
+      return unless path.end_with?("/sql") && sql.is_a?(String)
+      return unless sql.match?(SELECT_STAR_PATTERN)
+
+      table = PII_TABLES.find { |name| sql.match?(/\b(?:from|join)\s+["`]?#{Regexp.escape(name)}["`]?\b/i) }
+      return unless table
+
+      raise Error, "Refusing SELECT * on PII table #{table}; select explicit columns or pass --allow-pii"
+    end
+
     def client_params
       params = {}
       until @argv.empty?
         flag = @argv.shift
         raise Error, USAGE unless flag.start_with?("--")
 
-        params[flag.delete_prefix("--").tr("-", "_")] = @argv.shift
+        key = flag.delete_prefix("--").tr("-", "_")
+        params[key] = BOOLEAN_FLAGS.include?(key) ? true : @argv.shift
       end
       params.compact
     end

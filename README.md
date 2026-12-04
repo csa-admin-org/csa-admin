@@ -76,8 +76,8 @@ Development requirements are managed with [Mise](https://mise.jdx.dev) 2026.7 or
    ```
 
 6. Open the configured `admin_host` or `members_host`, replacing its public top-level domain with `.localhost` and using port `3000`. For example:
-   - `admin.ragedevert.ch` → [http://admin.ragedevert.localhost:3000](http://admin.ragedevert.localhost:3000)
-   - `membres.ragedevert.ch` → [http://membres.ragedevert.localhost:3000](http://membres.ragedevert.localhost:3000)
+   - `admin.example.ch` → [http://admin.example.localhost:3000](http://admin.example.localhost:3000)
+   - `membres.example.ch` → [http://membres.example.localhost:3000](http://membres.example.localhost:3000)
 
    Use the configured host rather than deriving it from the tenant name: host labels and domains vary between organizations. Admin and member portals have separate authentication contexts. The `acme` tenant is test-only and is not available for local browser access.
 

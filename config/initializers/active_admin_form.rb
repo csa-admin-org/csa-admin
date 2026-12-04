@@ -37,6 +37,7 @@ ActiveAdmin::Views::SemanticInputsProxy.class_eval do
     legend = html_options.delete(:name) if html_options.key?(:name)
     icon_name = html_options.delete(:icon)
     action = html_options.delete(:action)
+    raise ArgumentError, "f.inputs icon: requires a title" if icon_name && !legend
 
     if legend
       if icon_name

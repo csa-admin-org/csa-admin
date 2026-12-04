@@ -12,117 +12,19 @@ disable-model-invocation: true
 
 # Updates / Changelog Writer
 
-You are writing CSA Admin update announcements for admins and organizations using the application.
+Draft CSA Admin update announcements in `app/views/updates/` for admins and organization managers. Always inspect recent partials there first to match tone, length, and link style, and follow `TRANSLATIONS.md` for languages, tone, and wording.
 
-Updates live in `app/views/updates/` as Markdown/ERB partials. Always inspect past updates there before drafting or creating files so the tone, structure, heading style, links, and length match the project.
+## Workflow
 
-Also read `TRANSLATIONS.md` before writing or translating user-facing text. Follow its language, tone, and two-phase translation conventions.
+1. Understand the change from conversation, diff, commit, and relevant files; focus on what users can now do, what changed in their workflow, and whether existing data/config is preserved.
+2. Follow the two-phase process unless asked for all locales immediately: draft **English and French** first in Markdown blocks grouped by language; add **German, Italian, and Dutch** only after wording is approved.
+3. When asked to create files, confirm date/slug and check for collisions before writing `app/views/updates/_YYYYMMDD_short_slug.<locale>.md.erb` (naming, single `#` heading, and straight quotes are enforced by `LocaleStructureTest` / `bin/locales check`).
+4. Light-validate with `git --no-pager diff --check -- app/views/updates/_YYYYMMDD_slug.*.md.erb`. Full CI is unnecessary for text-only updates unless asked. Do not commit unless explicitly asked.
 
-## Default Workflow
+## Structure, tone, and links
 
-1. Understand the change from the conversation, diff, task documents, commit, and relevant files.
-2. Inspect recent and/or similar updates in `app/views/updates/` for format and structure.
-3. Identify what is truly user-facing:
-   - What users can do now.
-   - What changed in their workflow.
-   - What became easier, clearer, faster, safer, or more visible.
-   - Whether existing data/configuration is preserved.
-4. Draft concise, human announcements in English and French first by default.
-5. Wait for user iteration/approval before translating to German, Italian, and Dutch, unless the user explicitly asks for all languages immediately.
-6. When asked to create files, write one partial per locale in `app/views/updates/` and validate the result lightly.
-
-## Language Scope
-
-Supported locales are:
-
-- `en`
-- `fr`
-- `de`
-- `it`
-- `nl`
-
-Use this two-phase process unless the user says otherwise:
-
-1. **Draft/review phase:** English and French only.
-2. **Publication phase:** Add German, Italian, and Dutch after the content is finalized or when explicitly requested.
-
-## File Naming
-
-Use the modern localized update file pattern:
-
-```text
-app/views/updates/_YYYYMMDD_short_slug.en.md.erb
-app/views/updates/_YYYYMMDD_short_slug.fr.md.erb
-app/views/updates/_YYYYMMDD_short_slug.de.md.erb
-app/views/updates/_YYYYMMDD_short_slug.it.md.erb
-app/views/updates/_YYYYMMDD_short_slug.nl.md.erb
-```
-
-Before creating files, check whether a file already exists for the same date/slug to avoid overwriting user work.
-
-Use a short, descriptive, lowercase snake_case slug, for example:
-
-```text
-_20260607_organization_settings.en.md.erb
-```
-
-## Structure and Tone
-
-Match existing updates, but generally prefer:
-
-- One clear `#` heading.
-- A short explanation of why the change exists when useful.
-- A practical description of what changed.
-- Bullets for lists of features, shortcuts, supported items, or concrete examples.
-- Optional `##` sections when they improve scanability.
-- A short support/contact sentence for large or risky changes.
-
-Keep the announcement user-facing. Avoid implementation details unless they matter to users. Do not mention commit SHAs, migrations, backfills, internal class names, or test details in the announcement.
-
-Remember that updates are written for admins and organization managers, not developers. Avoid technical delivery words such as "iframe", API, job, or migration unless they are necessary for the user's action; if needed, keep them in parentheses or move the detail to the handbook. Briefly explain uncommon technical terms the first time they appear, for example "geocoding means turning an address into map coordinates".
-
-Use a warm, direct, human tone. Avoid marketing fluff and overexplaining.
-
-## Links
-
-Add helpful links when they make the announcement actionable:
-
-- Use relative app links such as `/settings`, `/support`, or `/handbook/...`.
-- Link the first meaningful mention of a page or feature.
-- Avoid over-linking repeated occurrences of the same destination.
-- Check past updates for link style before introducing a new pattern.
-
-## Translation Guidance
-
-Follow `TRANSLATIONS.md`.
-
-Important reminders:
-
-- French uses `vous`; prefer “désormais” when introducing what is new.
-- German and Dutch admin-facing copy should generally be impersonal, but existing updates may use a more direct announcement style; match nearby project tone while respecting `TRANSLATIONS.md`.
-- Italian admin-facing copy uses `voi` where direct address is needed.
-- Keep feature names consistent with app/locales when possible, especially for terms from `config/locales/features.yml`.
-- Translate meaning, not word-for-word structure.
-
-## Creating Files
-
-When the user asks to create the update files:
-
-1. Confirm the date/slug from context or choose a sensible one based on today’s date and the topic.
-2. Create all requested locale files in `app/views/updates/`.
-3. Preserve Markdown/ERB conventions used by existing updates.
-4. Run a light validation such as:
-
-```bash
-git --no-pager diff --check -- app/views/updates/_YYYYMMDD_slug.*.md.erb
-```
-
-5. Report the created files and any validation performed.
-
-Full test/CI is usually unnecessary for text-only update files unless the user asks or the change includes code.
-
-## Output
-
-When drafting only, provide the update text in Markdown blocks, grouped by language.
-
-When files are created, summarize the created paths and validation. Do not commit unless the user explicitly asks.
+- Start with one `#` heading, a brief why (when useful), practical bullets for what changed, optional `##` sections for scanability, and a short support line for large/risky changes.
+- Write for non-technical admins: omit commit SHAs, migrations, backfills, internal class names, and test details. Avoid delivery jargon (`iframe`, API, job, migration) unless needed for user action (keep in parentheses or move to the handbook); briefly explain uncommon technical terms on first mention (e.g. geocoding).
+- Keep it warm, direct, and human — no marketing fluff or over-explaining. Keep feature names consistent with `config/locales/features.yml` and translate meaning rather than word-for-word structure.
+- For German/Dutch updates, prefer `TRANSLATIONS.md` impersonal admin tone while matching nearby update announcements if they use a slightly more direct announcement style.
+- Use relative links (`/settings`, `/support`, `/handbook/...`) on the first meaningful mention of a page or feature without over-linking repeats.

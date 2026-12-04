@@ -8,6 +8,8 @@ module Locales
     LIQUID_OUTPUT_TOKEN = /\{\{\s*([^}|]+?)(?:\s*\|[^}]*)?\s*\}\}/
     INVALID_LINE_BREAK = %r{</br\s*>}i
     GERMAN_SHARP_S = /ß/
+    FRENCH_SPACED_PUNCTUATION = /[\s\u00A0\u202F]+[:;?!]/
+    FRENCH_BOUTIQUE = /\bboutiques?\b/i
     TYPOGRAPHIC_DOUBLE_QUOTES = /[«»„“”]/
     PLURAL_KEYS = %w[zero one two few many other].freeze
     US_ENGLISH_SPELLING = {
@@ -126,6 +128,10 @@ module Locales
       violations << "#{location}: invalid </br>; use <br> or <br/>" if value.match?(INVALID_LINE_BREAK)
       violations << "#{location}: use straight double quotes, not typographic quotes" if value.match?(TYPOGRAPHIC_DOUBLE_QUOTES)
       violations << "#{location}: Swiss German uses ss, not ß" if locale == "_de" && value.match?(GERMAN_SHARP_S)
+      if locale == "_fr"
+        violations << "#{location}: attach :, ;, ?, and ! directly without a preceding space" if value.match?(FRENCH_SPACED_PUNCTUATION)
+        violations << "#{location}: use épicerie, not boutique" if value.match?(FRENCH_BOUTIQUE)
+      end
 
       US_ENGLISH_SPELLING.each do |pattern, message|
         violations << "#{location}: #{message}" if locale == "_en" && value.match?(pattern)

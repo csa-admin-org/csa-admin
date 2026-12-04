@@ -59,3 +59,9 @@ results.sarif
 !.agents/skills/
 !.agents/skills/**
 .agents/skills/**/.DS_Store
+
+# Local agent / tool state
+/.delta/
+/.workbench/
+/mise.local.toml
+/t3.json

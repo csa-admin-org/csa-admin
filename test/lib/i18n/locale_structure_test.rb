@@ -134,6 +134,37 @@ class LocaleStructureTest < ActiveSupport::TestCase
     assert_includes violations, "messages.cancelation._en: use cancellation, not cancelation"
   end
 
+  test "enforces French punctuation attachment and épicerie wording" do
+    violations = structure_violations(
+      "_" => {
+        "messages" => {
+          "spaced" => localized_values("Note: ok").merge("_fr" => "Note : ok"),
+          "nbsp" => localized_values("Ready?").merge("_fr" => "Prêt\u00A0?"),
+          "shop" => localized_values("Shop").merge("_fr" => "Accéder à la boutique")
+        }
+      }
+    )
+
+    assert_includes violations, "messages.spaced._fr: attach :, ;, ?, and ! directly without a preceding space"
+    assert_includes violations, "messages.nbsp._fr: attach :, ;, ?, and ! directly without a preceding space"
+    assert_includes violations, "messages.shop._fr: use épicerie, not boutique"
+  end
+
+  test "enforces update partial naming and single H1 heading" do
+    violations = Dir[Rails.root.join("app/views/updates/*")].sort.flat_map do |file|
+      name = File.basename(file)
+      issues = []
+      unless name.match?(/\A_\d{8}_[a-z0-9_]+\.(?:en|fr|de|it|nl)\.md\.erb\z/)
+        issues << "#{name}: invalid update filename"
+      end
+      h1_count = File.readlines(file).count { |line| line.start_with?("# ") }
+      issues << "#{name}: expected 1 H1 heading, found #{h1_count}" unless h1_count == 1
+      issues
+    end
+
+    assert_empty violations, violations.join("\n")
+  end
+
   test "rejects duplicate locale leaves within one file" do
     Dir.mktmpdir do |root|
       file = Pathname.new(root).join("duplicate.yml")
