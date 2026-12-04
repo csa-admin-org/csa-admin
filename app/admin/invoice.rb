@@ -658,7 +658,9 @@ ActiveAdmin.register Invoice do
       return unless Rails.env.development?
       return if resource.processing?
       return unless resource.pdf_current?
-      return if resource.pdf_file.attachment.created_at > 1.hour.ago
+      return if resource.pdf_file.attached? &&
+        resource.pdf_file.byte_size.positive? &&
+        resource.pdf_file.attachment.created_at > 1.hour.ago
 
       Tempfile.open do |file|
         I18n.with_locale(resource.member.language) do
@@ -666,10 +668,12 @@ ActiveAdmin.register Invoice do
           pdf.render_file(file.path)
           PDF::InvoiceCancellationStamp.stamp!(file.path) if resource.canceled?
         end
-        resource.pdf_file.attach(
-          io: file,
-          filename: resource.pdf_filename,
-          content_type: "application/pdf")
+        File.open(file.path, "rb") do |io|
+          resource.pdf_file.attach(
+            io: io,
+            filename: resource.pdf_filename,
+            content_type: "application/pdf")
+        end
       end
     end
   end
