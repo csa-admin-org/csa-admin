@@ -13,33 +13,35 @@
           sepa_mandate_id: current_member.current_sepa_mandate&.umr || current_member.id.to_s
         } %>
 
-        <dl class="sepa-dl">
-          <div class="sepa-row">
-            <dt class="sepa-dt">
+        <dl class="sepa-mandate-dl">
+          <div class="sepa-mandate-row">
+            <dt class="sepa-mandate-dt">
               <%= t("sepa_mandate.pdf.creditor") %>
             </dt>
 
-            <dd>
+            <dd class="sepa-mandate-dd">
               <%= Current.org.creditor_name %><br>
               <%= Current.org.creditor_street %><br>
               <%= Current.org.creditor_zip %> <%= Current.org.creditor_city %>
             </dd>
           </div>
 
-          <div class="sepa-row">
-            <dt class="sepa-dt">
+          <div class="sepa-mandate-row">
+            <dt class="sepa-mandate-dt">
               <%= t("sepa_mandate.pdf.creditor_identifier") %>
             </dt>
 
-            <dd><%= Current.org.sepa_creditor_identifier %></dd>
+            <dd class="sepa-mandate-dd">
+              <%= Current.org.sepa_creditor_identifier %>
+            </dd>
           </div>
 
-          <div class="sepa-row is-inline">
-            <dt class="sepa-dt">
+          <div class="sepa-mandate-row">
+            <dt class="sepa-mandate-dt">
               <%= t("sepa_mandate.pdf.mandate_reference") %>
             </dt>
 
-            <dd>
+            <dd class="sepa-mandate-dd">
               <%= current_member.current_sepa_mandate&.umr || current_member.id.to_s %>
             </dd>
           </div>
@@ -52,24 +54,26 @@
         <p><%= t("sepa_mandate.refund_notice", **interp) %></p>
       </div>
 
-      <dl class="sepa-debtor">
-        <div class="sepa-row">
-          <dt class="sepa-dt">
-            <%= t("sepa_mandate.pdf.debtor") %>
-          </dt>
+      <div class="sepa-debtor">
+        <dl class="sepa-mandate-dl">
+          <div class="sepa-mandate-row">
+            <dt class="sepa-mandate-dt">
+              <%= t("sepa_mandate.pdf.debtor") %>
+            </dt>
 
-          <dd>
-            <%= current_member.billing_info(:name) %><br>
-            <%= current_member.billing_info(:street) %><br>
-            <%= current_member.billing_info(:zip) %> <%= current_member.billing_info(:city) %>
-          </dd>
-        </div>
-      </dl>
+            <dd class="sepa-mandate-dd">
+              <%= current_member.billing_info(:name) %><br>
+              <%= current_member.billing_info(:street) %><br>
+              <%= current_member.billing_info(:zip) %> <%= current_member.billing_info(:city) %>
+            </dd>
+          </div>
+        </dl>
 
-      <p class="sepa-edit">
-        <%= link_to t("members.sepa_mandates.new.edit_billing_info_link"),
-          edit_members_account_path %>
-      </p>
+        <p class="sepa-edit">
+          <%= link_to t("members.sepa_mandates.new.edit_billing_info_link"),
+            edit_members_account_path %>
+        </p>
+      </div>
 
       <%= f.input :iban,
         required: true,
