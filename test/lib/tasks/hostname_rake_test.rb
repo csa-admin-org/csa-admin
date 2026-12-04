@@ -98,28 +98,30 @@ class HostnameRakeTest < ActiveSupport::TestCase
     assert_includes out, "Min TLS:         1.0 (default)"
   end
 
-  test "creates custom hostnames with TXT DCV and TLS 1.2" do
+  test "creates custom hostnames with TXT DCV and TLS 1.3" do
     assert_equal(
-      { method: "txt", type: "dv", settings: { min_tls_version: "1.2" } },
+      { method: "txt", type: "dv", settings: { min_tls_version: "1.3" } },
       custom_hostname_ssl)
   end
 
-  test "treats TLS 1.2 as the required min version" do
-    assert min_tls_1_2?(custom_hostname_stub)
-    assert_not min_tls_1_2?(custom_hostname_stub(min_tls_version: "1.0"))
-    assert_not min_tls_1_2?(custom_hostname_stub(min_tls_version: nil))
+  test "treats TLS 1.3 as the required min version" do
+    assert min_tls_version?(custom_hostname_stub)
+    assert_not min_tls_version?(custom_hostname_stub(min_tls_version: "1.2"))
+    assert_not min_tls_version?(custom_hostname_stub(min_tls_version: "1.0"))
+    assert_not min_tls_version?(custom_hostname_stub(min_tls_version: nil))
   end
 
-  test "only patches min TLS on active SSL that is still on 1.0" do
+  test "only patches min TLS on active SSL below 1.3" do
     assert patch_min_tls?(custom_hostname_stub(min_tls_version: nil))
+    assert patch_min_tls?(custom_hostname_stub(min_tls_version: "1.2"))
     assert_not patch_min_tls?(custom_hostname_stub)
     assert_not patch_min_tls?(custom_hostname_stub(
       ssl_status: "pending_validation",
-      min_tls_version: nil))
+      min_tls_version: "1.2"))
   end
 
   test "explains why min TLS is not patched" do
-    assert_equal "already 1.2", tls_skip_reason(custom_hostname_stub)
+    assert_equal "already 1.3", tls_skip_reason(custom_hostname_stub)
     assert_equal "SSL pending_validation",
       tls_skip_reason(custom_hostname_stub(
         ssl_status: "pending_validation",
@@ -139,7 +141,7 @@ class HostnameRakeTest < ActiveSupport::TestCase
       "active",
       "txt",
       "ssl_com",
-      "1.2"
+      "1.3"
     ], row
   end
 
@@ -179,7 +181,7 @@ class HostnameRakeTest < ActiveSupport::TestCase
     ssl_status: "active",
     method: nil,
     certificate_authority: nil,
-    min_tls_version: "1.2",
+    min_tls_version: "1.3",
     validation_records: nil)
     ssl = Cloudflare::CustomHostname::SSLAttribute.new({
       status: ssl_status,

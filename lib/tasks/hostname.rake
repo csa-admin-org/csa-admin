@@ -3,6 +3,8 @@
 require "cloudflare"
 require "cloudflare-rails"
 
+MIN_TLS_VERSION = "1.3"
+
 namespace :hostname do
   namespace :cloudflare do
     desc "Create/check CloudFlare SSL Custom Hostnames"
@@ -146,7 +148,7 @@ namespace :hostname do
       end
     end
 
-    desc "Set CloudFlare custom hostname minimum TLS to 1.2"
+    desc "Set CloudFlare custom hostname minimum TLS to #{MIN_TLS_VERSION}"
     task tls: :environment do
       Warning[:experimental] = false
 
@@ -229,7 +231,7 @@ def custom_hostname_ssl
   {
     method: "txt",
     type: "dv",
-    settings: { min_tls_version: "1.2" }
+    settings: { min_tls_version: MIN_TLS_VERSION }
   }
 end
 
@@ -250,17 +252,17 @@ def custom_hostname_info_row(tenant, hostname, custom_hostname)
   ]
 end
 
-def min_tls_1_2?(custom_hostname)
-  custom_hostname.ssl.settings.min_tls_version == "1.2"
+def min_tls_version?(custom_hostname)
+  custom_hostname.ssl.settings.min_tls_version == MIN_TLS_VERSION
 end
 
 def patch_min_tls?(custom_hostname)
-  custom_hostname.ssl.active? && !min_tls_1_2?(custom_hostname)
+  custom_hostname.ssl.active? && !min_tls_version?(custom_hostname)
 end
 
 def tls_skip_reason(custom_hostname)
-  if min_tls_1_2?(custom_hostname)
-    "already 1.2"
+  if min_tls_version?(custom_hostname)
+    "already #{MIN_TLS_VERSION}"
   else
     "SSL #{custom_hostname.ssl.status}"
   end
@@ -270,19 +272,19 @@ def patch_custom_hostname_ssl(custom_hostname)
   custom_hostname.update_settings(ssl: {
     method: custom_hostname.ssl.method,
     type: custom_hostname.ssl.type || "dv",
-    settings: { min_tls_version: "1.2" }
+    settings: { min_tls_version: MIN_TLS_VERSION }
   })
 end
 
 def print_custom_hostname_status(custom_hostname)
   status = custom_hostname.result[:status]
-  if status == "active" && custom_hostname.ssl.active? && min_tls_1_2?(custom_hostname)
+  if status == "active" && custom_hostname.ssl.active? && min_tls_version?(custom_hostname)
     print " ✅\n"
   else
     print " ❌\n"
     puts "  - Hostname Status: #{custom_hostname.result[:status]}"
     puts "  - SSL Status:      #{custom_hostname.ssl.status}"
-    unless min_tls_1_2?(custom_hostname)
+    unless min_tls_version?(custom_hostname)
       puts "  - Min TLS:         #{custom_hostname.ssl.settings.min_tls_version || "1.0 (default)"}"
     end
     if custom_hostname.ssl.pending_validation?
