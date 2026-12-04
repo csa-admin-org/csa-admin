@@ -3,7 +3,7 @@
 require "cloudflare"
 require "cloudflare-rails"
 
-MIN_TLS_VERSION = "1.3"
+MIN_TLS_VERSION ||= "1.3"
 
 namespace :hostname do
   namespace :cloudflare do
