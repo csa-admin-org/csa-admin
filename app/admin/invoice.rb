@@ -193,11 +193,8 @@ ActiveAdmin.register Invoice do
 
   show do |invoice|
     if invoice.membership_type? && invoice.entity && (invoice.open? || invoice.closed?)
-      info_pane do
-        span class: "cluster is-spread" do
-          span { membership_invoice_callout_html(invoice) }
-          text_node membership_invoice_callout_handbook_link(invoice)
-        end
+      info_pane action: membership_invoice_callout_handbook_link(invoice) do
+        text_node membership_invoice_callout_html(invoice)
       end
     end
     columns do

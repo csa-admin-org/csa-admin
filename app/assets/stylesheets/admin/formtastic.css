@@ -51,6 +51,8 @@
 
       p {
         margin: 0;
+        align-items: flex-start;
+        flex-wrap: nowrap;
       }
 
       .data-table {

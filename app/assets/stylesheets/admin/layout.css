@@ -468,7 +468,7 @@
   .admin-flash {
     margin-bottom: 0.5rem;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
     border-radius: 0.5rem;
     border-style: dashed;
@@ -516,21 +516,27 @@
     width: 1.25rem;
     height: 1.25rem;
     flex-shrink: 0;
+    margin-top: 0.125rem;
 
     &:dir(rtl) {
       transform: scaleX(-1);
     }
   }
 
-  .admin-warning-pane {
+  .admin-warning-pane,
+  .admin-info-pane {
     margin-bottom: 1.5rem;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 1rem;
     border-radius: 0.5rem;
-    border: 1px dashed var(--color-orange-800);
-    background-color: var(--color-orange-50);
+    border: 1px dashed;
     padding: 0.75rem 0.75rem 0.75rem 1rem;
+  }
+
+  .admin-warning-pane {
+    border-color: var(--color-orange-800);
+    background-color: var(--color-orange-50);
     color: var(--color-orange-800);
 
     &:where(.dark, .dark *) {
@@ -540,29 +546,9 @@
     }
   }
 
-  .admin-warning-pane-icon {
-    flex-shrink: 0;
-
-    svg {
-      width: 1.25rem;
-      height: 1.25rem;
-    }
-  }
-
-  .admin-warning-pane-icon + span {
-    flex: 1;
-    min-width: 0;
-  }
-
   .admin-info-pane {
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    border-radius: 0.5rem;
-    border: 1px dashed var(--color-blue-800);
+    border-color: var(--color-blue-800);
     background-color: var(--color-blue-50);
-    padding: 0.75rem 0.75rem 0.75rem 1rem;
     color: var(--color-blue-800);
 
     &:where(.dark, .dark *) {
@@ -572,18 +558,28 @@
     }
   }
 
-  .admin-info-pane-icon + span {
-    flex: 1;
-    min-width: 0;
-  }
-
+  .admin-warning-pane-icon,
   .admin-info-pane-icon {
     flex-shrink: 0;
+    margin-top: 0.125rem;
 
     svg {
       width: 1.25rem;
       height: 1.25rem;
     }
+  }
+
+  .admin-warning-pane-icon + span,
+  .admin-info-pane-icon + span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .admin-warning-pane-action,
+  .admin-info-pane-action {
+    display: flex;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
   }
 
   .admin-nav-icon {
