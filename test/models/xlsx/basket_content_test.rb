@@ -217,7 +217,8 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
     expected_by_locale.each do |locale, (expected_date, expected_range, expected_week)|
       I18n.with_locale(locale) do
         workbook = workbook_for(delivery)
-        *sheets, week_sheet = workbook.worksheets
+        summary_sheet, week_sheet, *other_sheets = workbook.worksheets
+        sheets = [ summary_sheet, *other_sheets ]
         assert sheets.size >= 3
 
         sheets.each do |sheet|
@@ -234,7 +235,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
     end
   end
 
-  test "adds the week sheet with the week date range even when the ISO week has only one delivery" do
+  test "skips the week sheet when the ISO week has only one delivery" do
     deliveries(:thursday_1).destroy!
     delivery = deliveries(:monday_1)
     basket_content_products(:carrots).update!(producer: producers(:farm))
@@ -252,16 +253,11 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       depots(:farm).name,
       depots(:home).name,
       depots(:bakery).name,
-      Producer.model_name.human(count: 2),
-      "W14"
+      Producer.model_name.human(count: 2)
     ], workbook.worksheets.map(&:sheet_name)
-
-    week = workbook.worksheets.last
-    assert_equal [ "Carrots", "kg", 0.5, 0.5 ], rows_for(week).second
-    assert_includes week.header_footer.odd_header.value, "1 Apr–7 Apr · W14"
   end
 
-  test "appends the week sheet at the end without changing existing sheets" do
+  test "places the week sheet right after summary without changing existing sheets" do
     monday = deliveries(:monday_1)
     thursday = deliveries(:thursday_1)
     basket_content_products(:carrots).update!(producer: producers(:farm))
@@ -283,11 +279,11 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
 
     assert_equal [
       I18n.t("delivery.summary"),
+      monday.display_cweek,
       depots(:farm).name,
       depots(:home).name,
       depots(:bakery).name,
-      Producer.model_name.human(count: 2),
-      monday.display_cweek
+      Producer.model_name.human(count: 2)
     ], names
 
     summary_rows = rows_for(workbook.worksheets.first)
@@ -323,7 +319,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
 
     monday_workbook = workbook_for(monday)
     summary = monday_workbook.worksheets.first
-    week = monday_workbook.worksheets.last
+    week = monday_workbook.worksheets.second
     rows = rows_for(week)
 
     assert_equal "W14", week.sheet_name
@@ -354,7 +350,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       assert total_cell.is_bolded
     end
 
-    thursday_week = workbook_for(thursday).worksheets.last
+    thursday_week = workbook_for(thursday).worksheets.second
     assert_equal rows, rows_for(thursday_week)
   end
 
@@ -381,7 +377,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       basket_size_ids_quantities: { large_id => 250 },
       unit: "kg")
 
-    rows = rows_for(workbook_for(monday).worksheets.last)
+    rows = rows_for(workbook_for(monday).worksheets.second)
 
     assert_equal 2, rows.size
     assert_equal [ "Carrots", "kg", 1.5, 0.25, 1.75 ], rows[1]
@@ -415,7 +411,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       unit: "pc")
     thursday_cucumbers.update_column(:unit, "kg")
 
-    rows = rows_for(workbook_for(monday).worksheets.last)
+    rows = rows_for(workbook_for(monday).worksheets.second)
 
     assert_equal [
       [ "Carrots", "kg", 0.5, 0, 0.5 ],
@@ -472,7 +468,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
         unit: "pc")
 
       [ monday, thursday ].each do |delivery|
-        sheet = workbook_for(delivery).worksheets.last
+        sheet = workbook_for(delivery).worksheets.second
         rows = rows_for(sheet)
 
         assert_equal "W1", sheet.sheet_name
@@ -512,7 +508,7 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
 
     expected.each do |locale, labels|
       I18n.with_locale(locale) do
-        sheet = workbook_for(monday).worksheets.last
+        sheet = workbook_for(monday).worksheets.second
         headers = rows_for(sheet).first
 
         assert_equal labels[:sheet], sheet.sheet_name

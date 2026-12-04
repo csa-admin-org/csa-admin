@@ -1,0 +1,21 @@
+# Various recent improvements
+
+## EBICS 3.0 setup guide
+
+The [EBICS setup handbook](/handbook/billing#ebics-setup) has been updated to walk you through setting up an EBICS 3.0 bank connection yourself, from filling in the bank form to entering the identifiers in [Bank connection settings](/settings#bank_connection) and sending the initialization letter. If your organization does not use EBICS yet, I strongly recommend taking the steps to set it up: automatic nightly payment imports make billing and accounting much easier.<% if Current.org.country_code == "CH" %> Alternative Bank Switzerland (ABS) now supports EBICS 3.0 as well.<% end %> [Contact me](/support) if you have any questions about your bank.
+
+## Week numbers and weekly views
+
+Week numbers and delivery numbers are now displayed across [deliveries](/deliveries), filters, the [dashboard](/dashboard) calendar, and [delivery sheets](/handbook/deliveries#delivery-sheets) (PDF and XLSX). When a week has multiple deliveries, clicking its week number in the dashboard calendar opens a weekly recap of total <%= Basket.model_name.human(count: 2).downcase %> by size and <%= BasketComplement.model_name.human(count: 2).downcase %>. For those weeks, the [<%= BasketContent.model_name.human.downcase %>](/basket_contents) XLSX export also includes a week sheet right after the summary, summing product quantities across all deliveries of the week.
+
+## Past <%= BasketContent.model_name.human.downcase %> for members
+
+When [displaying <%= BasketContent.model_name.human.downcase %> to members](/handbook/basket_content#displaying-contents-to-members) is enabled in [the settings](/settings#basket_content), earlier deliveries from the current week now stay expanded on the member deliveries page. Members can also browse the last 12 months of deliveries they received, collapsed by default.
+
+## Hide a complement from delivery sheets
+
+Each [<%= BasketComplement.model_name.human.downcase %>](/basket_complements) now has a "<%= BasketComplement.human_attribute_name(:display_in_delivery_sheets) %>" option to hide it from the PDF delivery sheets and XLSX summary while keeping it on memberships and invoices. See [the delivery sheets handbook](/handbook/deliveries#complements-on-sheets).
+
+## Include absences in delivery totals
+
+A new "<%= Organization.human_attribute_name(:delivery_basket_counts_include_absences) %>" option in [the delivery sheets settings](/settings#delivery_sheets) keeps absences in depot totals across the dashboard, delivery pages, PDF sheets, and XLSX summary. Useful when absences are redistributed and you always prepare the full count; see [the handbook](/handbook/deliveries#counts-including-absences) for details.

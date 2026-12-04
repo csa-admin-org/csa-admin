@@ -17,6 +17,7 @@ module XLSX
           .merge(::BasketContent::Product.order_by_name)
 
       build_summary_worksheet
+      build_week_worksheet
       delivery.depots.each do |depot|
         baskets = depot.baskets.active.where(delivery_id: @delivery)
         if baskets.sum(:quantity) > 0
@@ -24,7 +25,6 @@ module XLSX
         end
       end
       build_producers_worksheet
-      build_week_worksheet
     end
 
     def filename

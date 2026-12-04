@@ -1,0 +1,21 @@
+# Vari miglioramenti recenti
+
+## Guida alla configurazione di EBICS 3.0
+
+Il [manuale per la configurazione di EBICS](/handbook/billing#ebics-setup) è stato aggiornato per guidarti passo dopo passo nella configurazione autonoma di una connessione bancaria EBICS 3.0, dalla compilazione del modulo della banca all'inserimento degli identificativi nelle [impostazioni della connessione bancaria](/settings#bank_connection) fino all'invio della lettera di inizializzazione. Se la tua organizzazione non usa ancora EBICS, ti consiglio vivamente di avviare le pratiche per configurarlo: l'importazione automatica dei pagamenti ogni notte rende la fatturazione e la contabilità molto più semplici.<% if Current.org.country_code == "CH" %> Ora anche la Banca Alternativa Svizzera (BAS) supporta EBICS 3.0.<% end %> [Contattami](/support) se hai domande sulla tua banca.
+
+## Numeri di settimana e viste settimanali
+
+I numeri di settimana e di consegna sono ora visualizzati nelle [consegne](/deliveries), nei filtri, nel calendario della [dashboard](/dashboard) e sulle [schede di consegna](/handbook/deliveries#delivery-sheets) (PDF e XLSX). Quando una settimana ha più consegne, cliccando sul numero di settimana nel calendario della dashboard si apre un riepilogo settimanale del totale di <%= Basket.model_name.human(count: 2).downcase %> per dimensione e delle <%= BasketComplement.model_name.human(count: 2).downcase %>. Per queste settimane, l'esportazione XLSX del [<%= BasketContent.model_name.human.downcase %>](/basket_contents) include anche un foglio settimanale subito dopo il riepilogo, che somma le quantità dei prodotti di tutte le consegne della settimana.
+
+## Storico del <%= BasketContent.model_name.human.downcase %> per i soci
+
+Quando la [visualizzazione del <%= BasketContent.model_name.human.downcase %> ai soci](/handbook/basket_content#displaying-contents-to-members) è attiva nelle [impostazioni](/settings#basket_content), le consegne già passate della settimana in corso restano ora espanse sulla pagina delle consegne del socio. I soci possono anche consultare le consegne ricevute negli ultimi 12 mesi, chiuse per impostazione predefinita.
+
+## Nascondere un'aggiunta sulle schede di consegna
+
+Ogni [<%= BasketComplement.model_name.human.downcase %>](/basket_complements) dispone ora dell'opzione "<%= BasketComplement.human_attribute_name(:display_in_delivery_sheets) %>" per nasconderla dalle schede di consegna (PDF) e dal riepilogo (XLSX), mantenendola su abbonamenti e fatture. Vedi [il manuale delle schede di consegna](/handbook/deliveries#complements-on-sheets).
+
+## Includere le assenze nei totali di consegna
+
+Una nuova opzione "<%= Organization.human_attribute_name(:delivery_basket_counts_include_absences) %>" nelle [impostazioni delle schede di consegna](/settings#delivery_sheets) mantiene le assenze nei totali per deposito nella dashboard, sulle pagine di consegna, sulle schede PDF e nel riepilogo XLSX. Utile quando le assenze vengono redistribuite e prepari sempre il numero completo; vedi [il manuale](/handbook/deliveries#counts-including-absences) per i dettagli.

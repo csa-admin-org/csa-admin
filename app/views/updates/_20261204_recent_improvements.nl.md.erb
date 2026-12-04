@@ -1,0 +1,21 @@
+# Diverse recente verbeteringen
+
+## Handleiding voor EBICS 3.0-instelling
+
+Het [handboek voor EBICS-instelling](/handbook/billing#ebics-setup) is bijgewerkt om je stap voor stap te begeleiden bij het zelf instellen van een EBICS 3.0-bankverbinding, van het invullen van het bankformulier tot het invoeren van de gegevens in de [instellingen voor de bankverbinding](/settings#bank_connection) en het versturen van de initialisatiebrief. Als je organisatie nog geen EBICS gebruikt, raad ik je sterk aan dit in te stellen: automatische nachtelijke betalingsimports maken facturering en boekhouding een stuk eenvoudiger.<% if Current.org.country_code == "CH" %> Ook Alternative Bank Switzerland (ABS) ondersteunt nu EBICS 3.0.<% end %> [Neem contact met me op](/support) als je vragen hebt over je bank.
+
+## Weeknummers en weekoverzichten
+
+Weeknummers en leveringsnummers worden nu weergegeven bij de [leveringen](/deliveries), in de filters, op de kalender van het [dashboard](/dashboard) en op de [leveringsbladen](/handbook/deliveries#delivery-sheets) (PDF en XLSX). Wanneer een week meerdere leveringen heeft, opent een klik op het weeknummer op de dashboardkalender een weekoverzicht met het totaal aantal <%= Basket.model_name.human(count: 2).downcase %> per grootte en de <%= BasketComplement.model_name.human(count: 2).downcase %>. Voor die weken bevat de XLSX-export van de [<%= BasketContent.model_name.human.downcase %>](/basket_contents) direct na het leveringsoverzicht ook een weekblad dat de producthoeveelheden van alle leveringen in die week optelt.
+
+## Eerdere <%= BasketContent.model_name.human.downcase %> voor leden
+
+Wanneer [het tonen van de <%= BasketContent.model_name.human.downcase %> aan leden](/handbook/basket_content#displaying-contents-to-members) is ingeschakeld in [de instellingen](/settings#basket_content), blijven eerdere leveringen uit de lopende week nu uitgeklapt op de leveringspagina van het lid. Leden kunnen ook de ontvangen leveringen van de afgelopen 12 maanden bekijken, standaard ingeklapt.
+
+## Een aanvulling verbergen op leveringsbladen
+
+Elke [<%= BasketComplement.model_name.human.downcase %>](/basket_complements) heeft nu een optie "<%= BasketComplement.human_attribute_name(:display_in_delivery_sheets) %>" om deze te verbergen op de leveringsbladen (PDF) en in het leveringsoverzicht (XLSX), terwijl ze behouden blijft op lidmaatschappen en facturen. Zie [het handboek over leveringsbladen](/handbook/deliveries#complements-on-sheets).
+
+## Afwezigheden meetellen in leveringstotalen
+
+Een nieuwe optie "<%= Organization.human_attribute_name(:delivery_basket_counts_include_absences) %>" in [de instellingen voor leveringsbladen](/settings#delivery_sheets) houdt afwezigheden mee in de depottotalen op het dashboard, de leveringspagina's, de leveringsbladen (PDF) en het leveringsoverzicht (XLSX). Handig wanneer afwezigheden worden herverdeeld en je altijd het volledige aantal klaarmaakt; zie [het handboek](/handbook/deliveries#counts-including-absences) voor details.

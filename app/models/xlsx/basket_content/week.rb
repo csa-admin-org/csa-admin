@@ -12,6 +12,8 @@ module XLSX
       def build_week_worksheet
         week = ::Delivery.cweek_range(@delivery.date)
         deliveries = ::Delivery.between(week).reorder(:date).to_a
+        return unless deliveries.size > 1
+
         rows = week_rows(deliveries)
         add_worksheet(@delivery.display_cweek, date_label: date_range_label(week.begin, week.end))
 
