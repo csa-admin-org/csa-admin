@@ -15,6 +15,8 @@ require "faker"
 # 4. Populates members with 3 fiscal years of memberships (growth, churn, mix drift)
 # 5. Adds basket content, invoices, shop orders, and payments for realism
 # 6. On demo-de, seeds a failed then completed Beitragsrunde that sets share prices
+# 7. In the last 4 months of the fiscal year, seeds next FY deliveries, renewals,
+#    declined/open renewal states, and new members starting in the next FY
 #
 # Usage:
 #   Tenant.switch("demo-fr") { Demo::Seeder.new.seed! }
@@ -126,6 +128,11 @@ class Demo::Seeder
   YEAR_MINUS_ONE_CHURNED_COUNT = 3
   EARLY_EXITS_PER_CHURN_YEAR = 2
   ABSENCES_PER_YEAR = 3
+  NEXT_FY_SEED_MONTHS = 4
+  NEXT_FY_RENEWAL_CANCELED_COUNT = 3
+  NEXT_FY_RENEWAL_OPENED_COUNT = 3
+  NEXT_FY_RENEWAL_PENDING_COUNT = 2
+  NEXT_FY_NEW_MEMBERS_COUNT = 3
   CONTENTS_COVERAGE_BY_OFFSET = { 2 => 0.70, 1 => 0.80, 0 => 0.90 }.freeze
   # Monday reset must also fill the delivery that becomes next before the next reset.
   UPCOMING_BASKET_CONTENTS_COUNT = 2
@@ -222,6 +229,18 @@ class Demo::Seeder
         Current.org.fiscal_year_for(current.year - (HISTORICAL_YEAR_COUNT - 1 - index))
       }
     end
+  end
+
+  def seed_next_fiscal_year?
+    Current.fiscal_year.fy_month(Date.current) > 12 - Demo::Seeder::NEXT_FY_SEED_MONTHS
+  end
+
+  def next_fiscal_year
+    Current.org.fiscal_year_for(Current.fiscal_year.year + 1)
+  end
+
+  def delivery_fiscal_years
+    seed_next_fiscal_year? ? seed_fiscal_years + [ next_fiscal_year ] : seed_fiscal_years
   end
 
   def fy_offset(fiscal_year)

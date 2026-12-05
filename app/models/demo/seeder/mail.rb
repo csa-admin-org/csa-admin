@@ -73,6 +73,8 @@ module Demo::Seeder::Mail
   end
 
   def deliver_membership_renewal_mails!(members)
+    return if seed_next_fiscal_year? && MailDelivery.where(mailable_type: "Membership", action: "renewal").exists?
+
     template = MailTemplate.find_by!(title: "membership_renewal")
     members.first(2).each do |member|
       next unless (membership = member.current_membership)

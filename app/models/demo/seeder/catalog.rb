@@ -99,10 +99,14 @@ module Demo::Seeder::Catalog
 
   def create_deliveries!
     @deliveries_by_year = {}
-    seed_fiscal_years.each do |fy|
+    delivery_fiscal_years.each do |fy|
       @deliveries_by_year[fy.year] = create_deliveries_for_year!(fy)
     end
     @current_year_deliveries = @deliveries_by_year[Current.fiscal_year.year]
+    DeliveryCycle.reset_cache!
+    Current.delivery_cycle_visibility = nil
+    @weekly_cycle&.reload
+    @biweekly_cycle&.reload
   end
 
   def create_deliveries_for_year!(fiscal_year)
@@ -111,7 +115,7 @@ module Demo::Seeder::Catalog
     deliveries = []
 
     while date <= fiscal_year.end_of_year
-      if date.month.between?(4, 12)
+      if fiscal_year.fy_month(date).between?(4, 12)
         delivery = Delivery.new(date: date, shop_open: false)
         delivery.save!(validate: date >= Date.current)
         deliveries << delivery

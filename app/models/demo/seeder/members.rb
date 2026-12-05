@@ -18,6 +18,7 @@ module Demo::Seeder::Members
     Demo::Seeder::SUPPORT_MEMBERS_COUNT.times { create_support_member! }
     Demo::Seeder::PENDING_MEMBERS_COUNT.times { create_pending_member! }
     seed_membership_history!
+    seed_next_fiscal_year_memberships! if seed_next_fiscal_year?
   end
 
   def create_members!(count, **attrs)
@@ -242,7 +243,8 @@ module Demo::Seeder::Members
   end
 
   def basket_size_price_for(basket_size, fiscal_year)
-    (basket_size.price * (1 - (0.05 * fy_offset(fiscal_year)))).round(2)
+    offset = [ fy_offset(fiscal_year), 0 ].max
+    (basket_size.price * (1 - (0.05 * offset))).round(2)
   end
 
   def add_membership_complement!(membership, fiscal_year, previous)
@@ -262,5 +264,58 @@ module Demo::Seeder::Members
       renew: true,
       renewed_at: current.created_at,
       renewal_opened_at: nil)
+  end
+
+  def seed_next_fiscal_year_memberships!
+    log "Seeding next fiscal year renewals and new members..."
+    seed_current_year_renewals!
+    seed_next_fiscal_year_new_members!
+  end
+
+  def seed_current_year_renewals!
+    memberships = Membership
+      .during_year(Current.fiscal_year)
+      .includes(:member, :basket_size, :delivery_cycle, depot: :delivery_cycles)
+      .order(:id)
+      .to_a
+    return if memberships.empty?
+
+    pending_count = Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT
+    opened_count = Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT
+    canceled_count = Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT
+    renewed_count = [ memberships.size - pending_count - opened_count - canceled_count, 0 ].max
+
+    to_renew = memberships.first(renewed_count)
+    rest = memberships.drop(renewed_count)
+    to_cancel = rest.shift(canceled_count)
+    to_open = rest.shift(opened_count)
+
+    to_renew.each_with_index do |membership, index|
+      membership.renew!(renewal_attrs_for(membership, index))
+    end
+    to_cancel.each(&:cancel!)
+    open_renewals!(to_open)
+  end
+
+  def open_renewals!(memberships)
+    return if memberships.empty?
+
+    MailTemplate.find_by(title: "membership_renewal")&.update!(active: true)
+    memberships.each(&:open_renewal!)
+  end
+
+  def renewal_attrs_for(membership, index)
+    return {} unless (index % 5).zero? && @medium && @large
+
+    upgraded = upgrade_basket_size(membership.basket_size)
+    upgraded.id == membership.basket_size_id ? {} : { basket_size_id: upgraded.id }
+  end
+
+  def seed_next_fiscal_year_new_members!
+    fy = next_fiscal_year
+    @next_year_joiners = create_members!(Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT, state: "active")
+    @next_year_joiners.each do |member|
+      create_membership!(member, fiscal_year: fy)
+    end
   end
 end
