@@ -329,7 +329,7 @@ Se resta su **In attesa della banca**, chiedi alla banca se la lettera firmata �
 
 #### Finché la connessione non è attiva {#ebics-meanwhile}
 
-Usa [l'importazione manuale](#manual-import) per i pagamenti che arrivano prima dell'attivazione e per i pagamenti precedenti ancora da registrare. Fallo finché **"Importazione manuale"** è visibile sulla pagina dei pagamenti. Questa sezione sparisce quando la connessione è attiva, e CSA Admin recupera poi i nuovi file ogni notte. Se la connessione è già attiva e mancano pagamenti più vecchi, [chiedimelo](/support).
+Usa [l'importazione manuale](#manual-import) per i pagamenti che arrivano prima dell'attivazione e per i pagamenti precedenti ancora da registrare. **"Importazione manuale"** resta disponibile sulla pagina dei pagamenti per 30 giorni dopo l'attivazione per colmare eventuali lacune precedenti a EBICS, mentre CSA Admin recupera i nuovi file ogni notte. Se in seguito mancano ancora pagamenti più vecchi, [chiedimelo](/support).
 
 I pagamenti senza numero di riferimento si inseriscono comunque a mano.
 
@@ -343,9 +343,25 @@ Puoi inserire il [QR-IBAN](#qr-iban) nelle [impostazioni di fatturazione](/setti
 Puoi inserire l'IBAN nelle [impostazioni di fatturazione](/settings#invoice) prima che EBICS sia pronto, e iniziare a fatturare. Se passi da un vecchio conto a uno nuovo, le nuove fatture usano il nuovo IBAN. I pagamenti che arrivano ancora sul vecchio conto vanno importati a mano finché quelle fatture non sono chiuse. Le due cose possono procedere insieme, finché la connessione EBICS non è ancora attiva.
 <!-- /country:!CH -->
 
+### Quando EBICS non restituisce dati {#ebics-no-data}
+
+Un avviso di assenza di dati significa che la connessione EBICS è attiva, ma la banca non ha abilitato sul contratto il formato di report pagamenti previsto oppure non ha ancora fornito alcun file di pagamento dopo circa 7 giorni. Una volta che la connessione ha importato pagamenti almeno una volta, i periodi tranquilli tra una fatturazione e l'altra non attivano questo avviso.
+
+In alcune banche l'attivazione dell'accesso EBICS e l'attivazione dell'invio giornaliero dei file di pagamento sono due passaggi separati. Anche quando la connessione risulta attiva, non arrivano file finché la banca non abilita la generazione dei report per il conto.
+
+<!-- country:CH -->
+Contatta la tua banca e chiedi di verificare che l'invio giornaliero dei report di pagamento **camt.054** tramite EBICS 3.0 (H005/BTF) sia attivo per il tuo conto (versione 2019/08 o 2009/04).
+<!-- /country:CH -->
+
+<!-- country:!CH -->
+Contatta la tua banca e chiedi di verificare che l'invio giornaliero degli estratti conto di fine giornata **camt.053** tramite EBICS 3.0 (H005/BTF) sia attivo per il tuo conto.
+<!-- /country:!CH -->
+
+Nel frattempo continua a registrare i pagamenti con [l'importazione manuale](#manual-import) dalla [pagina dei pagamenti](/payments). Il pannello **"Importazione manuale"** resta visibile finché l'avviso è attivo e per 7 giorni dopo l'arrivo dei primi dati EBICS, così puoi completare l'importazione dei pagamenti precedenti.
+
 ### Importazione manuale {#manual-import}
 
-Quando l'importazione automatica tramite [EBICS](https://www.six-group.com/it/products-services/banking-services/standardization.html#scrollTo=ebics) non è ancora attiva, scarica un file camt.053, camt.054 o mt940 dal tuo e-banking e caricalo dalla [pagina dei pagamenti](/payments), sezione **"Importazione manuale"** nella colonna di destra. Ripeti l'operazione circa una volta alla settimana finché EBICS non è attivo. La sezione è nascosta quando la connessione è attiva.
+Quando l'importazione automatica tramite [EBICS](https://www.six-group.com/it/products-services/banking-services/standardization.html#scrollTo=ebics) non è ancora attiva, durante i primi 30 giorni dopo l'attivazione o finché è attivo un [avviso di assenza di dati](#ebics-no-data), scarica un file camt.053, camt.054 o mt940 dal tuo e-banking e caricalo dalla [pagina dei pagamenti](/payments), sezione **"Importazione manuale"** nella colonna di destra. Ripeti l'operazione circa una volta alla settimana finché l'importazione automatica non riceve i file.
 
 <!-- country:CH -->
 Per le fatture QR preferisci un camt.054, o un camt.053 che contiene ancora ogni riferimento QR. Un camt.053 molto aggregato può elencare gli importi senza i riferimenti, e le fatture restano aperte.

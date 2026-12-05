@@ -382,6 +382,44 @@ class Billing::EBICSTest < ActiveSupport::TestCase
     end
   end
 
+  test "process payments skips download and notifies once when HTD returns an empty download list" do
+    BankConnection.delete_all
+    admin = admins(:super)
+    connection = bank_connection(settings: btf_settings)
+    connection.update!(
+      health_status: "healthy",
+      capabilities: {
+        "h005" => {
+          "admin_orders" => { "HTD" => { "status" => "ok" } },
+          "htd_btf_downloads" => []
+        }
+      },
+      status_details: {
+        "onboarding" => {
+          "state" => "finalized",
+          "finalized_at" => 1.day.ago.iso8601,
+          "initiated_by_admin_id" => admin.id,
+          "initiated_by_admin_email" => admin.email
+        }
+      })
+    client = BtfClientStub.new([ file_fixture("camt054.xml") ])
+
+    with_rails_env("production") do
+      assert_difference -> { AdminMailer.deliveries.size }, 1 do
+        perform_enqueued_jobs do
+          assert_nil Billing::EBICS.new(credentials, settings: btf_settings, bank_connection: connection, ebics_client: client).process_payments!
+        end
+      end
+    end
+
+    mail = AdminMailer.deliveries.last
+    assert_equal [ admin.email ], mail.to
+    assert_equal "admin-ebics-no-data-warning", mail.tag
+    assert_empty client.calls
+    assert_equal "warning", connection.reload.health_status
+    assert_equal "empty_order_list", connection.status_details.dig("no_data_warning", "reason")
+  end
+
   private
 
   def credentials

@@ -176,6 +176,41 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-warning-pane", count: 0
   end
 
+  test "index shows the EBICS no-data warning pane when active EBICS connection has no data" do
+    BankConnection.delete_all
+    BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "warning",
+      credentials: synthetic_ebics_credentials,
+      settings: {
+        "protocol" => "H005",
+        "downloads" => {
+          "payments" => {
+            "mode" => "btf",
+            "btf" => Billing::EBICS::Btf::Presets.camt054(service_name: "REP", scope: "CH", version: "04")
+          }
+        }
+      },
+      last_no_data_at: 1.hour.ago,
+      status_details: {
+        "onboarding" => {
+          "state" => "finalized",
+          "finalized_at" => 8.days.ago.iso8601
+        }
+      })
+    login admins(:ultra)
+
+    get invoices_path
+
+    assert_response :success
+    assert_select ".admin-page-warning > .admin-warning-pane", count: 1
+    assert_select ".admin-warning-pane a[href=?]", organization_path(anchor: "bank_connection")
+    assert_select ".admin-warning-pane a[href=?]", handbook_page_path("billing", anchor: "ebics-no-data")
+    assert_select ".admin-warning-pane", text: /daily camt\.054 report delivery/
+  end
+
   test "shop order filter includes a group invoice and does not add a second object" do
     travel_to "2024-04-10"
     members(:jane).update!(shop_invoice_period: "month")

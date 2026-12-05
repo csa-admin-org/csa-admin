@@ -28,7 +28,7 @@ class Admin < ApplicationRecord
     dependent: :nullify
 
   scope :notification, ->(notification) {
-    where("EXISTS (SELECT 1 FROM json_each(notifications) WHERE json_each.value = ?)", notification)
+    where("EXISTS (SELECT 1 FROM json_each(notifications) WHERE json_each.value IN (?))", Array(notification))
   }
   scope :with_email, ->(email) { where("lower(email) = ?", email.downcase) }
 

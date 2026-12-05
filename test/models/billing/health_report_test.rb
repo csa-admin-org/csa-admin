@@ -59,6 +59,36 @@ class Billing::HealthReportTest < ActiveSupport::TestCase
     assert_equal "No active bank connection", row.fetch(:notes)
   end
 
+  test "reports no-data warning after grace period and missing payment reports immediately" do
+    travel_to Time.zone.local(2026, 7, 15, 10, 0) do
+      connection = create_ebics_connection(keysize: 4096)
+      connection.update_columns(
+        health_status: "healthy",
+        last_no_data_at: 1.hour.ago,
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => 8.days.ago.iso8601
+          }
+        })
+
+      row = Billing::HealthReport.new(tenant_names: [ "acme" ], now: Time.current).rows.first
+      assert_equal "🟡 warning", row.fetch(:health)
+      assert_includes row.fetch(:notes), "no payment data yet"
+
+      connection.update_columns(
+        capabilities: {
+          "h005" => {
+            "admin_orders" => { "HTD" => { "status" => "ok" } },
+            "htd_btf_downloads" => []
+          }
+        })
+      row = Billing::HealthReport.new(tenant_names: [ "acme" ], now: Time.current).rows.first
+      assert_equal "🟡 warning", row.fetch(:health)
+      assert_includes row.fetch(:notes), "camt.054 not advertised"
+    end
+  end
+
   private
 
   def create_ebics_connection(keysize: 2048, rotation_state: keysize >= 4096 ? "rotated" : "candidate")

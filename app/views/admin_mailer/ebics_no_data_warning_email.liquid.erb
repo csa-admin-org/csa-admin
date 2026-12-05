@@ -1,0 +1,17 @@
+<p><%= t(".greeting") %></p>
+
+{% case reason %}
+{% when "empty_order_list" %}
+<p><%= t(".warning_paragraph.empty_order_list") %></p>
+<p><%= t(".action_paragraph.missing_payment_reports") %></p>
+{% when "missing_payment_reports" %}
+<p><%= t(".warning_paragraph.missing_payment_reports") %></p>
+<p><%= t(".action_paragraph.missing_payment_reports") %></p>
+{% else %}
+<p><%= t(".warning_paragraph.no_data") %></p>
+<p><%= t(".action_paragraph.no_data") %></p>
+{% endcase %}
+
+<p><%= t(".manual_import_paragraph") %></p>
+
+<p><a href="{{ handbook_url }}"><%= t(".handbook_button") %></a></p>

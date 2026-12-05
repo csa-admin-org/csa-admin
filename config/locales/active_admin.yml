@@ -3960,6 +3960,12 @@ _:
             _de: Letzter Fehler
             _it: Ultimo errore
             _nl: Laatste fout
+          no_data_warning_html:
+            _en: The <a href="%{url}">EBICS connection</a> is not returning any payment data yet. Contact the bank to check that daily %{report} report delivery over EBICS is active.
+            _fr: La <a href="%{url}">connexion EBICS</a> ne renvoie encore aucune donnée de paiement. Contactez la banque pour vérifier que l'envoi quotidien des rapports %{report} via EBICS est activé.
+            _de: Die <a href="%{url}">EBICS-Verbindung</a> liefert noch keine Zahlungsdaten. Die Bank kontaktieren, um sicherzustellen, dass die tägliche Zustellung der %{report}-Reports über EBICS aktiviert ist.
+            _it: La <a href="%{url}">connessione EBICS</a> non restituisce ancora dati di pagamento. Contattate la banca per verificare che l'invio giornaliero dei report %{report} tramite EBICS sia attivo.
+            _nl: De <a href="%{url}">EBICS-verbinding</a> levert nog geen betalingsgegevens. De bank contacteren om te controleren of de dagelijkse levering van %{report}-rapporten via EBICS is geactiveerd.
           not_configured:
             _en: Automatic payment import is not set up yet.
             _fr: L'import automatique des paiements n'est pas encore configuré.
@@ -4012,16 +4018,22 @@ _:
               _nl: Betalingsdownload is nog niet volledig geconfigureerd.
             missing_payment_reports:
               _en: The bank does not offer %{report} payment reports. Contact the bank to enable them.
-              _fr: La banque ne propose pas de rapports de paiements en %{report}. Contactez la banque pour les activer.
+              _fr: La banque ne propose pas de rapports de paiement en %{report}. Contactez la banque pour les activer.
               _de: Die Bank bietet keine %{report}-Zahlungsreports. Zum Aktivieren die Bank kontaktieren.
               _it: La banca non offre report dei pagamenti in %{report}. Contattate la banca per attivarli.
-              _nl: De bank biedt geen %{report}-betalingsrapporten. De bank contacteren om ze te activeren.
+              _nl: De bank biedt geen %{report}-betalingsrapporten aan. De bank contacteren om ze te activeren.
             missing_sepa_upload:
               _en: Direct debit upload is not fully configured yet.
               _fr: L'envoi des prélèvements n'est pas encore entièrement configuré.
               _de: Lastschrift-Upload ist noch nicht vollständig konfiguriert.
               _it: L'invio degli addebiti diretti non è ancora completamente configurato.
               _nl: Upload van domiciliëringen is nog niet volledig geconfigureerd.
+            no_payment_data:
+              _en: No %{report} payment data has been received yet. Contact the bank to check that daily report delivery over EBICS is active.
+              _fr: Aucune donnée de paiement en %{report} n'a encore été reçue. Contactez la banque pour vérifier que l'envoi quotidien des rapports via EBICS est activé.
+              _de: Es wurden noch keine %{report}-Zahlungsdaten empfangen. Die Bank kontaktieren, um sicherzustellen, dass die tägliche Zustellung der Reports über EBICS aktiviert ist.
+              _it: Non sono ancora stati ricevuti dati di pagamento in %{report}. Contattate la banca per verificare che l'invio giornaliero dei report tramite EBICS sia attivo.
+              _nl: Er zijn nog geen %{report}-betalingsgegevens ontvangen. De bank contacteren om te controleren of de dagelijkse levering van rapporten via EBICS is geactiveerd.
           start_setup:
             _en: Start EBICS setup
             _fr: Démarrer la mise en place EBICS
@@ -5009,12 +5021,30 @@ _:
           _de: Import
           _it: Importazione
           _nl: import
+        automatic_payments_processing_errored_html:
+          _en: The last automatic payment import failed. Check the <a href="%{settings_url}">bank connection settings</a>.
+          _fr: La dernière importation automatique des paiements a échoué. Consultez les <a href="%{settings_url}">paramètres de connexion bancaire</a>.
+          _de: Der letzte automatische Zahlungsimport ist fehlgeschlagen. Die <a href="%{settings_url}">Einstellungen der Bankverbindung</a> prüfen.
+          _it: L'ultima importazione automatica dei pagamenti non è riuscita. Consultate le <a href="%{settings_url}">impostazioni della connessione bancaria</a>.
+          _nl: De laatste automatische betalingsimport is mislukt. De <a href="%{settings_url}">instellingen voor de bankverbinding</a> bekijken.
+        automatic_payments_processing_no_data_warning_html:
+          _en: No %{report} payment data has been received yet. Check the <a href="%{settings_url}">bank connection settings</a>.
+          _fr: Aucune donnée de paiement en %{report} n'a encore été reçue. Consultez les <a href="%{settings_url}">paramètres de connexion bancaire</a>.
+          _de: Es wurden noch keine %{report}-Zahlungsdaten empfangen. Die <a href="%{settings_url}">Einstellungen der Bankverbindung</a> prüfen.
+          _it: Non sono ancora stati ricevuti dati di pagamento in %{report}. Consultate le <a href="%{settings_url}">impostazioni della connessione bancaria</a>.
+          _nl: Er zijn nog geen %{report}-betalingsgegevens ontvangen. De <a href="%{settings_url}">instellingen voor de bankverbinding</a> bekijken.
         automatic_payments_processing_text:
           _en: New payments are imported and processed automatically every night.
           _fr: Les paiements sont importés et traités automatiquement chaque nuit.
           _de: Neue Zahlungen werden automatisch jeden Abend importiert und verarbeitet.
           _it: I pagamenti nuovi vengono importati e elaborati automaticamente ogni notte.
           _nl: Nieuwe betalingen worden automatisch elke nacht geïmporteerd en verwerkt.
+        automatic_payments_processing_warning_html:
+          _en: Automatic payment import needs review. Check the <a href="%{settings_url}">bank connection settings</a>.
+          _fr: L'importation automatique des paiements nécessite une vérification. Consultez les <a href="%{settings_url}">paramètres de connexion bancaire</a>.
+          _de: Der automatische Zahlungsimport benötigt eine Prüfung. Die <a href="%{settings_url}">Einstellungen der Bankverbindung</a> prüfen.
+          _it: L'importazione automatica dei pagamenti richiede una verifica. Consultate le <a href="%{settings_url}">impostazioni della connessione bancaria</a>.
+          _nl: De automatische betalingsimport moet worden nagekeken. De <a href="%{settings_url}">instellingen voor de bankverbinding</a> bekijken.
         billing:
           _en: Billing
           _fr: Facturation

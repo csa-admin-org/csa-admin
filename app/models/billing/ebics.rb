@@ -29,7 +29,10 @@ module Billing
 
     def process_payments!
       return unless Rails.env.production?
-      return if @bank_connection&.ebics_payment_download_missing?
+      if @bank_connection&.ebics_payment_download_missing?
+        @bank_connection.ensure_no_data_warning_notified!
+        return
+      end
 
       operation = payment_download_operation
       process_btf_payments!(operation)

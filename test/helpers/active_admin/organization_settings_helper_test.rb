@@ -138,6 +138,35 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     assert_not organization_settings_bank_connection_error?(connection)
   end
 
+  test "active EBICS card warns when no payment data has been received past the grace period" do
+    org(country_code: "CH", features: [], sepa_creditor_identifier: nil)
+    connection = BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: synthetic_ebics_credentials,
+      settings: h005_payment_settings,
+      status_details: {
+        "onboarding" => {
+          "state" => "finalized",
+          "finalized_at" => 8.days.ago.iso8601
+        },
+        "last_capabilities_check" => {
+          "status" => "healthy",
+          "checked_at" => 1.day.ago.iso8601
+        }
+      },
+      last_no_data_at: 1.hour.ago)
+
+    assert organization_settings_bank_connection_payment_automation_warning?(connection)
+    assert_includes organization_settings_bank_connection_payment_automation(connection),
+      "No camt.054 payment data has been received yet."
+    assert_includes organization_settings_bank_connection_health(connection), "Warning"
+    assert_includes organization_settings_bank_connection_health(connection), "data-status=\"warning\""
+    assert_not organization_settings_bank_connection_error?(connection)
+  end
+
   test "active EBICS card warns when payment automation needs review" do
     org(country_code: "CH", features: [], sepa_creditor_identifier: nil)
     connection = BankConnection.create!(

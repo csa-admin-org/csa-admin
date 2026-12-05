@@ -102,13 +102,31 @@ ActiveAdmin.register Payment do
     end
 
     side_panel title, action: settings_action do
-      para do
-        t(".automatic_payments_processing_text")
+      settings_url = organization_path(anchor: "bank_connection")
+      case bank_connection.effective_health_status
+      when "warning"
+        para class: "is-warning" do
+          if bank_connection.ebics_no_data_warning?
+            t(".automatic_payments_processing_no_data_warning_html",
+              report: bank_connection.ebics_payment_report_format,
+              settings_url: settings_url)
+          else
+            t(".automatic_payments_processing_warning_html", settings_url: settings_url)
+          end
+        end
+      when "errored"
+        para class: "is-alert" do
+          t(".automatic_payments_processing_errored_html", settings_url: settings_url)
+        end
+      else
+        para do
+          t(".automatic_payments_processing_text")
+        end
       end
     end
   end
 
-  sidebar :import, only: :index, if: -> { authorized?(:import, Payment) && !Current.org.bank_connection? } do
+  sidebar :import, only: :index, if: -> { authorized?(:import, Payment) && Current.org.manual_payment_import? } do
     side_panel t(".import") do
       render("active_admin/payments/import")
     end

@@ -183,7 +183,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     locale = admins(:super).language
     assert_response :success
     assert_select "#bank_connection", text: /#{Regexp.escape(I18n.t("active_admin.resources.organization.bank_connection.payment_automation", locale: locale))}/
-    assert_select "#bank_connection", text: /#{Regexp.escape(I18n.t("active_admin.resources.organization.bank_connection.payment_automation_status.capabilities_warning", locale: locale))}/
+    assert_select "#bank_connection tr.is-stacked", text: /#{Regexp.escape(I18n.t("active_admin.resources.organization.bank_connection.payment_automation_status.capabilities_warning", locale: locale))}/
+    assert_select "#bank_connection", text: /#{Regexp.escape(I18n.t("active_admin.resources.organization.bank_connection.last_payment_import", locale: locale))}/
     assert_not_includes response.body, I18n.t("active_admin.resources.organization.bank_connection.latest_error", locale: locale)
     assert_not_includes response.body, "Unexpected ebics capability"
     assert_not_includes response.body, "BTD / REP / CH / ZIP / camt.054 / 04"
@@ -191,6 +192,41 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Bank keys:"
     assert_not_includes response.body, "Rotation des clés"
     assert_not_includes response.body, "Key rotation"
+  end
+
+  test "settings overview hides last payment import row while EBICS no-data warning is active" do
+    BankConnection.delete_all
+    BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "warning",
+      last_no_data_at: 1.hour.ago,
+      credentials: synthetic_ebics_credentials,
+      settings: {
+        "protocol" => "H005",
+        "downloads" => {
+          "payments" => {
+            "mode" => "btf",
+            "btf" => Billing::EBICS::Btf::Presets.camt054(service_name: "REP", scope: "CH", version: "04")
+          }
+        }
+      },
+      status_details: {
+        "onboarding" => {
+          "state" => "finalized",
+          "finalized_at" => 8.days.ago.iso8601
+        }
+      })
+    login admins(:super)
+
+    get organization_path
+
+    locale = admins(:super).language
+    assert_response :success
+    assert_select "#bank_connection tr.is-stacked",
+      text: /#{Regexp.escape(I18n.t("active_admin.resources.organization.bank_connection.payment_automation_status.no_payment_data", report: "camt.054", locale: locale))}/
+    assert_not_includes response.body, I18n.t("active_admin.resources.organization.bank_connection.last_payment_import", locale: locale)
   end
 
   test "settings overview shows failed last import without exposing raw error messages" do

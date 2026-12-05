@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "time"
+
 class BankConnection < ApplicationRecord
   include HasState
 
@@ -7,6 +9,14 @@ class BankConnection < ApplicationRecord
   HEALTH_STATUSES = %w[unknown healthy warning errored]
   SUPPORTED_EBICS_SEPA_DIRECT_DEBIT_SCHEMAS = %w[pain.008.001.08].freeze
   EBICS_BTF_SERVICE_KEYS = %w[service_name scope service_option container message_name version].freeze
+  NO_DATA_WARNING_GRACE_PERIOD = 7.days
+  MANUAL_IMPORT_AFTER_ACTIVATION_PERIOD = 30.days
+  MANUAL_IMPORT_AFTER_FIRST_DATA_PERIOD = 7.days
+  NO_DATA_WARNING_FALLBACK_NOTIFICATIONS = %w[
+    invoice_overpaid
+    invoice_third_overdue_notice
+    payment_reversal
+  ].freeze
   FILTERED = "[FILTERED]"
   SENSITIVE_CREDENTIAL_KEYS = %w[
     api_key
@@ -105,8 +115,8 @@ class BankConnection < ApplicationRecord
     operation = Billing::EBICS::OperationConfig
       .new(ebics_payment_download_settings)
       .payment_download
-    advertised = ebics_advertised_payment_downloads
-    return false if advertised.empty?
+    advertised = Billing::EBICS::Btf::PaymentDownload.advertised_services(capabilities)
+    return ebics_htd_downloads_checked? if advertised.empty?
 
     configured = operation.btf.slice(*EBICS_BTF_SERVICE_KEYS).compact_blank
     advertised.none? { |service|
@@ -120,6 +130,111 @@ class BankConnection < ApplicationRecord
     Billing::EBICS::Btf::PaymentDownload.effective_settings(self)
   end
 
+  def ebics_payment_report_format
+    settings.to_h.deep_stringify_keys.dig("downloads", "payments", "btf", "message_name").presence ||
+      (Current.org&.swiss_qr? ? "camt.054" : "camt.053")
+  end
+
+  def ebics_activated_at
+    finalized_at = status_details.to_h.deep_stringify_keys.dig("onboarding", "finalized_at")
+    finalized_at.present? ? Time.iso8601(finalized_at) : created_at
+  rescue ArgumentError
+    created_at
+  end
+
+  def first_import_succeeded_at
+    timestamp = status_details.to_h.deep_stringify_keys.dig("last_import", "first_succeeded_at")
+    Time.iso8601(timestamp) if timestamp.present?
+  rescue ArgumentError
+    nil
+  end
+
+  def no_data_warning_recovered_at
+    timestamp = status_details.to_h.deep_stringify_keys.dig("no_data_warning", "recovered_at")
+    Time.iso8601(timestamp) if timestamp.present?
+  rescue ArgumentError
+    nil
+  end
+
+  def ebics_never_received_payment_data?(now: Time.current)
+    return false unless ebics? && active? && ready?
+    return false if last_import_succeeded_at?
+    return false if health_status == "errored"
+    return false unless ebics_grace_period_elapsed?(now)
+
+    last_no_data_at?
+  end
+
+  def ebics_no_data_warning?(now: Time.current)
+    return false unless ebics? && active? && ready?
+
+    ebics_payment_download_missing? || ebics_never_received_payment_data?(now: now)
+  end
+
+  def ebics_no_data_warning_reason
+    if ebics_payment_download_missing?
+      if Billing::EBICS::Btf::PaymentDownload.advertised_services(capabilities).empty?
+        "empty_order_list"
+      else
+        "missing_payment_reports"
+      end
+    else
+      "no_data"
+    end
+  end
+
+  def effective_health_status(now: Time.current)
+    return "warning" if ebics_no_data_warning?(now: now)
+
+    health_status.to_s
+  end
+
+  def manual_payment_import_allowed?(now: Time.current)
+    return false unless ebics?
+
+    ebics_no_data_warning?(now: now) ||
+      (ebics_activated_at.present? && ebics_activated_at > now - MANUAL_IMPORT_AFTER_ACTIVATION_PERIOD) ||
+      (first_import_succeeded_at.present? && first_import_succeeded_at > now - MANUAL_IMPORT_AFTER_FIRST_DATA_PERIOD) ||
+      (no_data_warning_recovered_at.present? && no_data_warning_recovered_at > now - MANUAL_IMPORT_AFTER_FIRST_DATA_PERIOD)
+  end
+
+  def initiating_admin
+    onboarding = status_details.to_h.deep_stringify_keys.fetch("onboarding") { {} }.to_h
+    Admin.find_by(id: onboarding["initiated_by_admin_id"]) ||
+      Admin.find_by(email: onboarding["initiated_by_admin_email"])
+  end
+
+  def no_data_warning_recipients
+    admin = initiating_admin
+    if admin && !EmailSuppression.outbound.active.exists?(email: admin.email)
+      return [ admin ]
+    end
+
+    admins = Admin.notification(NO_DATA_WARNING_FALLBACK_NOTIFICATIONS).to_a
+    suppressed = EmailSuppression.outbound.active.where(email: admins.map(&:email)).pluck(:email)
+    admins.reject { |candidate| suppressed.include?(candidate.email) }
+  end
+
+  def ensure_no_data_warning_notified!(now: Time.current)
+    return unless ebics_no_data_warning?(now: now)
+
+    attributes = {}
+    attributes[:health_status] = "warning" unless health_status.in?(%w[warning errored])
+
+    recipients = no_data_warning_notified? ? [] : no_data_warning_recipients
+    if recipients.any?
+      attributes[:status_details] = status_details.to_h.deep_stringify_keys.merge(
+        "no_data_warning" => {
+          "notified_at" => now.iso8601,
+          "reason" => ebics_no_data_warning_reason
+        })
+    end
+    return if attributes.empty?
+
+    updated = update_status!(attributes)
+    notify_no_data_warning!(recipients) if updated && recipients.any?
+  end
+
   def mark_import_attempted!(operation: nil)
     now = Time.current
     update_status!(
@@ -131,22 +246,35 @@ class BankConnection < ApplicationRecord
 
   def mark_import_succeeded!(operation: nil, files_count: nil, payments_count: nil)
     now = Time.current
-    update_status!(
+    first_data = last_import_succeeded_at.nil? && first_import_succeeded_at.nil?
+    recipients = (ebics? && active? && ready? && no_data_warning_notified?) ? no_data_warning_recipients : []
+
+    last_import = {
+      succeeded_at: now.iso8601,
+      files_count: files_count,
+      payments_count: payments_count,
+      operation: safe_operation(operation)
+    }
+    last_import[:first_succeeded_at] = now.iso8601 if first_data
+
+    details = merged_status_details("last_import", last_import)
+    if no_data_warning_notified?
+      details = details.merge("no_data_warning" => { "recovered_at" => now.iso8601 })
+    end
+
+    updated = update_status!(
       health_status: "healthy",
       last_health_check_at: now,
       last_import_succeeded_at: now,
       last_error_class: nil,
       last_error_message: nil,
-      status_details: merged_status_details("last_import",
-        succeeded_at: now.iso8601,
-        files_count: files_count,
-        payments_count: payments_count,
-        operation: safe_operation(operation)))
+      status_details: details)
+    notify_no_data_recovery!(recipients) if updated && recipients.any?
   end
 
   def mark_no_data!(operation: nil)
     now = Time.current
-    update_status!(
+    updated = update_status!(
       health_status: "healthy",
       last_health_check_at: now,
       last_no_data_at: now,
@@ -156,6 +284,7 @@ class BankConnection < ApplicationRecord
         no_data_at: now.iso8601,
         files_count: 0,
         operation: safe_operation(operation)))
+    ensure_no_data_warning_notified!(now: now) if updated
   end
 
   def mark_upload_attempted!(operation: nil, invoice_id: nil)
@@ -203,7 +332,8 @@ class BankConnection < ApplicationRecord
       attributes.merge!(last_error_class: nil, last_error_message: nil)
     end
 
-    update_status!(attributes)
+    updated = update_status!(attributes)
+    ensure_no_data_warning_notified!(now: now) if updated
   end
 
   def mark_error!(error, operation: nil, operation_kind: nil, **details)
@@ -405,8 +535,36 @@ class BankConnection < ApplicationRecord
     complete
   end
 
-  def ebics_advertised_payment_downloads
-    Billing::EBICS::Btf::PaymentDownload.advertised_services(capabilities)
+  def ebics_htd_downloads_checked?
+    h005 = capabilities.to_h.deep_stringify_keys.fetch("h005") { {} }.to_h
+    h005.key?("htd_btf_downloads") && h005.dig("admin_orders", "HTD", "status") == "ok"
+  end
+
+  def ebics_grace_period_elapsed?(now = Time.current)
+    activated_at = ebics_activated_at
+    activated_at.present? && activated_at <= now - NO_DATA_WARNING_GRACE_PERIOD
+  end
+
+  def no_data_warning_notified?
+    status_details.to_h.deep_stringify_keys.dig("no_data_warning", "notified_at").present?
+  end
+
+  def notify_no_data_warning!(recipients)
+    recipients.each do |admin|
+      AdminMailer
+        .with(admin: admin, connection: self)
+        .ebics_no_data_warning_email
+        .deliver_later
+    end
+  end
+
+  def notify_no_data_recovery!(recipients)
+    recipients.each do |admin|
+      AdminMailer
+        .with(admin: admin)
+        .ebics_data_recovered_email
+        .deliver_later
+    end
   end
 
   def ebics_sepa_direct_debit_upload_advertised?(operation)

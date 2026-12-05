@@ -117,16 +117,10 @@ class BankConnection::FinalizationNotification < ApplicationRecord
   def mail_message
     case recipient
     when "initiating_admin"
-      admin = initiating_admin
+      admin = bank_connection.initiating_admin
       AdminMailer.with(admin: admin, connection: bank_connection).ebics_setup_finalized_email if admin
     when "ultra_admin"
       EBICSOnboardingMailer.with(connection: bank_connection).finalized_notification_email
     end
-  end
-
-  def initiating_admin
-    status = bank_connection.status_details.to_h.dig("onboarding").to_h.deep_stringify_keys
-    Admin.find_by(id: status["initiated_by_admin_id"]) ||
-      Admin.find_by(email: status["initiated_by_admin_email"])
   end
 end

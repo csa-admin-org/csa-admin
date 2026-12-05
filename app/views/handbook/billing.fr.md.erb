@@ -328,7 +328,7 @@ Si elle reste sur **En attente de la banque**, demandez à la banque si la lettr
 
 #### Tant que la connexion n'est pas active {#ebics-meanwhile}
 
-Utilisez [l'importation manuelle](#manual-import) pour les paiements qui arrivent avant la mise en service, et pour les paiements antérieurs encore à enregistrer. Faites-le tant que **"Importation manuelle"** est visible sur la page des paiements. Cette section disparaît une fois la connexion active, et CSA Admin récupère ensuite les nouveaux fichiers chaque nuit. Si la connexion est déjà active et que des paiements plus anciens manquent, [contactez-moi](/support).
+Utilisez [l'importation manuelle](#manual-import) pour les paiements qui arrivent avant la mise en service, et pour les paiements antérieurs encore à enregistrer. **"Importation manuelle"** reste disponible sur la page des paiements pendant 30 jours après l'activation pour combler un éventuel écart antérieur à EBICS, et CSA Admin récupère les nouveaux fichiers chaque nuit. Si des paiements plus anciens manquent encore par la suite, [contactez-moi](/support).
 
 Les paiements sans numéro de référence se saisissent toujours à la main.
 
@@ -342,9 +342,25 @@ Vous pouvez saisir le [QR-IBAN](#qr-iban) dans [les paramètres de facturation](
 Vous pouvez saisir l'IBAN dans [les paramètres de facturation](/settings#invoice) avant qu'EBICS soit prêt, et commencer à facturer. Si vous passez d'un ancien compte à un nouveau, les nouvelles factures utilisent le nouvel IBAN. Les paiements qui arrivent encore sur l'ancien compte doivent être importés manuellement jusqu'à ce que ces factures soient fermées. Les deux peuvent se faire en parallèle, tant que la connexion EBICS n'est pas encore active.
 <!-- /country:!CH -->
 
+### Quand EBICS ne renvoie aucune donnée {#ebics-no-data}
+
+Un avertissement d'absence de données signifie que la connexion EBICS est active, mais que la banque n'a pas activé le format de rapport de paiement attendu sur le contrat ou n'a encore livré aucun fichier de paiement après environ 7 jours. Une fois qu'une connexion a déjà importé des paiements, les périodes calmes entre deux facturations ne déclenchent pas cet avertissement.
+
+Dans certaines banques, l'activation de l'accès EBICS et l'activation de l'envoi quotidien des fichiers de paiement sont deux étapes distinctes. Même si la connexion apparaît comme active, aucun fichier n'est livré tant que la banque n'a pas activé la génération des rapports pour le compte.
+
+<!-- country:CH -->
+Contactez votre banque et demandez-lui de vérifier que l'envoi quotidien des rapports de paiement **camt.054** via EBICS 3.0 (H005/BTF) est activé pour votre compte (version 2019/08 ou 2009/04).
+<!-- /country:CH -->
+
+<!-- country:!CH -->
+Contactez votre banque et demandez-lui de vérifier que l'envoi quotidien des relevés de fin de journée **camt.053** via EBICS 3.0 (H005/BTF) est activé pour votre compte.
+<!-- /country:!CH -->
+
+En attendant, continuez à enregistrer les paiements avec [l'importation manuelle](#manual-import) depuis [la page des paiements](/payments). Le panneau **"Importation manuelle"** reste visible tant que l'avertissement est actif, puis pendant 7 jours après l'arrivée des premières données EBICS, afin de pouvoir importer les paiements antérieurs.
+
 ### Importation manuelle {#manual-import}
 
-Quand l'importation automatique via [EBICS](https://www.six-group.com/fr/products-services/banking-services/standardization.html#scrollTo=ebics) n'est pas encore active, téléchargez un fichier camt.053, camt.054 ou mt940 depuis votre e-banking et importez-le depuis [la page des paiements](/payments), section **"Importation manuelle"** dans la colonne de droite. Répétez l'opération environ une fois par semaine jusqu'à ce qu'EBICS soit actif. La section est masquée une fois la connexion active.
+Quand l'importation automatique via [EBICS](https://www.six-group.com/fr/products-services/banking-services/standardization.html#scrollTo=ebics) n'est pas encore active, pendant les 30 premiers jours après l'activation ou tant qu'un [avertissement d'absence de données](#ebics-no-data) est actif, téléchargez un fichier camt.053, camt.054 ou mt940 depuis votre e-banking et importez-le depuis [la page des paiements](/payments), section **"Importation manuelle"** dans la colonne de droite. Répétez l'opération environ une fois par semaine jusqu'à ce que l'importation automatique reçoive des fichiers.
 
 <!-- country:CH -->
 Pour les factures QR, préférez un camt.054, ou un camt.053 qui contient encore chaque référence QR. Un camt.053 très agrégé peut lister les montants sans les références, et les factures restent alors ouvertes.

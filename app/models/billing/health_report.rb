@@ -87,7 +87,7 @@ class Billing::HealthReport
   end
 
   def health_label(connection)
-    status = connection.health_status.to_s
+    status = connection.effective_health_status(now: now)
     "#{HEALTH_EMOJI.fetch(status, "⚪")} #{status.presence || "unknown"}"
   end
 
@@ -127,6 +127,7 @@ class Billing::HealthReport
 
   def notes_label(connection)
     notes = []
+    notes << no_data_warning_note(connection) if connection.ebics?
     notes << key_rotation_note(connection) if connection.ebics?
     notes << connection.last_error_class if connection.last_error_class.present?
     notes.compact_blank.join("; ").presence || "—"
@@ -140,6 +141,16 @@ class Billing::HealthReport
   def provider_candidates(connection)
     credentials = connection.credentials.to_h.deep_stringify_keys
     [ connection.provider, connection.name, credentials["host_id"] ].compact_blank
+  end
+
+  def no_data_warning_note(connection)
+    return unless connection.ebics_no_data_warning?(now: now)
+
+    if connection.ebics_payment_download_missing?
+      "#{connection.ebics_payment_report_format} not advertised"
+    else
+      "no payment data yet"
+    end
   end
 
   def key_rotation_note(connection)

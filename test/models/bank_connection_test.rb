@@ -561,6 +561,315 @@ class BankConnectionTest < ActiveSupport::TestCase
     assert_includes connection.errors[:active], "is already used by another bank connection"
   end
 
+  test "triggers no-data warning after 7-day grace period and notifies once until recovery" do
+    admin = admins(:super)
+    travel_to Time.zone.local(2026, 7, 1, 10, 0) do
+      connection = BankConnection.create!(
+        provider: "ebics",
+        active: true,
+        state: "ready",
+        health_status: "healthy",
+        credentials: ebics_credentials,
+        settings: h005_settings,
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => Time.current.iso8601,
+            "initiated_by_admin_id" => admin.id,
+            "initiated_by_admin_email" => admin.email
+          }
+        })
+      operation = Billing::EBICS::Operation.btf(
+        Billing::EBICS::Btf::Presets.camt053(service_name: "EOP", scope: "DE"))
+
+      travel 6.days
+      assert_no_enqueued_emails do
+        connection.mark_no_data!(operation: operation)
+      end
+      connection.reload
+      assert_equal "healthy", connection.health_status
+      assert_not connection.ebics_no_data_warning?
+
+      travel 2.days
+      assert_difference -> { AdminMailer.deliveries.size }, 1 do
+        perform_enqueued_jobs { connection.mark_no_data!(operation: operation) }
+      end
+      mail = AdminMailer.deliveries.last
+      assert_equal [ admin.email ], mail.to
+      assert_equal "admin-ebics-no-data-warning", mail.tag
+      connection.reload
+      assert_equal "warning", connection.health_status
+      assert connection.ebics_no_data_warning?
+      assert_equal "warning", connection.effective_health_status
+      assert_equal "no_data", connection.status_details.dig("no_data_warning", "reason")
+
+      # Subsequent no-data fetches keep the warning without sending daily emails
+      travel 1.day
+      assert_no_enqueued_emails do
+        connection.mark_no_data!(operation: operation)
+      end
+
+      # Healthy capabilities check does not clear an active no-data warning
+      assert_no_enqueued_emails do
+        connection.mark_capabilities_checked!(
+          report: {
+            "country_code" => "CH",
+            "h005" => {
+              "admin_orders" => { "HTD" => { "status" => "ok" } },
+              "htd_btf_downloads" => [
+                {
+                  "admin_order_type" => "BTD",
+                  "service" => Billing::EBICS::Btf::Presets.camt054(service_name: "REP", scope: "CH", version: "04").except("order_type")
+                }
+              ]
+            }
+          },
+          status: "healthy",
+          warnings: [])
+      end
+      assert_equal "warning", connection.reload.health_status
+
+      # First data arrival records first_import_succeeded_at and sends recovery once
+      assert_difference -> { AdminMailer.deliveries.size }, 1 do
+        perform_enqueued_jobs { connection.mark_import_succeeded!(operation: operation, files_count: 1) }
+      end
+      mail = AdminMailer.deliveries.last
+      assert_equal [ admin.email ], mail.to
+      assert_equal "admin-ebics-data-recovered", mail.tag
+      connection.reload
+      assert_equal "healthy", connection.health_status
+      assert_not connection.ebics_no_data_warning?
+      first_succeeded = connection.first_import_succeeded_at
+      assert first_succeeded.present?
+
+      # Later imports keep first_import_succeeded_at and do not resend recovery
+      travel 2.days
+      assert_no_enqueued_emails do
+        connection.mark_import_succeeded!(operation: operation, files_count: 1)
+      end
+      assert_equal first_succeeded, connection.reload.first_import_succeeded_at
+
+      # Going quiet for weeks after prior data never re-triggers no-data warning
+      travel 40.days
+      assert_no_enqueued_emails do
+        connection.mark_no_data!(operation: operation)
+      end
+      connection.reload
+      assert_equal "healthy", connection.health_status
+      assert_not connection.ebics_no_data_warning?
+    end
+  end
+
+  test "triggers no-data warning immediately when camt report is missing or HTD order list is empty" do
+    admin = admins(:super)
+    admin.update!(notifications: [ "invoice_overpaid" ])
+    connection = BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: ebics_credentials,
+      settings: h005_settings)
+
+    assert_difference -> { AdminMailer.deliveries.size }, 1 do
+      perform_enqueued_jobs do
+        connection.mark_capabilities_checked!(
+          report: {
+            "country_code" => "CH",
+            "h005" => {
+              "admin_orders" => { "HTD" => { "status" => "ok" } },
+              "htd_btf_downloads" => [],
+              "haa_available_downloads" => []
+            }
+          },
+          status: "warning",
+          warnings: [ "Configured EBICS BTF operation is no longer advertised" ])
+      end
+    end
+    mail = AdminMailer.deliveries.last
+    assert_equal [ admin.email ], mail.to
+    assert_equal "admin-ebics-no-data-warning", mail.tag
+
+    connection.reload
+    assert connection.ebics_payment_download_missing?
+    assert connection.ebics_no_data_warning?
+    assert_equal "empty_order_list", connection.ebics_no_data_warning_reason
+    assert_equal "empty_order_list", connection.status_details.dig("no_data_warning", "reason")
+
+    assert_no_enqueued_emails do
+      connection.ensure_no_data_warning_notified!
+    end
+
+    # Errored HTD with an empty download list is not treated as missing reports
+    errored_htd = BankConnection.new(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      settings: h005_settings,
+      capabilities: {
+        "h005" => {
+          "admin_orders" => { "HTD" => { "status" => "error" } },
+          "htd_btf_downloads" => []
+        }
+      })
+    assert_not errored_htd.ebics_payment_download_missing?
+  end
+
+  test "healthy capabilities check after transient error still triggers no-data warning past grace" do
+    travel_to Time.zone.local(2026, 7, 10, 10, 0) do
+      admin = admins(:super)
+      connection = BankConnection.create!(
+        provider: "ebics",
+        active: true,
+        state: "ready",
+        health_status: "errored",
+        credentials: ebics_credentials,
+        settings: h005_settings,
+        last_no_data_at: 2.days.ago,
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => 9.days.ago.iso8601,
+            "initiated_by_admin_id" => admin.id,
+            "initiated_by_admin_email" => admin.email
+          }
+        })
+
+      assert_difference -> { AdminMailer.deliveries.size }, 1 do
+        perform_enqueued_jobs do
+          connection.mark_capabilities_checked!(
+            report: {
+              "country_code" => "CH",
+              "h005" => {
+                "admin_orders" => { "HTD" => { "status" => "ok" } },
+                "htd_btf_downloads" => [
+                  {
+                    "admin_order_type" => "BTD",
+                    "service" => Billing::EBICS::Btf::Presets.camt054(service_name: "REP", scope: "CH", version: "04").except("order_type")
+                  }
+                ]
+              }
+            },
+            status: "healthy",
+            warnings: [])
+        end
+      end
+      mail = AdminMailer.deliveries.last
+      assert_equal [ admin.email ], mail.to
+      assert_equal "admin-ebics-no-data-warning", mail.tag
+
+      connection.reload
+      assert_equal "warning", connection.health_status
+      assert connection.ebics_no_data_warning?
+    end
+  end
+
+  test "no-data warning recipients prefer initiating admin and fall back to invoice notifications" do
+    initiating = admins(:super)
+    billing_admin = admins(:external)
+    billing_admin.update!(notifications: [ "invoice_third_overdue_notice" ])
+
+    with_initiator = BankConnection.new(
+      provider: "ebics",
+      status_details: {
+        "onboarding" => {
+          "initiated_by_admin_id" => initiating.id,
+          "initiated_by_admin_email" => initiating.email
+        }
+      })
+    assert_equal [ initiating ], with_initiator.no_data_warning_recipients
+
+    without_initiator = BankConnection.new(provider: "ebics")
+    assert_includes without_initiator.no_data_warning_recipients, billing_admin
+    assert_not_includes without_initiator.no_data_warning_recipients, initiating
+
+    EmailSuppression.create!(
+      email: initiating.email,
+      stream_id: "outbound",
+      reason: "HardBounce",
+      origin: "Recipient")
+    assert_includes with_initiator.no_data_warning_recipients, billing_admin
+    assert_not_includes with_initiator.no_data_warning_recipients, initiating
+  end
+
+  test "manual payment import stays available after activation, during warning, and 7 days after first data" do
+    travel_to Time.zone.local(2026, 7, 1, 10, 0) do
+      connection = BankConnection.create!(
+        provider: "ebics",
+        active: true,
+        state: "ready",
+        health_status: "healthy",
+        credentials: ebics_credentials,
+        settings: h005_settings,
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => Time.current.iso8601
+          }
+        })
+
+      # Within 30 days after activation, even when working
+      assert connection.manual_payment_import_allowed?
+      assert Current.org.manual_payment_import?
+
+      connection.mark_import_succeeded!(files_count: 1)
+      travel 15.days
+      assert connection.manual_payment_import_allowed?
+
+      # Past 30 days after activation and past 7 days after first data
+      travel 20.days
+      assert_not connection.manual_payment_import_allowed?
+      assert_not Current.org.manual_payment_import?
+
+      # Delayed first data: stays visible during warning (>30d) and for 7 days after first data
+      connection.update_columns(
+        last_import_succeeded_at: nil,
+        last_no_data_at: Time.current,
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => 40.days.ago.iso8601
+          }
+        })
+      assert connection.ebics_no_data_warning?
+      assert connection.manual_payment_import_allowed?
+
+      connection.mark_import_succeeded!(files_count: 1)
+      assert_not connection.ebics_no_data_warning?
+      assert connection.manual_payment_import_allowed?
+
+      travel 6.days
+      assert connection.manual_payment_import_allowed?
+
+      travel 2.days
+      assert_not connection.manual_payment_import_allowed?
+
+      # Re-activation after a later warning keeps manual import open for 7 days from recovery
+      connection.update_columns(
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => 60.days.ago.iso8601
+          },
+          "last_import" => {
+            "first_succeeded_at" => 50.days.ago.iso8601
+          },
+          "no_data_warning" => {
+            "notified_at" => 2.days.ago.iso8601,
+            "reason" => "missing_payment_reports"
+          }
+        })
+      connection.mark_import_succeeded!(files_count: 1)
+      assert connection.manual_payment_import_allowed?
+
+      travel 6.days
+      assert connection.manual_payment_import_allowed?
+
+      travel 2.days
+      assert_not connection.manual_payment_import_allowed?
+    end
+  end
+
   private
 
   def h005_settings

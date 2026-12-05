@@ -127,6 +127,13 @@ class HandbookSearchTest < ActiveSupport::TestCase
     assert_equal "Billing", match[:page_title]
   end
 
+  test "search finds H3 heading for EBICS no data" do
+    results = Handbook.search("no data", locale: :en)
+
+    match = results.find { |r| r[:name] == "billing" && r[:anchor] == "ebics-no-data" }
+    assert match, "Expected a subtitle match for H3 'When EBICS returns no data'"
+  end
+
   test "search finds H3 heading for manual import" do
     results = Handbook.search("manual import", locale: :en)
 

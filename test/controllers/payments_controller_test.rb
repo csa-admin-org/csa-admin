@@ -58,6 +58,82 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("active_admin.resources.organization.bank_connection.health_status.healthy", locale: admins(:super).language)
     assert_includes response.body, "data-status=\"healthy\""
     assert_not_includes response.body, "<th>#{I18n.t("active_admin.resources.organization.bank_connection.health", locale: admins(:super).language)}</th>"
+    assert_select ".admin-warning-pane", count: 0
+    assert_select "form[action=?]", import_payments_path, count: 1
+  end
+
+  test "payments index shows warning pane and manual import while in no-data warning state" do
+    BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "warning",
+      credentials: synthetic_ebics_credentials,
+      settings: h005_payment_settings,
+      last_no_data_at: 1.hour.ago,
+      status_details: {
+        "onboarding" => {
+          "state" => "finalized",
+          "finalized_at" => 40.days.ago.iso8601
+        }
+      })
+    login admins(:super)
+
+    get payments_path
+
+    assert_response :success
+    assert_select ".admin-page-warning > .admin-warning-pane", count: 1
+    assert_select ".admin-warning-pane a[href=?]", organization_path(anchor: "bank_connection")
+    assert_select ".admin-warning-pane a[href=?]", handbook_page_path("billing", anchor: "ebics-no-data")
+    assert_select ".admin-warning-pane", text: /daily camt\.054 report delivery/
+    assert_select "#automatic_payments_processing_sidebar_section p.is-warning a[href=?]", organization_path(anchor: "bank_connection")
+    assert_select "#automatic_payments_processing_sidebar_section p.is-warning", text: /camt\.054/
+    assert_not_includes response.body, I18n.t("active_admin.shared.sidebar_section.automatic_payments_processing_text", locale: admins(:super).language)
+    assert_select "form[action=?]", import_payments_path, count: 1
+  end
+
+  test "payments sidebar shows errored recap with settings link when bank connection is errored" do
+    BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "errored",
+      credentials: synthetic_ebics_credentials,
+      settings: h005_payment_settings)
+    login admins(:super)
+
+    get payments_path
+
+    assert_response :success
+    assert_select "#automatic_payments_processing_sidebar_section p.is-alert a[href=?]", organization_path(anchor: "bank_connection")
+    assert_not_includes response.body, I18n.t("active_admin.shared.sidebar_section.automatic_payments_processing_text", locale: admins(:super).language)
+  end
+
+  test "payments index hides manual import after 30 days once EBICS data has been received for over 7 days" do
+    BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: synthetic_ebics_credentials,
+      settings: h005_payment_settings,
+      last_import_succeeded_at: 2.days.ago,
+      status_details: {
+        "onboarding" => {
+          "state" => "finalized",
+          "finalized_at" => 40.days.ago.iso8601
+        },
+        "last_import" => {
+          "first_succeeded_at" => 10.days.ago.iso8601
+        }
+      })
+    login admins(:super)
+
+    get payments_path
+
+    assert_response :success
+    assert_select ".admin-warning-pane", count: 0
+    assert_select "form[action=?]", import_payments_path, count: 0
   end
 
   test "show embeds the linked invoice PDF" do

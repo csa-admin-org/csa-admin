@@ -30,6 +30,52 @@ class EBICSOnboardingMailerPreviewTest < ActionMailer::TestCase
         "Payment automation health is shown in the bank connection settings.",
         "Review bank connection settings"
       ]
+
+    camt_missing_mail = preview.ebics_no_data_warning_camt_missing_email
+    assert_preview_email camt_missing_mail,
+      subject: "No payment data received over EBICS",
+      to: "admin@csa-admin.org",
+      body: [
+        "does not offer camt.054 payment reports on this contract",
+        "enable daily camt.054 report delivery over EBICS",
+        "Read the handbook guide"
+      ]
+    assert_not_includes camt_missing_mail.body.decoded, "empty_order_list:"
+    assert_not_includes camt_missing_mail.body.decoded, "has not enabled any payment download reports"
+
+    empty_list_mail = preview.ebics_no_data_warning_empty_order_list_email
+    assert_preview_email empty_list_mail,
+      subject: "No payment data received over EBICS",
+      to: "admin@csa-admin.org",
+      body: [
+        "has not enabled any payment download reports on this contract yet",
+        "enable daily camt.054 report delivery over EBICS",
+        "Read the handbook guide"
+      ]
+    assert_not_includes empty_list_mail.body.decoded, "missing_payment_reports:"
+    assert_not_includes empty_list_mail.body.decoded, "does not offer camt.054 payment reports"
+
+    after_grace_mail = preview.ebics_no_data_warning_after_grace_email
+    assert_preview_email after_grace_mail,
+      subject: "No payment data received over EBICS",
+      to: "admin@csa-admin.org",
+      body: [
+        "no camt.054 payment data has been returned by the bank yet",
+        "check that daily camt.054 report delivery over EBICS is active",
+        "Read the handbook guide"
+      ]
+    assert_not_includes after_grace_mail.body.decoded, "no_data:"
+    assert_not_includes after_grace_mail.body.decoded, "does not offer camt.054 payment reports"
+
+    recovered_mail = preview.ebics_data_recovered_email
+    assert_preview_email recovered_mail,
+      subject: "EBICS payment data received",
+      to: "admin@csa-admin.org",
+      body: [
+        "started receiving payment data from the bank",
+        "7 days",
+        "View payments"
+      ]
   end
 
   test "ultra-admin EBICS onboarding previews render" do

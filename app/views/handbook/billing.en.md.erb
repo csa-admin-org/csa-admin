@@ -328,7 +328,7 @@ If it stays on **Waiting for bank**, ask the bank whether the signed letter was 
 
 #### Until the connection is active {#ebics-meanwhile}
 
-Use [manual import](#manual-import) for payments that arrive before go-live, and for any earlier payments you still need to record. Do that while **"Manual Import"** is still on the payments page. That section is hidden once the connection is active, and CSA Admin then fetches new files each night. If the connection is already active and older payments are missing, [contact me](/support).
+Use [manual import](#manual-import) for payments that arrive before go-live, and for any earlier payments you still need to record. **"Manual Import"** stays available on the payments page for 30 days after activation so you can fill any gap from before EBICS went live, and CSA Admin fetches new files each night. If older payments are still missing after that, [contact me](/support).
 
 Payments with no reference number are still entered by hand.
 
@@ -342,9 +342,25 @@ You can enter the [QR-IBAN](#qr-iban) in [the invoice settings](/settings#invoic
 You can enter the IBAN in [the invoice settings](/settings#invoice) before EBICS is ready, and start invoicing. If you are moving from an old account to a new one, new invoices use the new IBAN. Payments that still arrive on the old account have to be imported manually until those invoices are closed. Both can run at the same time, while the EBICS connection is not yet active.
 <!-- /country:!CH -->
 
+### When EBICS returns no data {#ebics-no-data}
+
+A "no data" warning means the EBICS connection is active, but the bank has either not enabled the expected payment report format on the contract or has still returned no payment files after about 7 days. Once a connection has imported payments at least once, quiet periods between billing cycles do not trigger this warning.
+
+At some banks, activating the EBICS user and enabling daily payment file delivery are two separate steps. Even when the connection shows as active, no files are delivered until the bank turns on report generation for the account.
+
+<!-- country:CH -->
+Contact your bank and ask them to verify that daily **camt.054** payment report delivery over EBICS 3.0 (H005/BTF) is active for your account (version 2019/08 or 2009/04).
+<!-- /country:CH -->
+
+<!-- country:!CH -->
+Contact your bank and ask them to verify that daily end-of-day **camt.053** statement delivery over EBICS 3.0 (H005/BTF) is active for your account.
+<!-- /country:!CH -->
+
+In the meantime, keep recording payments with [manual import](#manual-import) from [the payments page](/payments). The **"Manual Import"** panel stays visible while the warning is active and for 7 days after EBICS data first arrives, so you can finish importing any earlier payments.
+
 ### Manual import {#manual-import}
 
-When automatic import via [EBICS](https://www.six-group.com/en/products-services/banking-services/standardization.html#scrollTo=ebics) is not active yet, download a camt.053, camt.054, or mt940 file from your e-banking and upload it from [the payments page](/payments), section **"Manual Import"** in the right column. Repeat this about once a week until EBICS is active. The section is hidden once the connection is active.
+When automatic import via [EBICS](https://www.six-group.com/en/products-services/banking-services/standardization.html#scrollTo=ebics) is not active yet, during the first 30 days after activation, or while a [no-data warning](#ebics-no-data) is active, download a camt.053, camt.054, or mt940 file from your e-banking and upload it from [the payments page](/payments), section **"Manual Import"** in the right column. Repeat this about once a week until automatic import is receiving files.
 
 <!-- country:CH -->
 For QR invoices, prefer camt.054, or a camt.053 that still contains each QR reference. A highly aggregated camt.053 statement can list amounts and leave out the references, so the invoices stay open.

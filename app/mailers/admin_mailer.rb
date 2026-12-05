@@ -71,6 +71,40 @@ class AdminMailer < ApplicationMailer
     end
   end
 
+  def ebics_no_data_warning_email
+    @admin = params[:admin]
+    connection = params[:connection]
+    reason = connection.status_details.to_h.deep_stringify_keys.dig("no_data_warning", "reason").presence ||
+      connection.ebics_no_data_warning_reason
+    I18n.with_locale(@admin.language) do
+      content = liquid_template.render(
+        "admin" => Liquid::AdminDrop.new(@admin),
+        "reason" => reason,
+        "report" => connection.ebics_payment_report_format,
+        "handbook_url" => handbook_page_url(:billing, anchor: "ebics-no-data", host: Current.org.admin_url),
+        "payments_url" => payments_url(host: Current.org.admin_url))
+      @signature = ultra_admin_signature
+      content_mail(content,
+        to: @admin.email,
+        subject: t(".subject"),
+        tag: "admin-ebics-no-data-warning")
+    end
+  end
+
+  def ebics_data_recovered_email
+    @admin = params[:admin]
+    I18n.with_locale(@admin.language) do
+      content = liquid_template.render(
+        "admin" => Liquid::AdminDrop.new(@admin),
+        "payments_url" => payments_url(host: Current.org.admin_url))
+      @signature = ultra_admin_signature
+      content_mail(content,
+        to: @admin.email,
+        subject: t(".subject"),
+        tag: "admin-ebics-data-recovered")
+    end
+  end
+
   def invoice_overpaid_email
     @admin = params[:admin]
     I18n.with_locale(@admin.language) do

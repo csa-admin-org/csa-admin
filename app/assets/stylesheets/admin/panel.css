@@ -333,6 +333,12 @@
 
     .file-field {
       margin-top: 0;
+      font-size: 0.75rem;
+      line-height: 1.25rem;
+
+      &::file-selector-button {
+        margin-inline-end: 0.5rem;
+      }
     }
   }
 

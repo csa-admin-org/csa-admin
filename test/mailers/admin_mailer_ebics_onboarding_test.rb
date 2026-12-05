@@ -50,6 +50,62 @@ class AdminMailerEBICSOnboardingTest < ActionMailer::TestCase
     assert_sanitized body
   end
 
+  test "ebics_no_data_warning_email explains the warning and links to handbook and payments" do
+    admin = admins(:super)
+    connection = onboarding_connection(
+      active: true,
+      state: "ready",
+      onboarding_state: "finalized",
+      settings: {
+        "protocol" => "H005",
+        "downloads" => {
+          "payments" => {
+            "mode" => "btf",
+            "btf" => Billing::EBICS::Btf::Presets.payment_download(country_code: "CH")
+          }
+        }
+      })
+
+    mail = AdminMailer
+      .with(admin: admin, connection: connection)
+      .ebics_no_data_warning_email
+
+    assert_equal [ admin.email ], mail.to
+    assert_equal "No payment data received over EBICS", mail.subject
+    assert_equal "admin-ebics-no-data-warning", mail.tag
+    body = mail.body.to_s
+    assert_includes body, "no camt.054 payment data has been returned by the bank yet"
+    assert_includes body, "check that daily camt.054 report delivery over EBICS is active"
+    assert_not_includes body, "empty_order_list:"
+    assert_includes body, "https://admin.acme.test/handbook/billing#ebics-no-data"
+    assert_includes body, "https://admin.acme.test/payments"
+    assert_ultra_admin_signature body
+    assert_sanitized body
+
+    # Prefers the persisted no_data_warning reason over recomputed capabilities
+    connection.status_details["no_data_warning"] = { "reason" => "empty_order_list" }
+    recorded_mail = AdminMailer.with(admin: admin, connection: connection).ebics_no_data_warning_email
+    assert_includes recorded_mail.body.to_s, "has not enabled any payment download reports on this contract yet"
+  end
+
+  test "ebics_data_recovered_email confirms data arrival and links to payments" do
+    admin = admins(:super)
+
+    mail = AdminMailer
+      .with(admin: admin)
+      .ebics_data_recovered_email
+
+    assert_equal [ admin.email ], mail.to
+    assert_equal "EBICS payment data received", mail.subject
+    assert_equal "admin-ebics-data-recovered", mail.tag
+    body = mail.body.to_s
+    assert_includes body, "started receiving payment data"
+    assert_includes body, "7 days"
+    assert_includes body, "https://admin.acme.test/payments"
+    assert_ultra_admin_signature body
+    assert_sanitized body
+  end
+
   test "EBICS setup emails use the standard French admin greeting" do
     admin = admins(:super)
     admin.update!(language: "fr")
@@ -57,7 +113,9 @@ class AdminMailerEBICSOnboardingTest < ActionMailer::TestCase
 
     mails = [
       AdminMailer.with(admin: admin, connection: connection).ebics_setup_submitted_email,
-      AdminMailer.with(admin: admin, connection: connection).ebics_setup_finalized_email
+      AdminMailer.with(admin: admin, connection: connection).ebics_setup_finalized_email,
+      AdminMailer.with(admin: admin, connection: connection).ebics_no_data_warning_email,
+      AdminMailer.with(admin: admin).ebics_data_recovered_email
     ]
 
     mails.each do |mail|
@@ -70,7 +128,7 @@ class AdminMailerEBICSOnboardingTest < ActionMailer::TestCase
 
   private
 
-  def onboarding_connection(active: false, state: "waiting_for_bank", onboarding_state: "waiting_for_bank")
+  def onboarding_connection(active: false, state: "waiting_for_bank", onboarding_state: "waiting_for_bank", settings: { "protocol" => "H005" })
     connection = BankConnection.new(
       provider: "ebics",
       name: "HOSTID",
@@ -85,7 +143,7 @@ class AdminMailerEBICSOnboardingTest < ActionMailer::TestCase
         "secret" => "VERY_SECRET_EBICS_SETUP_SECRET",
         "keys" => "-----BEGIN PRIVATE KEY-----\nPRIVATE KEY MATERIAL\n-----END PRIVATE KEY-----"
       },
-      settings: { "protocol" => "H005" },
+      settings: settings,
       status_details: {
         "onboarding" => {
           "state" => onboarding_state,

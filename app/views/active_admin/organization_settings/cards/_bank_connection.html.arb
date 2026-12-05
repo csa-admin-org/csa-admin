@@ -12,12 +12,14 @@ context.instance_eval do
         organization_settings_bank_connection_provider(bank_connection)
       end
       if organization_settings_bank_connection_payment_automation_warning?(bank_connection)
-        row(t("active_admin.resources.organization.bank_connection.payment_automation")) do
+        row(t("active_admin.resources.organization.bank_connection.payment_automation"), class: "is-stacked") do
           organization_settings_bank_connection_payment_automation(bank_connection)
         end
       end
-      row(t("active_admin.resources.organization.bank_connection.last_payment_import")) do
-        organization_settings_bank_connection_last_import(bank_connection)
+      unless bank_connection.ebics_no_data_warning?
+        row(t("active_admin.resources.organization.bank_connection.last_payment_import")) do
+          organization_settings_bank_connection_last_import(bank_connection)
+        end
       end
       if bank_connection.sepa_direct_debit_upload?
         row(t("active_admin.resources.organization.bank_connection.last_upload")) do

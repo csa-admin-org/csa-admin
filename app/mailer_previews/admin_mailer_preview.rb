@@ -83,6 +83,83 @@ class AdminMailerPreview < ActionMailer::Preview
     ).ebics_setup_finalized_email
   end
 
+  def ebics_no_data_warning_camt_missing_email
+    AdminMailer.with(
+      admin: ebics_admin,
+      connection: ebics_connection(
+        state: "ready",
+        active: true,
+        health_status: "warning",
+        onboarding_state: "finalized",
+        settings: ebics_payment_settings,
+        capabilities: {
+          "h005" => {
+            "admin_orders" => { "HTD" => { "status" => "ok" } },
+            "htd_btf_downloads" => [
+              {
+                "admin_order_type" => "BTD",
+                "service" => {
+                  "service_name" => "STM",
+                  "scope" => Current.org.country_code,
+                  "container" => "ZIP",
+                  "message_name" => "camt.052",
+                  "version" => "04"
+                }
+              }
+            ]
+          }
+        })
+    ).ebics_no_data_warning_email
+  end
+
+  def ebics_no_data_warning_empty_order_list_email
+    AdminMailer.with(
+      admin: ebics_admin,
+      connection: ebics_connection(
+        state: "ready",
+        active: true,
+        health_status: "warning",
+        onboarding_state: "finalized",
+        settings: ebics_payment_settings,
+        capabilities: {
+          "h005" => {
+            "admin_orders" => { "HTD" => { "status" => "ok" } },
+            "htd_btf_downloads" => [],
+            "haa_available_downloads" => []
+          }
+        })
+    ).ebics_no_data_warning_email
+  end
+
+  def ebics_no_data_warning_after_grace_email
+    AdminMailer.with(
+      admin: ebics_admin,
+      connection: ebics_connection(
+        state: "ready",
+        active: true,
+        health_status: "warning",
+        onboarding_state: "finalized",
+        settings: ebics_payment_settings,
+        capabilities: {
+          "h005" => {
+            "admin_orders" => { "HTD" => { "status" => "ok" } },
+            "htd_btf_downloads" => [
+              {
+                "admin_order_type" => "BTD",
+                "service" => ebics_payment_btf.except("order_type")
+              }
+            ]
+          }
+        },
+        finalized_at: 8.days.ago,
+        last_no_data_at: 1.hour.ago)
+    ).ebics_no_data_warning_email
+  end
+
+  def ebics_data_recovered_email
+    AdminMailer.with(admin: ebics_admin).ebics_data_recovered_email
+  end
+
   def invoice_overpaid_email
     admin = Admin.new(
       id: 1,
@@ -333,7 +410,16 @@ class AdminMailerPreview < ActionMailer::Preview
       email: "admin@csa-admin.org")
   end
 
-  def ebics_connection(state: "waiting_for_bank", active: false, health_status: "unknown", onboarding_state: "waiting_for_bank")
+  def ebics_connection(
+    state: "waiting_for_bank",
+    active: false,
+    health_status: "unknown",
+    onboarding_state: "waiting_for_bank",
+    settings: { "protocol" => "H005" },
+    capabilities: {},
+    finalized_at: 5.minutes.ago,
+    last_no_data_at: nil
+  )
     BankConnection.new(
       id: 42,
       provider: "ebics",
@@ -342,8 +428,27 @@ class AdminMailerPreview < ActionMailer::Preview
       state: state,
       health_status: health_status,
       credentials: ebics_credentials,
-      settings: { "protocol" => "H005" },
-      status_details: ebics_status_details(onboarding_state))
+      settings: settings,
+      capabilities: capabilities,
+      last_no_data_at: last_no_data_at,
+      status_details: ebics_status_details(onboarding_state, finalized_at: finalized_at))
+  end
+
+  def ebics_payment_settings
+    {
+      "protocol" => "H005",
+      "downloads" => {
+        "payments" => {
+          "mode" => "btf",
+          "btf" => ebics_payment_btf
+        }
+      }
+    }
+  end
+
+  def ebics_payment_btf
+    country_code = Current.org.country_code.in?(%w[CH DE]) ? Current.org.country_code : "CH"
+    Billing::EBICS::Btf::Presets.payment_download(country_code: country_code)
   end
 
   def ebics_credentials
@@ -357,7 +462,7 @@ class AdminMailerPreview < ActionMailer::Preview
     }
   end
 
-  def ebics_status_details(state)
+  def ebics_status_details(state, finalized_at: 5.minutes.ago)
     {
       "onboarding" => {
         "state" => state,
@@ -367,7 +472,7 @@ class AdminMailerPreview < ActionMailer::Preview
         "initiated_by_admin_email" => "admin@csa-admin.org",
         "ini_submitted_at" => 58.minutes.ago.iso8601,
         "hia_submitted_at" => 57.minutes.ago.iso8601,
-        "finalized_at" => (5.minutes.ago.iso8601 if state == "finalized")
+        "finalized_at" => (finalized_at.iso8601 if state == "finalized")
       }.compact
     }
   end

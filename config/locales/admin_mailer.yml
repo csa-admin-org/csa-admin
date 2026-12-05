@@ -62,6 +62,94 @@ _:
         _de: Wie läuft es mit der Demo?
         _it: Come va con la demo?
         _nl: Hoe gaat het met de demo?
+    ebics_data_recovered_email:
+      greeting:
+        _en: Hello {{ admin.name }},
+        _fr: Salut {{ admin.name }},
+        _de: Hallo {{ admin.name }},
+        _it: Ciao {{ admin.name }},
+        _nl: Hallo {{ admin.name }},
+      manual_import_paragraph:
+        _en: Manual import remains available on the payments page for 7 days if earlier payments still need to be imported.
+        _fr: L'importation manuelle reste disponible sur la page des paiements pendant 7 jours si des paiements antérieurs doivent encore être importés.
+        _de: Der manuelle Import bleibt auf der Zahlungsseite noch 7 Tage verfügbar, falls frühere Zahlungen noch importiert werden müssen.
+        _it: L'importazione manuale rimane disponibile sulla pagina dei pagamenti per 7 giorni se occorre ancora importare pagamenti precedenti.
+        _nl: Handmatige import blijft nog 7 dagen beschikbaar op de betalingenpagina als eerdere betalingen nog moeten worden geïmporteerd.
+      payments_button:
+        _en: View payments
+        _fr: Voir les paiements
+        _de: Zahlungen anzeigen
+        _it: Vedere i pagamenti
+        _nl: Betalingen bekijken
+      recovered_paragraph:
+        _en: 'Good news: the EBICS connection has started receiving payment data from the bank. Automatic payment import is now working.'
+        _fr: 'Bonne nouvelle: la connexion EBICS reçoit désormais des données de paiement de la banque. L''importation automatique des paiements fonctionne.'
+        _de: 'Gute Nachricht: Die EBICS-Verbindung empfängt nun Zahlungsdaten von der Bank. Der automatische Zahlungsimport funktioniert jetzt.'
+        _it: 'Buone notizie: la connessione EBICS ha iniziato a ricevere dati di pagamento dalla banca. L''importazione automatica dei pagamenti ora funziona.'
+        _nl: 'Goed nieuws: de EBICS-verbinding ontvangt nu betalingsgegevens van de bank. De automatische betalingsimport werkt nu.'
+      subject:
+        _en: EBICS payment data received
+        _fr: Données de paiement EBICS reçues
+        _de: EBICS-Zahlungsdaten empfangen
+        _it: Dati di pagamento EBICS ricevuti
+        _nl: EBICS-betalingsgegevens ontvangen
+    ebics_no_data_warning_email:
+      action_paragraph:
+        missing_payment_reports:
+          _en: Contact the bank to enable daily {{ report }} report delivery over EBICS for the account.
+          _fr: Contactez la banque pour activer l'envoi quotidien des rapports {{ report }} via EBICS pour le compte.
+          _de: Die Bank kontaktieren, um die tägliche Zustellung der {{ report }}-Reports über EBICS für das Konto zu aktivieren.
+          _it: Contattate la banca per attivare l'invio giornaliero dei report {{ report }} tramite EBICS per il conto.
+          _nl: De bank contacteren om de dagelijkse levering van {{ report }}-rapporten via EBICS voor de rekening te activeren.
+        no_data:
+          _en: Contact the bank to check that daily {{ report }} report delivery over EBICS is active for the account.
+          _fr: Contactez la banque pour vérifier que l'envoi quotidien des rapports {{ report }} via EBICS est bien activé pour le compte.
+          _de: Die Bank kontaktieren, um sicherzustellen, dass die tägliche Zustellung der {{ report }}-Reports über EBICS für das Konto aktiviert ist.
+          _it: Contattate la banca per verificare che l'invio giornaliero dei report {{ report }} tramite EBICS sia attivo per il conto.
+          _nl: De bank contacteren om te controleren of de dagelijkse levering van {{ report }}-rapporten via EBICS voor de rekening is geactiveerd.
+      greeting:
+        _en: Hello {{ admin.name }},
+        _fr: Salut {{ admin.name }},
+        _de: Hallo {{ admin.name }},
+        _it: Ciao {{ admin.name }},
+        _nl: Hallo {{ admin.name }},
+      handbook_button:
+        _en: Read the handbook guide
+        _fr: Consulter le guide dans le manuel
+        _de: Anleitung im Handbuch lesen
+        _it: Consultare la guida nel manuale
+        _nl: Handleiding raadplegen
+      manual_import_paragraph:
+        _en: In the meantime, you can keep recording payments with manual import from the <a href="{{ payments_url }}">payments page</a>.
+        _fr: En attendant, vous pouvez continuer à enregistrer les paiements avec l'importation manuelle depuis la <a href="{{ payments_url }}">page des paiements</a>.
+        _de: In der Zwischenzeit lassen sich Zahlungen weiterhin über den manuellen Import auf der <a href="{{ payments_url }}">Zahlungsseite</a> erfassen.
+        _it: Nel frattempo potete continuare a registrare i pagamenti con l'importazione manuale dalla <a href="{{ payments_url }}">pagina dei pagamenti</a>.
+        _nl: In de tussentijd kunnen betalingen worden vastgelegd via de handmatige import op de <a href="{{ payments_url }}">betalingenpagina</a>.
+      subject:
+        _en: No payment data received over EBICS
+        _fr: Aucune donnée de paiement reçue via EBICS
+        _de: Keine Zahlungsdaten über EBICS empfangen
+        _it: Nessun dato di pagamento ricevuto tramite EBICS
+        _nl: Geen betalingsgegevens ontvangen via EBICS
+      warning_paragraph:
+        empty_order_list:
+          _en: The EBICS connection is active, but the bank has not enabled any payment download reports on this contract yet.
+          _fr: La connexion EBICS est active, mais la banque n'a encore activé aucun rapport de paiement sur ce contrat.
+          _de: Die EBICS-Verbindung ist aktiv, aber die Bank hat auf diesem Vertrag noch keine Zahlungsreports zum Abruf freigeschaltet.
+          _it: La connessione EBICS è attiva, ma la banca non ha ancora attivato alcun report di pagamento su questo contratto.
+          _nl: De EBICS-verbinding is actief, maar de bank heeft op dit contract nog geen betalingsrapporten voor download geactiveerd.
+        missing_payment_reports:
+          _en: The EBICS connection is active, but the bank does not offer {{ report }} payment reports on this contract.
+          _fr: La connexion EBICS est active, mais la banque ne propose pas de rapports de paiement en {{ report }} sur ce contrat.
+          _de: Die EBICS-Verbindung ist aktiv, aber die Bank bietet auf diesem Vertrag keine {{ report }}-Zahlungsreports an.
+          _it: La connessione EBICS è attiva, ma la banca non offre report di pagamento in {{ report }} su questo contratto.
+          _nl: De EBICS-verbinding is actief, maar de bank biedt op dit contract geen {{ report }}-betalingsrapporten aan.
+        no_data:
+          _en: The EBICS connection is active, but no {{ report }} payment data has been returned by the bank yet.
+          _fr: La connexion EBICS est active, mais la banque n'a encore renvoyé aucune donnée de paiement en {{ report }}.
+          _de: Die EBICS-Verbindung ist aktiv, aber die Bank hat noch keine {{ report }}-Zahlungsdaten geliefert.
+          _it: La connessione EBICS è attiva, ma la banca non ha ancora restituito dati di pagamento in {{ report }}.
+          _nl: De EBICS-verbinding is actief, maar de bank heeft nog geen {{ report }}-betalingsgegevens geleverd.
     ebics_setup_finalized_email:
       finalized_paragraph:
         _en: 'Good news: the bank has activated the EBICS connection.'

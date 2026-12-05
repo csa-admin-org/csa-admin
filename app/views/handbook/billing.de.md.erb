@@ -329,7 +329,7 @@ Wenn sie auf **Warten auf Bank** bleibt, frag die Bank, ob der unterschriebene B
 
 #### Solange die Verbindung nicht aktiv ist {#ebics-meanwhile}
 
-Nutze den [manuellen Import](#manual-import) für Zahlungen, die vor der Aktivierung eingehen, und für frühere Zahlungen, die Du noch erfassen musst. Mach das, solange **"Manuelle Import"** auf der Zahlungsseite steht. Dieser Abschnitt verschwindet, sobald die Verbindung aktiv ist. CSA Admin holt neue Dateien dann jede Nacht. Wenn die Verbindung schon aktiv ist und ältere Zahlungen fehlen, [frag mich](/support).
+Nutze den [manuellen Import](#manual-import) für Zahlungen, die vor der Aktivierung eingehen, und für frühere Zahlungen, die Du noch erfassen musst. **"Manuelle Import"** bleibt nach der Aktivierung 30 Tage lang auf der Zahlungsseite verfügbar, damit Du allfällige Lücken vor dem EBICS-Start schliessen kannst, während CSA Admin neue Dateien jede Nacht holt. Wenn danach noch ältere Zahlungen fehlen, [frag mich](/support).
 
 Zahlungen ohne Referenznummer erfasst Du weiterhin von Hand.
 
@@ -343,9 +343,25 @@ Du kannst die [QR-IBAN](#qr-iban) in [den Rechnungseinstellungen](/settings#invo
 Du kannst die IBAN in [den Rechnungseinstellungen](/settings#invoice) eintragen, bevor EBICS bereit ist, und mit dem Fakturieren beginnen. Wenn Du von einem alten Konto auf ein neues wechselst, nutzen neue Rechnungen die neue IBAN. Zahlungen, die noch auf dem alten Konto eingehen, müssen von Hand importiert werden, bis diese Rechnungen geschlossen sind. Beides kann gleichzeitig laufen, solange die EBICS-Verbindung noch nicht aktiv ist.
 <!-- /country:!CH -->
 
+### Wenn EBICS keine Daten liefert {#ebics-no-data}
+
+Eine Warnung wegen fehlender Daten bedeutet, dass die EBICS-Verbindung zwar aktiv ist, die Bank aber entweder das erwartete Zahlungsreport-Format im Vertrag nicht freigeschaltet hat oder nach rund 7 Tagen noch keine Zahlungsdateien über EBICS geliefert hat. Sobald eine Verbindung mindestens einmal Zahlungen importiert hat, lösen ruhige Phasen zwischen Abrechnungen diese Warnung nicht aus.
+
+Bei manchen Banken sind die Aktivierung des EBICS-Zugangs und die Freischaltung der täglichen Dateizustellung zwei getrennte Schritte. Selbst wenn die Verbindung als aktiv angezeigt wird, kommen keine Dateien an, solange die Bank die Report-Erstellung für das Konto nicht eingeschaltet hat.
+
+<!-- country:CH -->
+Frag bei Deiner Bank nach, ob die tägliche Zustellung von **camt.054**-Zahlungsreports über EBICS 3.0 (H005/BTF) für Dein Konto aktiviert ist (Version 2019/08 oder 2009/04).
+<!-- /country:CH -->
+
+<!-- country:!CH -->
+Frag bei Deiner Bank nach, ob die tägliche Zustellung von **camt.053**-Tagesauszügen über EBICS 3.0 (H005/BTF) für Dein Konto aktiviert ist.
+<!-- /country:!CH -->
+
+In der Zwischenzeit kannst Du Zahlungen weiterhin über den [manuellen Import](#manual-import) auf [der Zahlungsseite](/payments) erfassen. Der Bereich **"Manuelle Import"** bleibt während der Warnung sichtbar und noch 7 Tage nach dem ersten Eingang von EBICS-Daten, damit Du frühere Zahlungen nachtragen kannst.
+
 ### Manueller Import {#manual-import}
 
-Wenn der automatische Import über [EBICS](https://www.six-group.com/de/products-services/banking-services/standardization.html#scrollTo=ebics) noch nicht aktiv ist, lade eine camt.053-, camt.054- oder mt940-Datei aus Deinem E-Banking herunter und lade sie auf [der Zahlungsseite](/payments) hoch, Abschnitt **"Manuelle Import"** in der rechten Spalte. Wiederhole das etwa einmal pro Woche, bis EBICS aktiv ist. Der Abschnitt ist versteckt, sobald die Verbindung aktiv ist.
+Wenn der automatische Import über [EBICS](https://www.six-group.com/de/products-services/banking-services/standardization.html#scrollTo=ebics) noch nicht aktiv ist, während der ersten 30 Tage nach der Aktivierung oder solange eine [Warnung wegen fehlender Daten](#ebics-no-data) aktiv ist, lade eine camt.053-, camt.054- oder mt940-Datei aus Deinem E-Banking herunter und lade sie auf [der Zahlungsseite](/payments) hoch, Abschnitt **"Manuelle Import"** in der rechten Spalte. Wiederhole das etwa einmal pro Woche, bis der automatische Import Dateien empfängt.
 
 <!-- country:CH -->
 Für QR-Rechnungen nimm bevorzugt camt.054, oder einen camt.053, der noch jede QR-Referenz enthält. Ein stark zusammengefasster camt.053 kann Beträge listen und die Referenzen weglassen. Die Rechnungen bleiben dann offen.

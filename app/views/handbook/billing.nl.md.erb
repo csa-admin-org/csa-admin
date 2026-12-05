@@ -329,7 +329,7 @@ Als die op **Wachten op bank** blijft, vraag je de bank of de ondertekende brief
 
 #### Tot de verbinding actief is {#ebics-meanwhile}
 
-Gebruik [handmatige import](#manual-import) voor betalingen die vóór de activatie binnenkomen, en voor eerdere betalingen die je nog moet vastleggen. Doe dat zolang **"Handmatige import"** op de betalingenpagina staat. Die sectie verdwijnt zodra de verbinding actief is, en CSA Admin haalt daarna elke nacht nieuwe bestanden op. Als de verbinding al actief is en oudere betalingen ontbreken, [vraag het mij](/support).
+Gebruik [handmatige import](#manual-import) voor betalingen die vóór de activatie binnenkomen, en voor eerdere betalingen die je nog moet vastleggen. **"Handmatige import"** blijft 30 dagen na de activatie zichtbaar op de betalingenpagina zodat je een eventueel gat van vóór EBICS kunt opvullen, terwijl CSA Admin elke nacht nieuwe bestanden ophaalt. Als er daarna nog oudere betalingen ontbreken, [vraag het mij](/support).
 
 Betalingen zonder referentienummer voer je nog steeds met de hand in.
 
@@ -343,9 +343,25 @@ Je kunt de [QR-IBAN](#qr-iban) in [de factureringsinstellingen](/settings#invoic
 Je kunt het IBAN in [de factureringsinstellingen](/settings#invoice) invullen voordat EBICS klaar is, en beginnen met factureren. Als je van een oude rekening naar een nieuwe gaat, gebruiken nieuwe facturen het nieuwe IBAN. Betalingen die nog op de oude rekening binnenkomen, moet je met de hand importeren tot die facturen gesloten zijn. Beide kunnen tegelijk lopen, zolang de EBICS-verbinding nog niet actief is.
 <!-- /country:!CH -->
 
+### Als EBICS geen gegevens levert {#ebics-no-data}
+
+Een waarschuwing voor ontbrekende gegevens betekent dat de EBICS-verbinding actief is, maar dat de bank het verwachte betalingsrapportformaat niet op het contract heeft vrijgegeven of na ongeveer 7 dagen nog geen betalingsbestanden via EBICS heeft geleverd. Zodra een verbinding minstens één keer betalingen heeft geïmporteerd, veroorzaken rustige periodes tussen facturaties deze waarschuwing niet.
+
+Bij sommige banken zijn het activeren van de EBICS-toegang en het aanzetten van de dagelijkse bestandslevering twee aparte stappen. Zelfs als de verbinding als actief wordt getoond, komen er geen bestanden binnen zolang de bank het aanmaken van rapporten voor de rekening niet heeft ingeschakeld.
+
+<!-- country:CH -->
+Neem contact op met je bank en vraag om te controleren of de dagelijkse levering van **camt.054**-betalingsrapporten via EBICS 3.0 (H005/BTF) voor je rekening is geactiveerd (versie 2019/08 of 2009/04).
+<!-- /country:CH -->
+
+<!-- country:!CH -->
+Neem contact op met je bank en vraag om te controleren of de dagelijkse levering van **camt.053**-dagafschriften via EBICS 3.0 (H005/BTF) voor je rekening is geactiveerd.
+<!-- /country:!CH -->
+
+In de tussentijd kun je betalingen blijven vastleggen met [handmatige import](#manual-import) vanaf [de betalingenpagina](/payments). Het paneel **"Handmatige import"** blijft zichtbaar zolang de waarschuwing actief is en nog 7 dagen nadat de eerste EBICS-gegevens zijn binnengekomen, zodat je eerdere betalingen nog kunt importeren.
+
 ### Handmatige import {#manual-import}
 
-Als automatische import via [EBICS](https://www.six-group.com/en/products-services/banking-services/standardization.html#scrollTo=ebics) nog niet actief is, download je een camt.053-, camt.054- of mt940-bestand uit je e-banking en upload je het vanaf [de betalingenpagina](/payments), sectie **"Handmatige import"** in de rechterkolom. Herhaal dit ongeveer eenmaal per week tot EBICS actief is. De sectie is verborgen zodra de verbinding actief is.
+Als automatische import via [EBICS](https://www.six-group.com/en/products-services/banking-services/standardization.html#scrollTo=ebics) nog niet actief is, tijdens de eerste 30 dagen na activatie of zolang een [waarschuwing voor ontbrekende gegevens](#ebics-no-data) actief is, download je een camt.053-, camt.054- of mt940-bestand uit je e-banking en upload je het vanaf [de betalingenpagina](/payments), sectie **"Handmatige import"** in de rechterkolom. Herhaal dit ongeveer eenmaal per week totdat automatische import bestanden ontvangt.
 
 <!-- country:CH -->
 Voor QR-facturen gebruik je bij voorkeur camt.054, of een camt.053 die nog elke QR-referentie bevat. Een sterk samengevoegd camt.053 kan bedragen tonen en de referenties weglaten, zodat de facturen open blijven.
