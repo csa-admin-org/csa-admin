@@ -47,8 +47,97 @@
       0 2px 4px -2px rgb(0 0 0 / 0.1);
 
     &.warning {
-      border-color: var(--color-red-500);
-      background-color: var(--color-danger-soft);
+      border-color: var(--color-orange-300);
+      background-color: var(--color-orange-50);
+      color: var(--color-orange-950);
+
+      &:where(.dark, .dark *) {
+        border-color: var(--color-orange-800);
+        background-color: var(--color-orange-950);
+        color: var(--color-orange-100);
+      }
+
+      a:not(.btn) {
+        text-decoration-color: var(--color-orange-400);
+
+        &:hover {
+          color: var(--color-orange-700);
+        }
+
+        &:where(.dark, .dark *) {
+          text-decoration-color: var(--color-orange-500);
+
+          &:hover {
+            color: var(--color-orange-300);
+          }
+        }
+      }
+
+      .panel-actions {
+        a,
+        button {
+          color: var(--color-orange-400);
+
+          &:hover {
+            color: var(--color-orange-700);
+          }
+
+          &:where(.dark, .dark *) {
+            color: var(--color-orange-400);
+
+            &:hover {
+              color: var(--color-orange-200);
+            }
+          }
+        }
+      }
+    }
+
+    &.alert {
+      border-color: var(--color-red-300);
+      background-color: var(--color-red-50);
+      color: var(--color-red-950);
+
+      &:where(.dark, .dark *) {
+        border-color: var(--color-red-800);
+        background-color: var(--color-red-950);
+        color: var(--color-red-100);
+      }
+
+      a:not(.btn) {
+        text-decoration-color: var(--color-red-400);
+
+        &:hover {
+          color: var(--color-red-700);
+        }
+
+        &:where(.dark, .dark *) {
+          text-decoration-color: var(--color-red-500);
+
+          &:hover {
+            color: var(--color-red-300);
+          }
+        }
+      }
+
+      .panel-actions {
+        a,
+        button {
+          color: var(--color-red-400);
+
+          &:hover {
+            color: var(--color-red-700);
+          }
+
+          &:where(.dark, .dark *) {
+            color: var(--color-red-400);
+
+            &:hover {
+              color: var(--color-red-200);
+            }
+          }
+        }
+      }
     }
 
     &.basket-shift {

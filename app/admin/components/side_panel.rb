@@ -6,7 +6,8 @@ class SidePanel < ActiveAdmin::Component
   def build(title, *args)
     args = args.extract_options!
     action = args.delete(:action) if args.key?(:action)
-    add_class args.delete(:class) if args.key?(:class)
+    panel_class = args.delete(:class)
+    add_class panel_class if panel_class.present?
     super(*args)
     add_class "panel admin-side-panel"
     if title.present?

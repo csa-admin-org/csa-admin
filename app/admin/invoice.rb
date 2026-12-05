@@ -122,7 +122,7 @@ ActiveAdmin.register Invoice do
   end
 
   sidebar :open_and_not_sent, only: :index, if: -> { params[:scope].in?([ nil, "open" ]) && Invoice.open.not_sent.any? } do
-    side_panel nil, class: "warning" do
+    side_panel nil, class: "alert" do
       para do
         t("active_admin.shared.sidebar_section.invoice_open_not_sent_text_html",
           count: Invoice.open.not_sent.count,

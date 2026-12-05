@@ -101,11 +101,16 @@ ActiveAdmin.register Payment do
       safe_join([ t(".automatic_payments_processing"), organization_settings_bank_connection_health(bank_connection) ])
     end
 
-    side_panel title, action: settings_action do
+    panel_class = case bank_connection.effective_health_status
+    when "warning" then "warning"
+    when "errored" then "alert"
+    end
+
+    side_panel title, action: settings_action, class: panel_class do
       settings_url = organization_path(anchor: "bank_connection")
       case bank_connection.effective_health_status
       when "warning"
-        para class: "is-warning" do
+        para do
           if bank_connection.ebics_no_data_warning?
             t(".automatic_payments_processing_no_data_warning_html",
               report: bank_connection.ebics_payment_report_format,
@@ -115,7 +120,7 @@ ActiveAdmin.register Payment do
           end
         end
       when "errored"
-        para class: "is-alert" do
+        para do
           t(".automatic_payments_processing_errored_html", settings_url: settings_url)
         end
       else

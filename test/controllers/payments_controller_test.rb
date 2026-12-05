@@ -58,6 +58,8 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("active_admin.resources.organization.bank_connection.health_status.healthy", locale: admins(:super).language)
     assert_includes response.body, "data-status=\"healthy\""
     assert_not_includes response.body, "<th>#{I18n.t("active_admin.resources.organization.bank_connection.health", locale: admins(:super).language)}</th>"
+    assert_select "#automatic_payments_processing_sidebar_section .panel.warning", count: 0
+    assert_select "#automatic_payments_processing_sidebar_section .panel.alert", count: 0
     assert_select ".admin-warning-pane", count: 0
     assert_select "form[action=?]", import_payments_path, count: 1
   end
@@ -86,8 +88,8 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-warning-pane a[href=?]", organization_path(anchor: "bank_connection")
     assert_select ".admin-warning-pane a[href=?]", handbook_page_path("billing", anchor: "ebics-no-data")
     assert_select ".admin-warning-pane", text: /daily camt\.054 report delivery/
-    assert_select "#automatic_payments_processing_sidebar_section p.is-warning a[href=?]", organization_path(anchor: "bank_connection")
-    assert_select "#automatic_payments_processing_sidebar_section p.is-warning", text: /camt\.054/
+    assert_select "#automatic_payments_processing_sidebar_section .panel.warning p a[href=?]", organization_path(anchor: "bank_connection")
+    assert_select "#automatic_payments_processing_sidebar_section .panel.warning p", text: /camt\.054/
     assert_not_includes response.body, I18n.t("active_admin.shared.sidebar_section.automatic_payments_processing_text", locale: admins(:super).language)
     assert_select "form[action=?]", import_payments_path, count: 1
   end
@@ -105,7 +107,7 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
     get payments_path
 
     assert_response :success
-    assert_select "#automatic_payments_processing_sidebar_section p.is-alert a[href=?]", organization_path(anchor: "bank_connection")
+    assert_select "#automatic_payments_processing_sidebar_section .panel.alert p a[href=?]", organization_path(anchor: "bank_connection")
     assert_not_includes response.body, I18n.t("active_admin.shared.sidebar_section.automatic_payments_processing_text", locale: admins(:super).language)
   end
 
@@ -132,6 +134,8 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
     get payments_path
 
     assert_response :success
+    assert_select "#automatic_payments_processing_sidebar_section .panel.warning", count: 0
+    assert_select "#automatic_payments_processing_sidebar_section .panel.alert", count: 0
     assert_select ".admin-warning-pane", count: 0
     assert_select "form[action=?]", import_payments_path, count: 0
   end

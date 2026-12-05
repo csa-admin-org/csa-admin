@@ -224,7 +224,7 @@ ActiveAdmin.register Member do
                   # A missing or expired card is refused on the member form.
                   # Cap, depot, and a discarded program can still change after the save.
                   unless reason == :card
-                    para t("active_admin.resource.show.price_reduction_skipped", reason: t("price_reductions.skip_reasons.#{reason}")), class: "alert alert-warning"
+                    para t("active_admin.resource.show.price_reduction_skipped", reason: t("price_reductions.skip_reasons.#{reason}")), class: "waiting-notice is-warning"
                   end
                 end
               end

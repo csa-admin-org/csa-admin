@@ -25,7 +25,7 @@ ActiveAdmin.before_load do |app|
           if: -> { Current.org.shop_admin_only },
           only: :index
         ) do
-          side_panel nil, class: "warning" do
+          side_panel t("active_admin.shared.sidebar_section.shop_admin_only"), class: "warning" do
             para do
               t("active_admin.shared.sidebar_section.shop_admin_only_text_html")
             end
