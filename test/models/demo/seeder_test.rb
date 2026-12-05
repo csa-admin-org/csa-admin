@@ -609,6 +609,136 @@ class Demo::SeederTest < ActiveSupport::TestCase
     end
   end
 
+  test "reset_organization_settings! resets localized basket content titles, notes, and defaults for every demo language" do
+    expected = {
+      "de" => {
+        title: "Dein Anteilsinhalt",
+        note: "Keine Garantie, Last-Minute-Änderungen sind möglich",
+        extra_title: "Solidaritätspreis",
+        extra_public_title: "Solidarität",
+        extra_label: "+ {{ extra | ceil }}.00/Anteil",
+        invoice_info: "Zahlbar innerhalb von 30 Tagen, herzlichen Dank.",
+        email_footer: "Falls Du Fragen oder Anmerkungen hast",
+        email_signature: "Bis bald,",
+        creditor_name: "Demo Bauernhof",
+        sepa_info: "Der Betrag wird per SEPA-Lastschrift eingezogen."
+      },
+      "fr" => {
+        title: "Contenu de votre panier",
+        note: "Sans garantie, des changements de dernière minute sont possibles",
+        extra_title: "Prix solidaire",
+        extra_public_title: "Solidarité",
+        extra_label: "+ {{ extra | ceil }}.00/panier",
+        invoice_info: "Payable dans les 30 jours, avec nos remerciements.",
+        email_footer: "En cas de questions ou remarques",
+        email_signature: "Au plaisir,",
+        creditor_name: "Ferme Démo",
+        sepa_info: nil
+      },
+      "en" => {
+        title: "Your basket contents",
+        note: "No guarantee, last-minute changes are possible",
+        extra_title: "Solidarity price",
+        extra_public_title: "Solidarity",
+        extra_label: "+ {{ extra | ceil }}.00/basket",
+        invoice_info: "Payable within 30 days, with our thanks.",
+        email_footer: "If you have any questions or comments",
+        email_signature: "Best regards,",
+        creditor_name: "Demo Farm",
+        sepa_info: nil
+      },
+      "it" => {
+        title: "Contenuto della tua cesta",
+        note: "Nessuna garanzia, sono possibili cambiamenti dell'ultimo minuto",
+        extra_title: "Prezzo solidale",
+        extra_public_title: "Solidarietà",
+        extra_label: "+ {{ extra | ceil }}.00/cesta",
+        invoice_info: "Pagabile entro 30 giorni, con le nostre ringraziamenti.",
+        email_footer: "Se hai domande o commenti",
+        email_signature: "Saluti,",
+        creditor_name: "Fattoria Demo",
+        sepa_info: nil
+      },
+      "nl" => {
+        title: "Inhoud van je pakket",
+        note: "Geen garantie, last-minute wijzigingen zijn mogelijk",
+        extra_title: "Solidariteitsprijs",
+        extra_public_title: "Solidariteit",
+        extra_label: "+ {{ extra | ceil }}.00/pakket",
+        invoice_info: "Betaalbaar binnen 30 dagen, met dank.",
+        email_footer: "Als je vragen of opmerkingen hebt",
+        email_signature: "Met vriendelijke groet,",
+        creditor_name: "Demo Boerderij",
+        sepa_info: nil
+      }
+    }
+
+    expected.each do |locale, values|
+      org(
+        languages: [ "en" ],
+        basket_i18n_scopes: { "en" => "bag", locale => "bag" },
+        basket_content_member_visible: false,
+        basket_content_member_visible_hours_before: 12,
+        basket_content_member_titles: { "en" => "Your pocket contents", locale => "Your pocket contents" },
+        basket_content_member_notes: { "en" => "No guarantee, last-minute changes are possible", locale => "No guarantee, last-minute changes are possible" },
+        member_form_delivery_cycle_labels: { "en" => "Custom cycle label", locale => "Custom cycle label" },
+        new_member_fee_descriptions: { "en" => "Custom fee", locale => "Custom fee" })
+      Current.org.update!("member_form_price_reductions_text_#{locale}" => "Custom reduction text")
+      Current.org # warm Current.org cache with pre-reset state
+
+      with_demo_tenant do
+        Tenant.stub(:demo_language, locale) do
+          Demo::Seeder.new.send(:reset_organization_settings!)
+        end
+      end
+
+      reset_org = Organization.instance
+      assert_equal [ locale ], reset_org.languages
+      assert reset_org.basket_content_member_visible?
+      assert_equal 168, reset_org.basket_content_member_visible_hours_before
+      assert reset_org.basket_content_member_display_quantity?
+      assert_not reset_org.basket_content_member_display_product_url?
+      I18n.with_locale(locale) do
+        assert_equal values[:title], reset_org.basket_content_member_title
+        assert_equal values[:note], reset_org.basket_content_member_note
+        assert_equal values[:extra_title], reset_org.basket_price_extra_title
+        assert_equal values[:extra_public_title], reset_org.basket_price_extra_public_title
+        assert_includes reset_org.basket_price_extra_label, values[:extra_label]
+        assert_equal values[:invoice_info], reset_org.invoice_info
+        assert_includes reset_org.email_footer, values[:email_footer]
+        assert_includes reset_org.email_footer, values[:creditor_name]
+        assert_includes reset_org.email_signature, values[:email_signature]
+        if values[:sepa_info]
+          assert_equal values[:sepa_info], reset_org.invoice_sepa_info
+        else
+          assert_nil reset_org.invoice_sepa_info
+        end
+      end
+      assert_equal({}, reset_org[:member_form_delivery_cycle_labels])
+      assert_equal({}, reset_org[:new_member_fee_descriptions])
+      assert_equal({}, reset_org[:privacy_policy_urls])
+      assert_empty reset_org.send("member_form_price_reductions_text_#{locale}")
+    end
+  ensure
+    Faker::Config.locale = :en
+  end
+
+  test "reset_organization_settings! succeeds even when basket_content_member_titles is blank before reset" do
+    org(languages: [ "en" ], basket_content_member_titles: {}, basket_content_member_notes: {})
+
+    with_demo_tenant do
+      Tenant.stub(:demo_language, "de") do
+        Demo::Seeder.new.send(:reset_organization_settings!)
+      end
+    end
+
+    reset_org = Organization.instance
+    assert_equal "Dein Anteilsinhalt", reset_org.basket_content_member_title("de")
+    assert_equal "Keine Garantie, Last-Minute-Änderungen sind möglich", reset_org.basket_content_member_note("de")
+  ensure
+    Faker::Config.locale = :en
+  end
+
   private
 
   def create_sepa_mandate

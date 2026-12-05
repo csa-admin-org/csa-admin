@@ -47,9 +47,9 @@ class Demo::Seeder
     "Small" => { "en" => "Small", "fr" => "Petit", "de" => "Klein" },
     "Medium" => { "en" => "Medium", "fr" => "Moyen", "de" => "Mittel" },
     "Large" => { "en" => "Large", "fr" => "Grand", "de" => "Gross" },
-    "Small basket (1-2 people)" => { "en" => "Small basket (1-2 people)", "fr" => "Petit panier (1-2 personnes)", "de" => "Kleiner Korb (1-2 Personen)" },
-    "Medium basket (3-4 people)" => { "en" => "Medium basket (3-4 people)", "fr" => "Panier moyen (3-4 personnes)", "de" => "Mittlerer Korb (3-4 Personen)" },
-    "Large basket (5+ people)" => { "en" => "Large basket (5+ people)", "fr" => "Grand panier (5+ personnes)", "de" => "Grosser Korb (5+ Personen)" },
+    "Small basket (1-2 people)" => { "en" => "Small basket (1-2 people)", "fr" => "Petit panier (1-2 personnes)", "de" => "Kleiner Anteil (1-2 Personen)" },
+    "Medium basket (3-4 people)" => { "en" => "Medium basket (3-4 people)", "fr" => "Panier moyen (3-4 personnes)", "de" => "Mittlerer Anteil (3-4 Personen)" },
+    "Large basket (5+ people)" => { "en" => "Large basket (5+ people)", "fr" => "Grand panier (5+ personnes)", "de" => "Grosser Anteil (5+ Personen)" },
     "Farm pickup" => { "en" => "Farm pickup", "fr" => "Retrait à la ferme", "de" => "Abholung am Hof" },
     "Pick up at the farm" => { "en" => "Pick up at the farm", "fr" => "Retrait directement à la ferme", "de" => "Direkte Abholung am Hof" },
     "Market" => { "en" => "Market", "fr" => "Marché", "de" => "Markt" },
@@ -93,13 +93,25 @@ class Demo::Seeder
     "Sunny Acres Apiary" => { "en" => "Sunny Acres Apiary", "fr" => "Rucher des Acres Ensoleillées", "de" => "Sonnige Äcker Imkerei" },
     "Valley Orchard" => { "en" => "Valley Orchard", "fr" => "Verger de la Vallée", "de" => "Tal-Obstgarten" },
     "Green Thumb Gardens" => { "en" => "Green Thumb Gardens", "fr" => "Jardins Main Verte", "de" => "Grüner Daumen Gärten" },
-    "Solidarity price" => { "en" => "Solidarity price", "fr" => "Prix solidaire", "de" => "Solidaritätspreis" },
-    "Solidarity" => { "en" => "Solidarity", "fr" => "Solidarité", "de" => "Solidarität" },
+    "Solidarity price" => {
+      "en" => "Solidarity price",
+      "fr" => "Prix solidaire",
+      "de" => "Solidaritätspreis",
+      "it" => "Prezzo solidale",
+      "nl" => "Solidariteitsprijs"
+    },
+    "Solidarity" => {
+      "en" => "Solidarity",
+      "fr" => "Solidarité",
+      "de" => "Solidarität",
+      "it" => "Solidarietà",
+      "nl" => "Solidariteit"
+    },
     "News from the farm" => { "en" => "News from the farm", "fr" => "Nouvelles de la ferme", "de" => "Neuigkeiten vom Hof" },
     "newsletter_content" => {
       "en" => "<p>Dear {{ member.name }},</p><br><p>We hope you're enjoying your baskets! The season is going well and we're excited to share some updates with you.</p><p>See you soon at the farm!</p>",
-      "fr" => "<p>Chers {{ member.name }},</p><br><p>Nous espérons que vous appréciez vos paniers ! La saison se passe bien et nous sommes ravis de partager quelques nouvelles avec vous.</p><p>À bientôt à la ferme !</p>",
-      "de" => "<p>Liebe {{ member.name }},</p><br><p>Wir hoffen, dass Ihnen Ihre Körbe gefallen! Die Saison läuft gut und wir freuen uns, einige Neuigkeiten mit Ihnen zu teilen.</p><p>Bis bald auf dem Hof!</p>"
+      "fr" => "<p>Chers {{ member.name }},</p><br><p>Nous espérons que vous appréciez vos paniers! La saison se passe bien et nous sommes ravis de partager quelques nouvelles avec vous.</p><p>À bientôt à la ferme!</p>",
+      "de" => "<p>Hallo {{ member.name }},</p><br><p>Wir hoffen, dass Dir Deine Anteile gefallen! Die Saison läuft gut und wir freuen uns, einige Neuigkeiten mit Dir zu teilen.</p><p>Bis bald auf dem Hof!</p>"
     },
     "bidding_round_failed_info" => {
       "de" => "<p>Erste Beitragsrunde der Saison. Bitte legt euren Beitrag fest, damit wir den Bedarf des Hofs decken können.</p>"
@@ -112,7 +124,9 @@ class Demo::Seeder
   CREDITOR_INFO = {
     "en" => { name: "Demo Farm", street: "42 Farm Street", zip: "2300", city: "La Chaux-de-Fonds" },
     "fr" => { name: "Ferme Démo", street: "Rue de la Ferme 42", zip: "2300", city: "La Chaux-de-Fonds" },
-    "de" => { name: "Demo Bauernhof", street: "Hofstrasse 42", zip: "30159", city: "Hannover" }
+    "de" => { name: "Demo Bauernhof", street: "Hofstrasse 42", zip: "30159", city: "Hannover" },
+    "it" => { name: "Fattoria Demo", street: "Via della Fattoria 42", zip: "6900", city: "Lugano" },
+    "nl" => { name: "Demo Boerderij", street: "Boerderijstraat 42", zip: "3511", city: "Utrecht" }
   }.freeze
 
   ACTIVE_MEMBERS_COUNT = 20

@@ -9,9 +9,12 @@ module Demo::Seeder::Organization
     log "Resetting organization settings..."
 
     org = ::Organization.instance
-    org.update!(organization_reset_attributes)
+    org.languages = [ @org_language ]
+    Current.org = org
+    org.assign_attributes(organization_reset_attributes)
     org.send(:set_defaults)
     org.send(:set_basket_price_extra_defaults)
+    org.send(:set_basket_content_member_defaults)
     org.save!
     clear_organization_rich_texts!(org)
   end
@@ -66,9 +69,11 @@ module Demo::Seeder::Organization
       sepa_creditor_identifier: germany? ? "DE98ZZZ09999999999" : nil,
       bank_reference: nil,
       iban: germany? ? "DE87200500001234567890" : "CH5530024123456789012",
-      invoice_sepa_info: germany? ? "Der Betrag wird per SEPA-Lastschrift eingezogen." : nil,
+      invoice_sepa_infos: germany? ? { "de" => "Der Betrag wird per SEPA-Lastschrift eingezogen." } : {},
       invoice_document_names: {},
       invoice_membership_summary_only: false,
+      new_member_fee: nil,
+      new_member_fee_descriptions: {},
       vat_number: nil,
       vat_membership_rate: nil,
       vat_activity_rate: nil,
@@ -94,9 +99,10 @@ module Demo::Seeder::Organization
       member_come_from_form_mode: "visible",
       charter_urls: {},
       statutes_urls: {},
-      privacy_policy_url: {},
+      privacy_policy_urls: {},
       terms_of_service_url: "https://csa-admin.org",
       member_information_titles: {},
+      member_form_delivery_cycle_labels: {},
       social_network_urls: ""
     }
   end
@@ -139,11 +145,14 @@ module Demo::Seeder::Organization
       activity_availability_limit_in_days: 3,
       activity_participation_deletion_deadline_in_days: nil,
       activity_phone: nil,
+      basket_content_member_visible: true,
+      basket_content_member_visible_hours_before: 168,
+      basket_content_member_display_quantity: true,
+      basket_content_member_display_product_url: false,
       basket_price_extras: "0, 2, 4, 6",
       basket_price_extra_titles: translated_text("Solidarity price"),
       basket_price_extra_public_titles: translated_text("Solidarity"),
       basket_price_extra_texts: {},
-      basket_price_extra_label_details: {},
       basket_price_extra_dynamic_pricing: nil,
       bidding_round_basket_size_price_min_percentage: germany? ? 50 : 0,
       bidding_round_basket_size_price_max_percentage: germany? ? 50 : 100,
@@ -162,7 +171,7 @@ module Demo::Seeder::Organization
   end
 
   def creditor_info
-    Demo::Seeder::CREDITOR_INFO.fetch(@org_language)
+    Demo::Seeder::CREDITOR_INFO.fetch(@org_language) { Demo::Seeder::CREDITOR_INFO.fetch("en") }
   end
 
   def germany?
@@ -178,6 +187,7 @@ module Demo::Seeder::Organization
       member_form_extra_text
       member_form_complements_text
       member_form_activity_participations_text
+      member_form_price_reductions_text
       absence_extra_text
       shop_text
     ]
