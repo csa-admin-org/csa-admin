@@ -4,9 +4,10 @@ ActiveAdmin.register BasketContent do
   menu \
     priority: 5,
     label: -> {
+      label = Basket.model_name.human(count: 2)
       [
-        icon("shopping-bag", class: "admin-nav-icon is-text"),
-        Basket.model_name.human(count: 2)
+        icon("shopping-bag", title: label, class: "admin-nav-icon is-text"),
+        content_tag(:span, label, class: "admin-nav-label is-primary")
       ].join.html_safe
     },
     url: -> { smart_basket_contents_path }

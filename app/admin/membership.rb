@@ -2,9 +2,10 @@
 
 ActiveAdmin.register Membership do
   menu priority: 3, label: -> {
+    label = Membership.model_name.human(count: 2)
     [
-      icon("calendar-range", class: "admin-nav-icon is-text"),
-      Membership.model_name.human(count: 2)
+      icon("calendar-range", title: label, class: "admin-nav-icon is-text"),
+      content_tag(:span, label, class: "admin-nav-label is-primary")
     ].join.html_safe
   }
 

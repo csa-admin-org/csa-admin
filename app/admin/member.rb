@@ -2,9 +2,10 @@
 
 ActiveAdmin.register Member do
   menu priority: 2, label: -> {
+    label = Member.model_name.human(count: 2)
     [
-      icon("users", class: "admin-nav-icon is-text"),
-      Member.model_name.human(count: 2)
+      icon("users", title: label, class: "admin-nav-icon is-text"),
+      content_tag(:span, label, class: "admin-nav-label is-primary")
     ].join.html_safe
   }, url: -> { pending_members_menu_path }
 

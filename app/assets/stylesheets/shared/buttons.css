@@ -85,6 +85,14 @@
     line-height: 1.25rem;
     color: color-mix(in oklch, var(--color-white) 75%, transparent);
 
+    @media (width >= 48rem) {
+      width: 2rem;
+    }
+
+    @media (width >= 64rem) {
+      width: 2.25rem;
+    }
+
     &:hover {
       color: var(--color-white);
     }
