@@ -12,70 +12,70 @@ Native no-build CSS served by Propshaft (`admin.css` / `member.css` importing `s
 - **Classes:** name the thing, not the paint (`.btn`, `.status-tag`, `.panel`). Prefix portal chrome (`member-app`, `member-nav`, `admin-*`) and Stimulus state maps (`member-menu-open`); page widgets stay unprefixed (`shop-cart`, `billing-card`).
 - **Utilities:** tiny helpers live in `shared/utilities.css` (`is-*`, `cluster`/`stack`, `icon-*`, type helpers). Do not grow a spacing scale in HTML. Tooltip/menu visibility is nested (`.tooltip.is-visible`).
 - **ActiveAdmin gem markup:** style with descendant selectors; do not fork gem templates to rename classes.
-- **Spacing & media queries:** members page gutter uses `--inline-space` (`1rem` mobile, `1ch` from `48rem`) with matching bleeds; Formtastic and tables stay `rem` (do not find-replace `rem`). Repeat breakpoint `rem` values in `@media` (`48rem` / `64rem` / `40rem`); `@custom-media` waits for a newer Safari floor (currently 16.6).
+- **Spacing & media queries:** members page gutter uses `--inline-space` (`1rem` mobile, `1ch` from `48rem`) with matching bleeds; Formtastic and tables stay `rem` (do not find-replace `rem`). Repeat breakpoint `rem` values in `@media` (`40rem` / `48rem` / `64rem` / `70rem`); `@custom-media` waits for a newer Safari floor (currently 16.6).
 
 ## Icons
 
-- **Source:** [Lucide](https://lucide.dev) SVGs in `app/assets/images/icons/{name}.svg` (24×24, `stroke-width="1.5"`, no `class` — enforced by `DesignConventionsTest`). Two non-Lucide exceptions: `banknotes` (Heroicon, plural bills) and `redo-off` (hand-made "no renewal").
-- **Usage:** render via `icon("name")`, `panel "Title", icon: "name"`, or `f.inputs "Title", icon: "name"` (place `icon:` before extra options; titled fieldsets only). Size and mute icons in CSS (`.icon-5` / `.panel-title-icon`).
+- **Source:** [Lucide](https://lucide.dev) SVGs in `app/assets/images/icons/{name}.svg` (24×24, `stroke-width="1.5"`, no `class` — enforced by `DesignConventionsTest`, which exempts `logo.svg`). Non-Lucide exceptions: `logo.svg` (brand mark), `banknotes` (Heroicon, plural bills), and `redo-off` (hand-made, basket shift declined).
+- **Usage:** render via `icon("name")`, `panel "Title", icon: "name"`, or `f.inputs "Title", icon: "name"` (place `icon:` before extra options; titled fieldsets only). Size and mute icons in CSS (`.icon-5` / `.panel-title-icon` / `.fieldset-title-icon`).
 - **Consistency:** one icon per concept across nav, panels, and fieldsets. The panel icon for a concept **must** match the nav icon when one exists.
 
 ### Icon Mapping
 
 #### Resource / Model Icons
 
-| Concept            | Icon Name          | Nav | Notes                                 |
-| ------------------ | ------------------ | :-: | ------------------------------------- |
-| Member             | `users`            |  ✓  | Plural for collections                |
-| Producer           | `user-round-group` |     | Shared shop and basket content source |
-| Membership         | `calendar-range`   |  ✓  |                                       |
-| Delivery           | `calendar`         |     |                                       |
-| Basket             | `shopping-bag`     |  ✓  | Paniers nav (basket_content.rb)       |
-| Shop / Shop Orders | `shopping-basket`  |  ✓  | Shop nav (active_admin.rb)            |
-| Activity           | `handshake`        |  ✓  | Nav uses same icon                    |
-| Invoice / Billing  | `banknotes`        |  ✓  | ⚠️ Custom Heroicon (no Lucide plural) |
-| Payment            | `banknotes`        |  ✓  | Same as above                         |
-| Absence            | `tent`             |     |                                       |
-| Temporary address  | `clock-fading`     |     | Overlay row; CTA uses `map-pin-house` |
-| Email / Mails      | `mails`            |  ✓  | Plural; nav uses `mail`               |
-| Newsletter         | `megaphone`        |     |                                       |
-| Mail Template      | `clipboard`        |     |                                       |
-| Announcement       | `megaphone`        |     | Same as newsletter                    |
-| Bidding Round      | `scale`            |     |                                       |
-| Shares             | `receipt-text`     |     |                                       |
-| Basket Content     | `sprout`           |     |                                       |
-| Price reduction    | `ticket-percent`   |     | Not the shop tag icon                 |
+| Concept            | Icon Name          | Nav | Notes                                      |
+| ------------------ | ------------------ | :-: | ------------------------------------------ |
+| Member             | `users`            |  ✓  | Plural for collections                     |
+| Producer           | `user-round-group` |     | Shared shop and basket content source      |
+| Membership         | `calendar-range`   |  ✓  |                                            |
+| Delivery           | `calendar`         |     |                                            |
+| Basket             | `shopping-bag`     |  ✓  | Paniers nav (basket_content.rb)            |
+| Shop / Shop Orders | `shopping-basket`  |  ✓  | Shop nav (active_admin.rb)                 |
+| Activity           | `handshake`        |  ✓  | Nav uses same icon                         |
+| Invoice / Billing  | `banknotes`        |  ✓  | ⚠️ Custom Heroicon (no Lucide plural)      |
+| Payment            | `banknotes`        |  ✓  | Same as above                              |
+| Absence            | `tent`             |     |                                            |
+| Temporary address  | `clock-fading`     |     | Overlay row; CTA uses `map-pin-house`      |
+| Email / Mails      | `mails`            |  ✓  | Plural; nav uses `mail`                    |
+| Newsletter         | `megaphone`        |     |                                            |
+| Mail Template      | `mail`             |     |                                            |
+| Announcement       | `megaphone`        |     | Same as newsletter                         |
+| Bidding Round      | `scale`            |     |                                            |
+| Shares             | `receipt-text`     |     |                                            |
+| Basket Content     | `sprout`           |     | Settings uses `shopping-bag` (matches nav) |
+| Price reduction    | `ticket-percent`   |     | Not the shop tag icon                      |
 
 #### Non-Model / Generic Panel Icons
 
-| Concept             | Icon Name                | Notes                       |
-| ------------------- | ------------------------ | --------------------------- |
-| Details             | `notebook-text`          | ID, dates, validation info  |
-| Contact             | `contact-round`          | Name, email, phone, address |
-| Org communication   | `messages-square`        | Org email, phone, social    |
-| Billing (panel)     | `banknotes`              | ⚠️ Custom Heroicon          |
-| Amount / Pricing    | `receipt-text`           | Monetary breakdown          |
-| Notes               | `notepad-text`           | Free-text notes             |
-| Comments            | `message-square-text`    | ActiveAdmin comments        |
-| Waiting / Pending   | `clock`                  | Waiting membership          |
-| Config / Settings   | `sliders-horizontal`     | Configuration options       |
-| Renewal             | `refresh-cw`             | Membership renewal          |
-| Sheets / PDF        | `file-spreadsheet`       | PDF sheet documents         |
-| Attachments         | `paperclip`              | File attachments            |
-| Notifications       | `mail-check`             | Email notifications         |
-| Registration / Form | `form`                   | Member registration form    |
-| Recipients          | `users`                  | Mail recipients list        |
-| Preview             | `eye`                    | Content preview             |
-| Carpooling          | `car`                    | Carpooling info             |
-| State / Status      | `circle-check-big`       | State/validation info       |
-| Address / Location  | `map`                    | Physical address            |
-| Overdue Notices     | `mail-warning`           | Overdue/reminder notices    |
-| Periods             | `calendar-range`         | Delivery cycle periods      |
-| Information         | `info`                   | Info/help text              |
-| Missing Deliveries  | `triangle-alert`         | Warning/missing data        |
-| Support             | `life-buoy`              | Help / support              |
-| Updates             | `gift`                   | What's new                  |
-| Analytics           | `chart-no-axes-combined` | Historical year-over-year   |
+| Concept             | Icon Name                | Notes                                                 |
+| ------------------- | ------------------------ | ----------------------------------------------------- |
+| Details             | `notebook-text`          | ID, dates, validation info                            |
+| Contact             | `contact-round`          | Name, email, phone, address                           |
+| Org communication   | `messages-square`        | Org email, phone, social                              |
+| Billing (panel)     | `banknotes`              | ⚠️ Custom Heroicon; shop settings uses `receipt-text` |
+| Amount / Pricing    | `receipt-text`           | Monetary breakdown                                    |
+| Notes               | `notepad-text`           | Free-text notes                                       |
+| Comments            | `message-square-text`    | ActiveAdmin comments                                  |
+| Waiting / Pending   | `clock`                  | Waiting membership                                    |
+| Config / Settings   | `sliders-horizontal`     | Configuration options                                 |
+| Renewal             | `refresh-cw`             | Membership renewal                                    |
+| Sheets / PDF        | `file-spreadsheet`       | PDF sheet documents                                   |
+| Attachments         | `paperclip`              | File attachments                                      |
+| Notifications       | `mail-check`             | Email notifications                                   |
+| Registration / Form | `form`                   | Member registration form                              |
+| Recipients          | `users`                  | Mail recipients list                                  |
+| Preview             | `eye`                    | Content preview                                       |
+| Carpooling          | `car`                    | Carpooling info                                       |
+| State / Status      | `circle-check-big`       | State/validation info                                 |
+| Address / Location  | `map`                    | Physical address                                      |
+| Overdue Notices     | `mail-warning`           | Overdue/reminder notices                              |
+| Periods             | `calendar-range`         | Delivery cycle periods                                |
+| Information         | `info`                   | Info/help text                                        |
+| Missing Deliveries  | `triangle-alert`         | Warning/missing data                                  |
+| Support             | `life-buoy`              | Help / support                                        |
+| Updates             | `gift`                   | What's new                                            |
+| Analytics           | `chart-no-axes-combined` | Historical year-over-year                             |
 
 ### Adding New Icons
 
