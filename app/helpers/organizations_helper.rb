@@ -20,7 +20,9 @@ module OrganizationsHelper
   end
 
   def org_logo_url
-    if Current.org.logo.attached?
+    if demo_screenshot?
+      image_url("logo.png")
+    elsif Current.org.logo.attached?
       Rails.application.routes.url_helpers.logo_url(Tenant.current, host: Rails.app.creds.option(:asset_host))
     else
       image_url("logo.png", host: Current.org.admin_url)
@@ -79,6 +81,14 @@ module OrganizationsHelper
   end
 
   private
+
+  def demo_screenshot?
+    Rails.env.development? &&
+      Tenant.demo? &&
+      respond_to?(:request) &&
+      request.present? &&
+      params[:screenshot] == "true"
+  end
 
   def membership_renewed_attribute_item(attribute, label: nil)
     label ||= Membership.human_attribute_name(attribute)

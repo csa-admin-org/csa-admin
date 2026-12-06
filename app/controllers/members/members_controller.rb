@@ -69,6 +69,12 @@ class Members::MembersController < Members::BaseController
 
   private
 
+  def current_member
+    return if action_name == "new" && demo_screenshot?
+
+    super
+  end
+
   def cap_after_failure
     member = params.fetch(:member, {})
     @member = Member.new(member.present? ? member_params : {})

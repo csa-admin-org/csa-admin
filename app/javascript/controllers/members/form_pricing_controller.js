@@ -29,7 +29,9 @@ export default class extends Controller {
     data.delete("member[note]")
     data.delete("member[terms_of_service]")
     const url = new URL(this.urlValue)
-    url.search = new URLSearchParams(data).toString()
+    for (const [key, value] of data.entries()) {
+      url.searchParams.append(key, value)
+    }
 
     Turbo.visit(url, { frame: "pricing" })
   }

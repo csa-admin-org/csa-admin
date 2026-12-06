@@ -18,7 +18,7 @@ class Members::BaseController < ApplicationController
   private
 
   def authenticate_member!
-    if member = current_member
+    if member = current_member || auto_sign_in_demo_member_in_dev
       set_observability_context(
         subdomain: Current.org.members_subdomain,
         member_id: member.id,
@@ -47,6 +47,37 @@ class Members::BaseController < ApplicationController
 
   def current_member
     unexpired_current_session&.member
+  end
+
+  def auto_sign_in_demo_member_in_dev
+    return unless Rails.env.development?
+    return unless Tenant.demo?
+    return unless request.subdomain == Current.org.members_subdomain
+    return unless Rails.app.creds.option(:auto_sign_in_admin_email)
+
+    email = demo_member_auto_sign_in_email
+    return unless email
+
+    session = Session.create!(
+      remote_addr: request.remote_addr,
+      user_agent: request.env.fetch("HTTP_USER_AGENT", "-"),
+      member_email: email)
+    sign_in_session(session)
+    session.member
+  end
+
+  def demo_member_auto_sign_in_email
+    Member
+      .kept
+      .joins(:memberships)
+      .merge(Membership.current)
+      .order(:id)
+      .distinct
+      .each do |member|
+        email = member.active_emails.find { |e| Truemail.valid?(e, with: :regex) }
+        return email if email
+      end
+    nil
   end
 
   def set_time_zone

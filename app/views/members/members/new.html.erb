@@ -25,7 +25,7 @@
     data: {
       turbo: false,
       controller: "form-pricing form-section-nav",
-      "form-pricing-url-value": new_members_member_url,
+      "form-pricing-url-value": new_members_member_url(screenshot: ("true" if demo_screenshot?)),
       "form-section-nav-navigation-label-value": t("accessibility.members.form_section_navigation"),
       "form-section-nav-section-label-value": t("accessibility.members.form_section_number", number: "%{number}")
     } do |f| %>
@@ -90,10 +90,11 @@
           </div>
         <% end %>
 
-        <%= cap_token_field unless current_member %>
+        <% skip_cap = current_member || demo_screenshot? %>
+        <%= cap_token_field unless skip_cap %>
 
-        <%= tag.div class: "actions print-hidden", data: (cap_submit_tooltip_data unless current_member) do %>
-          <%= button_tag type: "submit", data: (current_member ? { disable_with: t("formtastic.processing") } : cap_submit_tooltip_target_data.merge(disable_with: t("formtastic.processing"))) do %>
+        <%= tag.div class: "actions print-hidden", data: (cap_submit_tooltip_data unless skip_cap) do %>
+          <%= button_tag type: "submit", data: (skip_cap ? { disable_with: t("formtastic.processing") } : cap_submit_tooltip_target_data.merge(disable_with: t("formtastic.processing"))) do %>
             <%= icon "check", class: "icon-inline-action" %>
             <span><%= t(".submit") %></span>
           <% end %>

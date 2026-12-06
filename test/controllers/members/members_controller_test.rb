@@ -188,4 +188,75 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
       depot.id, count: 0
     assert_select "input[type=radio][name='member[waiting_depot_id]']"
   end
+
+  test "new renders public registration form with bundled logo when screenshot=true in development even if signed in" do
+    travel_to "2024-06-07"
+    Current.reset
+    Current.org.logo.attach(
+      io: file_fixture("logo-valid.png").open,
+      filename: "logo.png",
+      content_type: "image/png")
+    Current.org.save!
+
+    with_demo_tenant do
+      with_env("ASSET_HOST" => "https://cdn.csa-admin.test", "AUTO_SIGN_IN_ADMIN_EMAIL" => "admin@example.com") do
+        Rails.env.stub(:development?, true) do
+          get members_deliveries_path
+          assert_response :success
+
+          get new_members_member_path
+          assert_redirected_to members_member_path
+
+          assert_no_difference -> { Session.member.count } do
+            get new_members_member_path, params: { screenshot: "true" }
+          end
+          assert_response :success
+          assert_select "img.member-guest-logo[src*='/assets/logo']"
+          assert_select "img.member-guest-logo[src*='/logos/']", count: 0
+          assert_select "input[name='member[name]']:not([value])"
+          assert_select "form[data-form-pricing-url-value=?]", new_members_member_url(screenshot: "true")
+          assert_select "input[name='cap-token']", count: 0
+
+          assert_no_difference -> { Session.member.count } do
+            get members_deliveries_path, params: { screenshot: "true" }
+          end
+          assert_response :success
+        end
+      end
+    end
+  end
+
+  test "new renders cap token and plain pricing url without screenshot=true" do
+    with_demo_tenant do
+      Rails.env.stub(:development?, true) do
+        get new_members_member_path
+      end
+    end
+
+    assert_response :success
+    assert_select "form[data-form-pricing-url-value=?]", new_members_member_url
+    assert_select "input[name='cap-token']"
+  end
+
+  test "new still redirects a signed-in member with screenshot=true outside development or on non-demo tenants" do
+    travel_to "2024-06-07"
+    Current.reset
+    member = members(:john)
+    session = Session.create!(
+      member: member,
+      email: member.emails_array.first,
+      remote_addr: "127.0.0.1",
+      user_agent: "Test Browser")
+    get "/sessions/#{session.generate_token_for(:redeem)}"
+
+    with_demo_tenant do
+      get new_members_member_path, params: { screenshot: "true" }
+    end
+    assert_redirected_to members_member_path
+
+    Rails.env.stub(:development?, true) do
+      get new_members_member_path, params: { screenshot: "true" }
+    end
+    assert_redirected_to members_member_path
+  end
 end
