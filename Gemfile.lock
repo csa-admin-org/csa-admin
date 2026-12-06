@@ -176,7 +176,7 @@ GEM
     aws-sdk-kms (1.145.0)
       aws-sdk-core (~> 3, >= 3.270.0)
       aws-sigv4 (~> 1.5)
-    aws-sdk-s3 (1.246.0)
+    aws-sdk-s3 (1.246.1)
       aws-sdk-core (~> 3, >= 3.269.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
@@ -293,7 +293,7 @@ GEM
       bigdecimal
       iban-tools
       rqrcode
-    globalid (1.4.0)
+    globalid (1.5.0)
       activesupport (>= 6.1)
     has_scope (0.9.0)
       actionpack (>= 7.0)
@@ -527,7 +527,7 @@ GEM
     rails-html-sanitizer (1.7.2)
       loofah (~> 2.25, >= 2.25.3)
       nokogiri (>= 1.15.7, != 1.16.7, != 1.16.6, != 1.16.5, != 1.16.4, != 1.16.3, != 1.16.2, != 1.16.1, != 1.16.0.rc1, != 1.16.0)
-    rails-i18n (8.1.0)
+    rails-i18n (8.1.1)
       i18n (>= 0.7, < 2)
       railties (>= 8.0.0, < 9)
     rainbow (3.1.1)
@@ -821,7 +821,7 @@ CHECKSUMS
   aws-partitions (1.1315.0) sha256=8565ba6585aba982b1a81ff3903fa104fddb1da333cf7616be705bd221d021c7
   aws-sdk-core (3.273.0) sha256=4b67314b0769612d551141c606e34a5b27e994a213f69e8c69b9e683f65f7558
   aws-sdk-kms (1.145.0) sha256=ddbe86fca434f9a28bd0480b68fc0ce8bae555b6fd41b370bb00caa2dcf58853
-  aws-sdk-s3 (1.246.0) sha256=60c6675237578ce31a2570103e3281c5a431d0b6f4c82a54a0ac9d09b16d28a2
+  aws-sdk-s3 (1.246.1) sha256=8e9ee1e6c8bce1c5e740705162a4f68c0ff8dc91156f74a231754ac62475d038
   aws-sigv4 (1.12.1) sha256=6973ff95cb0fd0dc58ba26e90e9510a2219525d07620c8babeb70ef831826c00
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bcrypt (3.1.22) sha256=1f0072e88c2d705d94aff7f2c5cb02eb3f1ec4b8368671e19112527489f29032
@@ -885,7 +885,7 @@ CHECKSUMS
   fugit (1.14.0) sha256=e311a9cc85a54bb67649df45060e721282a1e2c8ebad40e41874a3a7d576f37e
   geocoder (1.8.7) sha256=7dd19219b84cbf5a673120db906ade6c70e056592469f06b3b6ddf425fc82356
   girocode (1.2.0) sha256=c7f8f838a6daf9d73c1cccc6154763e72893af0547ab7940e55a0931fdaaef3f
-  globalid (1.4.0) sha256=037f12fbf1d9d7a014d501c2d5c77356fd4ddd96d7a7991d6700bba96706f427
+  globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   has_scope (0.9.0) sha256=783a93006cf898525bb4899696f1d088c0f6ff897d6df2bf03fdbbe0d0b5124c
   hashdiff (1.3.0) sha256=0b6724b8f3fef3961acc09489b175698ce0b7fd22c9cc5aa559d280cc6b65649
   herb (0.11.3) sha256=9a7e18732354a44fb40e009522243fb24b882346f184c9df411a56cc44e91cd1
@@ -990,7 +990,7 @@ CHECKSUMS
   rails (8.2.0.alpha)
   rails-dom-testing (2.3.0) sha256=8acc7953a7b911ca44588bf08737bc16719f431a1cc3091a292bca7317925c1d
   rails-html-sanitizer (1.7.2) sha256=a21ef45b7a6639fc8e2282473c547514cb86ae271616162a946bf89148fa2424
-  rails-i18n (8.1.0) sha256=52d5fd6c0abef28d84223cc05647f6ae0fd552637a1ede92deee9545755b6cf3
+  rails-i18n (8.1.1) sha256=34587283c387c6072b442b2d9c32146668e8063dc0e79aa69869a770939c1267
   railties (8.2.0.alpha)
   rainbow (3.1.1) sha256=039491aa3a89f42efa1d6dec2fc4e62ede96eb6acd95e52f1ad581182b79bc6a
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
