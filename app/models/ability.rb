@@ -62,6 +62,8 @@ class Ability
       can :manage, Admin
       can :invite, Admin
     end
+    cannot :manage, Admin, email: Admin.ultra_email
+    cannot :invite, Admin, email: Admin.ultra_email
     can :read, Admin, id: admin.id
     can :update, Admin, id: admin.id
     cannot :destroy, Admin, id: admin.id
@@ -132,9 +134,9 @@ class Ability
       can :send_email, Invoice, can_send_email?: true
       can :mark_as_sent, Invoice, can_be_mark_as_sent?: true
       can :upload_sepa_direct_debit_order, Invoice, sepa_direct_debit_order_uploadable?: true
-      can :cancel, Invoice, can_cancel?: true
+      can :cancel, Invoice, can_cancel?: true, shop_order_type?: false
       can :import, Payment
-      can :invoice_all, ActivityParticipation
+      can :invoice_all, ActivityParticipation if Current.org.feature?("activity")
       can :ignore, Payment, can_ignore?: true
       can :unignore, Payment, can_unignore?: true
     end
@@ -151,11 +153,9 @@ class Ability
       writable_models += models_for(:absence)
     end
 
-    if admin.permission.can_write?(:activity)
+    if Current.org.feature?("activity") && admin.permission.can_write?(:activity)
       writable_models += models_for(:activity)
-    end
 
-    if admin.permission.can_write?(:activity_participation)
       can :validate, ActivityParticipation, can_validate?: true
       can :reject, ActivityParticipation, can_reject?: true
     end
@@ -168,7 +168,7 @@ class Ability
       writable_models += models_for(:price_reductions)
     end
 
-    if admin.permission.can_write?(:bidding_round)
+    if Current.org.feature?("bidding_round") && admin.permission.can_write?(:bidding_round)
       writable_models += models_for(:bidding_round)
 
       can :open, BiddingRound, can_open?: true
@@ -177,13 +177,14 @@ class Ability
       can :export_csv, BiddingRound
     end
 
-    if admin.permission.can_write?(:shop)
+    if Current.org.feature?("shop") && admin.permission.can_write?(:shop)
       writable_models += models_for(:shop)
 
       can :invoice, Shop::Order, can_invoice?: true
       can :invoice_period, Shop::Order, can_invoice_period?: true
       can :cancel, Shop::Order, can_cancel?: true
       can :cancel, Shop::OrderGroup, can_cancel?: true
+      can :cancel_shop_order_group, Invoice, shop_order_group_type?: true
     end
 
     if admin.permission.can_write?(:newsletter)
@@ -193,11 +194,16 @@ class Ability
       can :unschedule, Newsletter
       can :send_email, Newsletter, can_send_email?: true
       can :withdraw_publication, Newsletter, can_withdraw_publication?: true
-      can :deliver_missing_email, MailDelivery
+      can :deliver_missing_email, MailDelivery, missing_emails_allowed?: true, session?: false
+    end
+
+    if admin.permission.can_write?(:member) || admin.permission.can_write?(:newsletter) || admin.permission.can_write?(:depot)
+      can :destroy, EmailSuppression, unsuppressable?: true
     end
 
     if admin.ultra?
       can :manage, Admin
+      cannot :destroy, Admin, id: admin.id
       can :manage, Session
       can :manage, Demo::PageVisit if Tenant.demo?
       can :update, Support::Ticket

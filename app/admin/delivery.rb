@@ -325,7 +325,9 @@ ActiveAdmin.register Delivery do
     authorized?(:batch_action, Delivery) && feature?("shop") && (coming_delivery_scope? || future_fiscal_year_filter?)
   } do |selection|
     authorize! :batch_action, Delivery
-    Delivery.where(id: selection).update_all(shop_open: true)
+    raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Delivery) unless Current.org.feature?("shop")
+
+    Delivery.coming.where(id: selection).update_all(shop_open: true)
     redirect_back fallback_location: collection_path
   end
 
@@ -333,7 +335,9 @@ ActiveAdmin.register Delivery do
     authorized?(:batch_action, Delivery) && feature?("shop") && (coming_delivery_scope? || future_fiscal_year_filter?)
   } do |selection|
     authorize! :batch_action, Delivery
-    Delivery.where(id: selection).update_all(shop_open: false)
+    raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Delivery) unless Current.org.feature?("shop")
+
+    Delivery.coming.where(id: selection).update_all(shop_open: false)
     redirect_back fallback_location: collection_path
   end
 

@@ -196,7 +196,11 @@ ActiveAdmin.register Organization do
     before_action :ensure_editable_settings_section!, only: :edit
 
     def resource
-      @resource ||= Current.org
+      get_resource_ivar || begin
+        org = Current.org
+        authorize_resource! org
+        set_resource_ivar org
+      end
     end
 
     def update
@@ -225,7 +229,8 @@ ActiveAdmin.register Organization do
     private
 
     def ensure_settings_section!
-      return if settings_section && organization_setting_section_available?(settings_section, resource)
+      org = resource
+      return if settings_section && organization_setting_section_available?(settings_section, org)
 
       redirect_to organization_path
     end

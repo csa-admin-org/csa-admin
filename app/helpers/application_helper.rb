@@ -207,7 +207,7 @@ module ApplicationHelper
         arbre.s email
         suppressions.each do |suppression|
           arbre.status_tag suppression.reason.underscore
-          if suppression.unsuppressable?
+          if authorized?(:destroy, suppression)
             arbre.span { reactivate_email_suppression_button(suppression, btn_class: "btn btn-xs") }
           end
         end

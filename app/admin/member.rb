@@ -1265,7 +1265,7 @@ ActiveAdmin.register Member do
 
   member_action :resend_welcome_email, method: :post do
     authorize!(:resend_welcome_email, resource)
-    raise ActiveAdmin::AccessDenied unless resource.can_resend_welcome_email?
+    raise ActiveAdmin::AccessDenied.new(current_admin, :resend_welcome_email, resource) unless resource.can_resend_welcome_email?
 
     resource.resend_welcome_email!
     redirect_to member_path(resource), notice: t("active_admin.shared.action_items.resend_welcome_email_notice")

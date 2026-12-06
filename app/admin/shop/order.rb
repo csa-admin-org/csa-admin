@@ -318,7 +318,7 @@ ActiveAdmin.register Shop::Order do
       icon: "copy"
   end
 
-  action_item :cancel, only: :show, if: -> { resource.can_cancel? } do
+  action_item :cancel, only: :show, if: -> { authorized?(:cancel, resource) } do
     action_button t(".cancel_action"), cancel_shop_order_path(resource),
       data: { confirm: t(".cancel_action_confirm") },
       icon: "square-pen"
@@ -348,12 +348,12 @@ ActiveAdmin.register Shop::Order do
       icon: "file-down"
   end
 
-  action_item :invoice, only: :show, if: -> { resource.can_invoice? && Current.org.iban? } do
+  action_item :invoice, only: :show, if: -> { authorized?(:invoice, resource) && Current.org.iban? } do
     action_button t(".invoice_action"), invoice_shop_order_path(resource),
       icon: "banknotes"
   end
 
-  action_item :invoice_disabled, only: :show, if: -> { resource.can_invoice? && !Current.org.iban? } do
+  action_item :invoice_disabled, only: :show, if: -> { authorized?(:invoice, resource) && !Current.org.iban? } do
     action_button t(".invoice_action"),
       disabled: true,
       disabled_tooltip: t(".invoice_disabled_reason", iban_type: Current.org.iban_type_name),
@@ -404,6 +404,7 @@ ActiveAdmin.register Shop::Order do
     authorized?(:batch_action, Shop::Order) && Current.org.iban? && params[:scope].in?([ nil, "pending" ])
   }, confirm: true do |selection|
     authorize! :batch_action, Shop::Order
+    raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Shop::Order) unless Current.org.iban?
     orders = Shop::Order.where(id: selection).includes(:member, :delivery, items: [ :product, :product_variant ])
     orders.group_by { |order| order.group_invoice? ? [ order.member_id, order.invoice_period_key ] : order.id }.each_value do |group|
       if group.first.group_invoice?

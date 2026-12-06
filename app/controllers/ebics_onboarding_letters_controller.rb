@@ -4,6 +4,7 @@ class EBICSOnboardingLettersController < ApplicationController
   include UncachedSendData
 
   before_action :authenticate_admin!
+  before_action :authorize_bank_connection!
 
   def show
     if bank_connection = onboarding_bank_connection
@@ -21,6 +22,13 @@ class EBICSOnboardingLettersController < ApplicationController
   end
 
   private
+
+  def authorize_bank_connection!
+    return if Ability.new(current_admin).can?(:read, BankConnection)
+
+    redirect_back fallback_location: root_path,
+      alert: t("active_admin.access_denied.message")
+  end
 
   def onboarding_bank_connection
     connections = BankConnection.where(

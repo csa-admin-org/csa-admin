@@ -163,12 +163,17 @@ class AbsencesControllerTest < ActionDispatch::IntegrationTest
   test "show links the admin when the absence came from an admin session" do
     travel_to "2024-06-01"
     absence = create_absence(started_on: "2024-06-10", ended_on: "2024-06-12")
-    absence.update!(session: sessions(:ultra))
+    admin_session = Session.create!(
+      admin: admins(:external),
+      email: admins(:external).email,
+      remote_addr: "127.0.0.1",
+      user_agent: "Test Browser")
+    absence.update!(session: admin_session)
 
     get absence_path(absence)
 
     assert_response :success
-    assert_select "a[href='#{edit_admin_path(admins(:ultra))}']", text: admins(:ultra).name
+    assert_select "a[href='#{edit_admin_path(admins(:external))}']", text: admins(:external).name
   end
 
   test "admin create records the admin session" do

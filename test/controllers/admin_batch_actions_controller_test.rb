@@ -375,6 +375,107 @@ class AdminBatchActionsControllerTest < ActionDispatch::IntegrationTest
     assert participation.reload.rejected?
   end
 
+  test "open_shop and close_shop batch actions are denied when shop feature is disabled" do
+    travel_to "2024-01-01"
+    org(features: [])
+    delivery = deliveries(:monday_1)
+    delivery.update_column(:shop_open, false)
+    login admins(:super)
+
+    post batch_action_deliveries_path, params: {
+      batch_action: "open_shop",
+      collection_selection: [ delivery.id ]
+    }
+
+    assert_denied_batch_action
+    assert_not delivery.reload.shop_open
+
+    delivery.update_column(:shop_open, true)
+    post batch_action_deliveries_path, params: {
+      batch_action: "close_shop",
+      collection_selection: [ delivery.id ]
+    }
+
+    assert_denied_batch_action
+    assert delivery.reload.shop_open
+  end
+
+  test "open_shop batch action ignores past deliveries" do
+    travel_to "2024-06-01"
+    org(features: [ :shop ])
+    past_delivery = deliveries(:monday_1)
+    past_delivery.update_column(:shop_open, false)
+    login admins(:super)
+
+    post batch_action_deliveries_path, params: {
+      batch_action: "open_shop",
+      collection_selection: [ past_delivery.id ]
+    }
+
+    assert_not past_delivery.reload.shop_open?
+  end
+
+  test "depot batch actions ignore discarded depots and enforce maps feature" do
+    org(features: [])
+    depot = depots(:bakery)
+    depot.update_columns(visible: false, maps_visible: false, latitude: 46.5, longitude: 6.6)
+    login admins(:super)
+
+    post batch_action_depots_path, params: {
+      batch_action: "show_on_maps",
+      collection_selection: [ depot.id ]
+    }
+    assert_denied_batch_action
+    assert_not depot.reload.maps_visible?
+
+    depot.update_column(:maps_visible, true)
+    post batch_action_depots_path, params: {
+      batch_action: "hide_from_maps",
+      collection_selection: [ depot.id ]
+    }
+    assert_denied_batch_action
+    assert depot.reload.maps_visible?
+
+    depot.discard
+    post batch_action_depots_path, params: {
+      batch_action: "show_in_registration_form",
+      collection_selection: [ depot.id ]
+    }
+    assert_not depot.reload.visible?
+  end
+
+  test "shop product batch actions ignore discarded products" do
+    org(features: [ :shop ])
+    product = shop_products(:oil)
+    product.update_column(:available, false)
+    product.discard
+    login admins(:super)
+
+    post batch_action_shop_products_path, params: {
+      batch_action: "make_available",
+      collection_selection: [ product.id ]
+    }
+
+    assert_not product.reload.available?
+  end
+
+  test "shop order batch invoice is denied when organization has no IBAN" do
+    travel_to "2024-04-01"
+    org(features: [ :shop ], iban: nil)
+    order = create_shop_order(member: members(:jane), delivery: deliveries(:monday_1))
+    login admins(:super)
+
+    assert_no_difference -> { Invoice.count } do
+      post batch_action_shop_orders_path, params: {
+        batch_action: "invoice",
+        collection_selection: [ order.id ]
+      }
+    end
+
+    assert_denied_batch_action
+    assert order.reload.pending?
+  end
+
   private
 
   def assert_denied_batch_action

@@ -59,16 +59,16 @@ ActiveAdmin.register Depot do
   end
 
   member_action :move_to, method: :patch do
-    authorize!(:update, Depot)
-    depot = Depot.find(params[:id])
+    depot = scoped_collection.find(params[:id])
+    authorize!(:update, depot)
     delivery = Delivery.find(params[:delivery_id])
     depot.move_to(params[:position].to_i, delivery)
     head :ok
   end
 
   member_action :move_member_to, method: :patch do
-    authorize!(:update, Depot)
-    depot = Depot.find(params[:id])
+    depot = scoped_collection.find(params[:id])
+    authorize!(:update, depot)
     member = Member.find(params[:member_id])
     delivery = Delivery.find(params[:delivery_id])
     depot.move_member_to(params[:position].to_i, member, delivery)
@@ -78,8 +78,8 @@ ActiveAdmin.register Depot do
   member_action :geocode, method: :post do
     return head :not_found unless Current.org.feature?("maps")
 
-    authorize!(:update, Depot)
-    depot = Depot.find(params[:id])
+    depot = scoped_collection.find(params[:id])
+    authorize!(:update, depot)
     address = geocoding_address_for(depot)
     coordinates = depot.geocode_coordinates(address)
 
@@ -425,19 +425,21 @@ ActiveAdmin.register Depot do
 
   batch_action :show_in_registration_form, if: proc { authorized?(:batch_action, Depot) && params[:scope].in?([ "all", "hidden" ]) } do |selection|
     authorize! :batch_action, Depot
-    Depot.where(id: selection).update_all(visible: true)
+    Depot.kept.where(id: selection).update_all(visible: true)
     redirect_back fallback_location: collection_path
   end
 
   batch_action :hide_from_registration_form, if: proc { authorized?(:batch_action, Depot) && params[:scope].in?([ nil, "all", "visible" ]) } do |selection|
     authorize! :batch_action, Depot
-    Depot.where(id: selection).update_all(visible: false)
+    Depot.kept.where(id: selection).update_all(visible: false)
     redirect_back fallback_location: collection_path
   end
 
   batch_action :show_on_maps, if: proc { authorized?(:batch_action, Depot) && feature?("maps") } do |selection|
     authorize! :batch_action, Depot
-    depots = Depot.where(id: selection)
+    raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Depot) unless Current.org.feature?("maps")
+
+    depots = Depot.kept.where(id: selection)
     depots_with_coordinates = depots.where.not(latitude: nil).where.not(longitude: nil)
     depots_with_coordinates.update_all(maps_visible: true)
 
@@ -450,7 +452,9 @@ ActiveAdmin.register Depot do
 
   batch_action :hide_from_maps, if: proc { authorized?(:batch_action, Depot) && feature?("maps") } do |selection|
     authorize! :batch_action, Depot
-    Depot.where(id: selection).update_all(maps_visible: false)
+    raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Depot) unless Current.org.feature?("maps")
+
+    Depot.kept.where(id: selection).update_all(maps_visible: false)
     redirect_back fallback_location: collection_path
   end
 

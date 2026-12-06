@@ -55,6 +55,32 @@ class EbicsOnboardingLettersControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("ebics.initialization_letter.unavailable"), flash[:notice]
   end
 
+  test "read-only admin cannot download initialization letter" do
+    waiting_for_bank_connection
+    login(admins(:external))
+
+    get ebics_initialization_letter_path
+
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+  end
+
+  test "non-superadmin billing writer cannot download initialization letter and does not see the link" do
+    waiting_for_bank_connection
+    admins(:external).permission.update!(rights: { billing: :write })
+    login(admins(:external))
+
+    get organization_path
+
+    assert_response :success
+    assert_select "a[href='#{ebics_initialization_letter_path}']", count: 0
+
+    get ebics_initialization_letter_path
+
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+  end
+
   private
 
   def login(admin)

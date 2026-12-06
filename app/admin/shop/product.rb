@@ -228,7 +228,7 @@ ActiveAdmin.register Shop::Product do
     authorized?(:batch_action, Shop::Product) && params[:scope] == "unavailable"
   } do |selection|
     authorize! :batch_action, Shop::Product
-    Shop::Product.where(id: selection).update_all(available: true)
+    Shop::Product.kept.where(id: selection).update_all(available: true)
     redirect_back fallback_location: collection_path
   end
 
@@ -236,7 +236,7 @@ ActiveAdmin.register Shop::Product do
     authorized?(:batch_action, Shop::Product) && (!params[:scope] || params[:scope] == "available")
   } do |selection|
     authorize! :batch_action, Shop::Product
-    Shop::Product.where(id: selection).update_all(available: false)
+    Shop::Product.kept.where(id: selection).update_all(available: false)
     redirect_back fallback_location: collection_path
   end
 

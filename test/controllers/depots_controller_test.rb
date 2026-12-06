@@ -84,4 +84,45 @@ class DepotsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "tbody[data-controller='sortable'] .cluster.is-nowrap > .sortable-handle"
   end
+
+  test "read-only admin cannot move depots, move depot members, or geocode" do
+    org(features: [ :maps ])
+    depot = depots(:bakery)
+    delivery = deliveries(:monday_1)
+    login admins(:external)
+
+    patch move_to_depot_path(depot), params: { delivery_id: delivery.id, position: 1 }
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+
+    patch move_member_to_depot_path(depot), params: {
+      delivery_id: delivery.id, member_id: members(:john).id, position: 1
+    }
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+
+    post geocode_depot_path(depot)
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+  end
+
+  test "depot writer cannot mutate a discarded depot via member actions" do
+    org(features: [ :maps ])
+    admins(:external).permission.update!(rights: { depot: :write })
+    depot = depots(:bakery)
+    depot.discard
+    delivery = deliveries(:monday_1)
+    login admins(:external)
+
+    patch move_to_depot_path(depot), params: { delivery_id: delivery.id, position: 1 }
+    assert_response :not_found
+
+    patch move_member_to_depot_path(depot), params: {
+      delivery_id: delivery.id, member_id: members(:john).id, position: 1
+    }
+    assert_response :not_found
+
+    post geocode_depot_path(depot)
+    assert_response :not_found
+  end
 end

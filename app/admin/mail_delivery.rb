@@ -201,8 +201,10 @@ ActiveAdmin.register MailDelivery do
                       h4 email_address, class: "mail-recipient-title"
                       div(class: "mail-recipient-actions") do
                         status_tag(suppressed ? :suppressed : :active)
-                        suppressions.select(&:unsuppressable?).each do |suppression|
-                          span { reactivate_email_suppression_button(suppression, btn_class: "btn btn-xs") }
+                        suppressions.each do |suppression|
+                          if authorized?(:destroy, suppression)
+                            span { reactivate_email_suppression_button(suppression, btn_class: "btn btn-xs") }
+                          end
                         end
                       end
                     end
@@ -234,7 +236,9 @@ ActiveAdmin.register MailDelivery do
                         .unsuppressable
                         .where(email: email.email)
                         .each do |suppression|
-                          span { reactivate_email_suppression_button(suppression, btn_class: "btn btn-xs") }
+                          if authorized?(:destroy, suppression)
+                            span { reactivate_email_suppression_button(suppression, btn_class: "btn btn-xs") }
+                          end
                         end
                     end
                   end

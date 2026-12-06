@@ -1210,9 +1210,12 @@ ActiveAdmin.register Membership do
   end
 
   collection_action :clear_all_activity_participations_demanded, method: :post do
-    authorize!(:update, Membership)
-    Membership.during_year(params[:year]).find_each do |m|
-      m.clear_activity_participations_demanded!
+    authorize!(:clear_activity_participations_demanded, Membership)
+    fiscal_year = Current.org.fiscal_year_for(params[:year].to_i)
+    raise ActiveAdmin::AccessDenied.new(current_admin, :clear_activity_participations_demanded, Membership) unless Current.org.feature?("activity") && fiscal_year.past?
+
+    Membership.during_year(fiscal_year).find_each do |m|
+      m.clear_activity_participations_demanded! if authorized?(:clear_activity_participations_demanded, m)
     end
     redirect_back fallback_location: activity_participations_path(q: { during_year: Current.fiscal_year.year })
   end

@@ -55,7 +55,7 @@ context.instance_eval do
         para t("active_admin.resources.organization.bank_connection.waiting_for_bank_html").html_safe,
           class: "description"
 
-        if organization_settings_bank_connection_letter_available?(bank_connection)
+        if authorized?(:read, BankConnection) && organization_settings_bank_connection_letter_available?(bank_connection)
           div class: "cluster is-center" do
             link_to ebics_initialization_letter_path,
               class: "btn btn-sm",

@@ -88,4 +88,47 @@ class AdminsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to admins_path
   end
+
+  test "read-only admin does not see reactivate button for suppressed admin email" do
+    admin = admins(:external)
+    login admin
+    suppression = suppress_email(admin.email)
+
+    get admins_path
+
+    assert_response :success
+    assert_select "form[action=?]", email_suppression_path(suppression), count: 0
+
+    get edit_admin_path(admin)
+
+    assert_response :success
+    assert_select "a[href=?][data-turbo-method=delete]", email_suppression_path(suppression), count: 0
+  end
+
+  test "non-ultra superadmin cannot access, update, destroy, or invite ultra admin" do
+    ultra = admins(:ultra)
+    original_name = ultra.name
+    login admins(:super)
+
+    get edit_admin_path(ultra)
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+
+    patch admin_path(ultra), params: { admin: { name: "Tampered" } }
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+    assert_equal original_name, ultra.reload.name
+
+    assert_no_difference -> { Admin.count } do
+      delete admin_path(ultra)
+    end
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+
+    assert_no_enqueued_emails do
+      post invite_admin_path(ultra)
+    end
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+  end
 end

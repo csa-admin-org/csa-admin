@@ -60,7 +60,7 @@ ActiveAdmin.register Admin do
                 text_node t(".email_suppressed")
                 suppressions.each do |suppression|
                   status_tag suppression.reason.underscore
-                  if suppression.unsuppressable?
+                  if authorized?(:destroy, suppression)
                     span { reactivate_email_suppression_button(suppression, btn_class: "btn btn-xs", as: :link) }
                   end
                 end
@@ -125,7 +125,7 @@ ActiveAdmin.register Admin do
 
   member_action :invite, method: :post do
     authorize!(:invite, resource)
-    raise ActiveAdmin::AccessDenied unless resource != current_admin && resource.can_resend_invitation?
+    raise ActiveAdmin::AccessDenied.new(current_admin, :invite, resource) unless resource != current_admin && resource.can_resend_invitation?
 
     AdminMailer.with(
       admin: resource,

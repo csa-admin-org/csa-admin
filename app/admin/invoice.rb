@@ -408,7 +408,7 @@ ActiveAdmin.register Invoice do
     authorize! :cancel, resource.entity
     resource.entity.cancel!
     redirect_to shop_orders_path(q: { member_id_eq: resource.member_id }, scope: :pending),
-      notice: t("active_admin.flash.update_notice")
+      notice: t("flash.actions.update.notice")
   end
 
   action_item :pdf, only: :show, if: -> { resource.processed? && resource.pdf_current? } do

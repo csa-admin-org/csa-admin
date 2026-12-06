@@ -77,7 +77,7 @@ ActiveAdmin.register ActivityParticipation do
     authorize! :batch_action, ActivityParticipation
     participations = ActivityParticipation.includes(:activity).where(id: selection)
     participations.find_each do |participation|
-      participation.validate!(current_admin)
+      participation.validate!(current_admin) if authorized?(:validate, participation)
     end
     if participations.future.any?
       flash[:alert] = t(".validate.flash.alert")
@@ -92,7 +92,7 @@ ActiveAdmin.register ActivityParticipation do
     authorize! :batch_action, ActivityParticipation
     participations = ActivityParticipation.includes(:activity).where(id: selection)
     participations.find_each do |participation|
-      participation.reject!(current_admin)
+      participation.reject!(current_admin) if authorized?(:reject, participation)
     end
     if participations.future.any?
       flash[:alert] = t(".reject.flash.alert")
@@ -285,15 +285,11 @@ ActiveAdmin.register ActivityParticipation do
     end
   end
 
-  action_item :validate, only: :show, if: -> {
-    authorized?(:update, resource) && resource.can_validate?
-  } do
+  action_item :validate, only: :show, if: -> { authorized?(:validate, resource) } do
     action_button t(".validate"), validate_activity_participation_path(resource), icon: "check"
   end
 
-  action_item :reject, only: :show, if: -> {
-    authorized?(:update, resource) && resource.can_reject?
-  } do
+  action_item :reject, only: :show, if: -> { authorized?(:reject, resource) } do
     action_button t(".reject"), reject_activity_participation_path(resource), icon: "x", class: "destructive"
   end
 

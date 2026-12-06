@@ -301,4 +301,100 @@ class AbilityTest < ActiveSupport::TestCase
       assert_not Ability.new(admins(:super)).can?(:manage, Demo::PageVisit)
     end
   end
+
+  test "non-ultra superadmin cannot manage or invite ultra admin" do
+    ultra = admins(:ultra)
+    super_ability = Ability.new(admins(:super))
+
+    assert_not super_ability.can?(:read, ultra)
+    assert_not super_ability.can?(:update, ultra)
+    assert_not super_ability.can?(:destroy, ultra)
+    assert_not super_ability.can?(:invite, ultra)
+
+    ultra_ability = Ability.new(ultra)
+    assert ultra_ability.can?(:update, ultra)
+    assert_not ultra_ability.can?(:destroy, ultra)
+  end
+
+  test "activity writer can validate and reject participations when activity feature is on" do
+    org(features: [ :activity ])
+    admin = admins(:external)
+    admin.permission.update!(rights: { activity: :write })
+    participation = ActivityParticipation.new
+    participation.define_singleton_method(:can_validate?) { true }
+    participation.define_singleton_method(:can_reject?) { true }
+
+    ability = Ability.new(admin)
+    assert ability.can?(:validate, participation)
+    assert ability.can?(:reject, participation)
+
+    org(features: [])
+    assert_not Ability.new(admin).can?(:validate, participation)
+    assert_not Ability.new(admins(:super)).can?(:validate, participation)
+    assert_not Ability.new(admins(:super)).can?(:invoice_all, ActivityParticipation)
+  end
+
+  test "shop and bidding round custom actions require their feature to be enabled" do
+    org(features: [])
+    super_ability = Ability.new(admins(:super))
+
+    assert_not super_ability.can?(:open, BiddingRound)
+    assert_not super_ability.can?(:complete, BiddingRound)
+    assert_not super_ability.can?(:fail, BiddingRound)
+    assert_not super_ability.can?(:export_csv, BiddingRound)
+    assert_not super_ability.can?(:invoice, Shop::Order)
+    assert_not super_ability.can?(:invoice_period, Shop::Order)
+    assert_not super_ability.can?(:cancel, Shop::Order)
+    assert_not super_ability.can?(:cancel_shop_order_group, Invoice)
+  end
+
+  test "invoice cancel blocks shop order invoices and cancel_shop_order_group requires group invoice" do
+    org(features: [ :shop ])
+    shop_invoice = Invoice.new(entity_type: "Shop::Order")
+    shop_invoice.define_singleton_method(:can_cancel?) { true }
+    group_invoice = Invoice.new(entity_type: "Shop::OrderGroup")
+    membership_invoice = Invoice.new(entity_type: "Membership")
+
+    billing_admin = admins(:external)
+    billing_admin.permission.update!(rights: { billing: :write })
+    billing_ability = Ability.new(billing_admin)
+    assert_not billing_ability.can?(:cancel, shop_invoice)
+    assert_not billing_ability.can?(:cancel_shop_order_group, group_invoice)
+
+    shop_admin = admins(:external)
+    shop_admin.permission.update!(rights: { shop: :write })
+    shop_ability = Ability.new(shop_admin)
+    assert shop_ability.can?(:cancel_shop_order_group, group_invoice)
+    assert_not shop_ability.can?(:cancel_shop_order_group, membership_invoice)
+  end
+
+  test "email suppression destroy requires member, newsletter, or depot write and unsuppressable record" do
+    hard_bounce = EmailSuppression.new(reason: "HardBounce")
+    spam = EmailSuppression.new(reason: "SpamComplaint")
+
+    assert_not Ability.new(admins(:external)).can?(:destroy, hard_bounce)
+
+    %i[member newsletter depot].each do |feature|
+      admins(:external).permission.update!(rights: { feature => :write })
+      ability = Ability.new(admins(:external))
+      assert ability.can?(:destroy, hard_bounce)
+      assert_not ability.can?(:destroy, spam)
+    end
+
+    admins(:external).permission.update!(rights: { billing: :write })
+    assert_not Ability.new(admins(:external)).can?(:destroy, hard_bounce)
+  end
+
+  test "deliver_missing_email requires allowed non-session delivery" do
+    admins(:external).permission.update!(rights: { newsletter: :write })
+    ability = Ability.new(admins(:external))
+
+    recent = MailDelivery.new(mailable_type: "Newsletter", state: :delivered, created_at: 1.day.ago)
+    expired = MailDelivery.new(mailable_type: "Newsletter", state: :delivered, created_at: 2.weeks.ago)
+    session_delivery = MailDelivery.new(mailable_type: "Session", state: :delivered, created_at: 1.day.ago)
+
+    assert ability.can?(:deliver_missing_email, recent)
+    assert_not ability.can?(:deliver_missing_email, expired)
+    assert_not ability.can?(:deliver_missing_email, session_delivery)
+  end
 end

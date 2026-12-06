@@ -225,6 +225,7 @@ ActiveAdmin.register Basket do
 
     def index
       if request.format.csv?
+        authorize! :read, Basket
         exporter = build_csv_exporter
         return send_data exporter.generate,
           filename: exporter.filename,

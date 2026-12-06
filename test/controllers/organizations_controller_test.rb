@@ -1679,4 +1679,26 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "organization_member_form_extra_text_en"
     assert_not Current.org.reload.feature?(:annual_fee)
   end
+
+  test "read-only admin cannot edit or update organization settings" do
+    login admins(:external)
+    original_name = Current.org.name
+
+    get edit_organization_path(section: "general")
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+
+    patch organization_path, params: {
+      section: "general",
+      organization: { name: "Tampered" }
+    }
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+    assert_equal original_name, Current.org.reload.name
+
+    patch organization_path, params: { organization: { name: "Tampered" } }
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+    assert_equal original_name, Current.org.reload.name
+  end
 end
