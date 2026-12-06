@@ -36,7 +36,9 @@ class CodeConventionsTest < ActiveSupport::TestCase
     ability_source = Rails.root.join("app/models/ability.rb").read
     violations = Dir[Rails.root.join("app/admin/**/*.rb")].sort.flat_map do |file|
       relative = Pathname.new(file).relative_path_from(Rails.root).to_s
-      lines = File.readlines(file)
+      source = File.read(file)
+      resource_class = registered_resource_class(source)
+      lines = source.lines
       issues = []
 
       lines.each_with_index do |line, index|
@@ -54,12 +56,23 @@ class CodeConventionsTest < ActiveSupport::TestCase
           cursor += 1
         end
 
-        body_text = body.join
-        explicit_auth = body_text.include?("authorize!") || body_text.include?("authorized?")
-        ability_rule = ability_source.match?(/\bcan\s+:#{Regexp.escape(action)}\b/) ||
-          ability_source.match?(/:#{Regexp.escape(action)}\b/)
-        unless explicit_auth || ability_rule
-          issues << "#{relative}:#{index + 1}: #{kind} :#{action} has no Ability rule or authorize! call"
+        body_text = body.reject { |body_line| body_line.lstrip.start_with?("#") }.join
+        explicit_auth = body_text.match?(/\bauthorize!(?=\s|\()/)
+        if kind == "collection_action"
+          unless explicit_auth
+            issues << "#{relative}:#{index + 1}: collection_action :#{action} has no explicit authorize! call"
+          end
+        elsif kind == "member_action"
+          loads_resource = body_text.match?(/(?<![.@\w])resource\b/) && !body_text.match?(/^\s*@\w+\s*=/)
+          ability_rule = ability_rule_for?(ability_source, action, resource_class)
+          unless explicit_auth || (loads_resource && ability_rule)
+            issues << "#{relative}:#{index + 1}: member_action :#{action} has no authorize! call or matching Ability rule"
+          end
+        else
+          ability_rule = ability_source.match?(/^\s*can\s+:#{Regexp.escape(action)}\b/)
+          unless explicit_auth || ability_rule
+            issues << "#{relative}:#{index + 1}: #{kind} :#{action} has no authorize! call or matching Ability rule"
+          end
         end
       end
 
@@ -84,5 +97,27 @@ class CodeConventionsTest < ActiveSupport::TestCase
     end
 
     assert_empty violations, violations.join("\n")
+  end
+
+  private
+
+  def registered_resource_class(source)
+    resource = source[/ActiveAdmin\.register\s+([\w:]+)/, 1]
+    return unless resource
+
+    namespace = source[/\A(?:#.*\n|\s)*(?:class|module)\s+([\w:]+)/, 1]
+    if namespace && !resource.include?("::")
+      "#{namespace}::#{resource}"
+    else
+      resource
+    end
+  end
+
+  def ability_rule_for?(ability_source, action, resource_class)
+    if resource_class
+      ability_source.match?(/^\s*can\s+:#{Regexp.escape(action)}\b[^\n]*\b#{Regexp.escape(resource_class)}\b/)
+    else
+      ability_source.match?(/^\s*can\s+:#{Regexp.escape(action)}\b/)
+    end
   end
 end

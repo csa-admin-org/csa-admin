@@ -337,6 +337,46 @@ class ShopOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Shop::OrderGroup", order.invoice.entity_type
   end
 
+  test "delivery PDF is allowed for superadmin" do
+    delivery = deliveries(:monday_1)
+
+    get delivery_shop_orders_path(delivery_gid: delivery.gid, format: :pdf)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+  end
+
+  test "delivery PDF is allowed for shop writer" do
+    admins(:external).permission.update!(rights: { shop: :write })
+    login admins(:external)
+    delivery = deliveries(:monday_1)
+
+    get delivery_shop_orders_path(delivery_gid: delivery.gid, format: :pdf)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+  end
+
+  test "delivery PDF is allowed for read-only admin" do
+    login admins(:external)
+    delivery = deliveries(:monday_1)
+
+    get delivery_shop_orders_path(delivery_gid: delivery.gid, format: :pdf)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+  end
+
+  test "delivery PDF is forbidden when shop feature is disabled" do
+    org(features: [])
+    delivery = deliveries(:monday_1)
+
+    get delivery_shop_orders_path(delivery_gid: delivery.gid, format: :pdf)
+
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+  end
+
   private
 
   def login(admin)

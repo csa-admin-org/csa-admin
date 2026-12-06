@@ -455,6 +455,7 @@ ActiveAdmin.register Invoice do
   end
 
   collection_action :sepa_pain_all, method: :get do
+    authorize! :sepa_pain_all, Invoice
     invoices = collection.offset(nil).limit(nil).open.sepa.to_a
     sepa = Billing::SEPADirectDebit.new(invoices)
     send_data sepa.xml, type: "application/xml", filename: sepa.filename

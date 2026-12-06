@@ -41,6 +41,7 @@ class Ability
     can :pdf, Invoice
     can :sepa_pain, Invoice
     can :sepa_pain_all, Invoice
+    can :delivery, Shop::Order if Current.org.feature?("shop")
     can :read, Support::Ticket
     can :create, Support::Ticket
     can :reply, Support::Ticket

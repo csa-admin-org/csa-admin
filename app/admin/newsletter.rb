@@ -269,6 +269,7 @@ ActiveAdmin.register Newsletter do
     ])
 
   collection_action :preview, method: :post do
+    authorize! :preview, Newsletter
     @newsletter = resource_class.new
     assign_attributes(resource, permitted_params[:newsletter])
     render json: {

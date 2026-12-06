@@ -185,6 +185,40 @@ class AbilityTest < ActiveSupport::TestCase
     assert ability.can?(:update, Shop::Tag)
     assert ability.can?(:invoice, Shop::Order)
     assert ability.can?(:cancel, Shop::Order)
+    assert ability.can?(:delivery, Shop::Order)
+  end
+
+  test "shop delivery PDF permissions" do
+    org(features: [ :shop ])
+
+    assert Ability.new(admins(:external)).can?(:delivery, Shop::Order)
+    assert Ability.new(admins(:super)).can?(:delivery, Shop::Order)
+    assert Ability.new(admins(:ultra)).can?(:delivery, Shop::Order)
+
+    org(features: [])
+
+    assert_not Ability.new(admins(:external)).can?(:delivery, Shop::Order)
+    assert_not Ability.new(admins(:super)).can?(:delivery, Shop::Order)
+    assert_not Ability.new(admins(:ultra)).can?(:delivery, Shop::Order)
+  end
+
+  test "mail preview permissions" do
+    read_only = admins(:external)
+    read_only_ability = Ability.new(read_only)
+    assert_not read_only_ability.can?(:preview, MailTemplate)
+    assert_not read_only_ability.can?(:preview, Newsletter)
+    assert_not read_only_ability.can?(:preview, Newsletter::Template)
+
+    read_only.permission.update!(rights: { newsletter: :write })
+    newsletter_ability = Ability.new(read_only)
+    assert_not newsletter_ability.can?(:preview, MailTemplate)
+    assert newsletter_ability.can?(:preview, Newsletter)
+    assert newsletter_ability.can?(:preview, Newsletter::Template)
+
+    super_ability = Ability.new(admins(:super))
+    assert super_ability.can?(:preview, MailTemplate)
+    assert super_ability.can?(:preview, Newsletter)
+    assert super_ability.can?(:preview, Newsletter::Template)
   end
 
   test "basket content write can manage producers without shop" do

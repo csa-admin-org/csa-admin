@@ -231,4 +231,23 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href='#{invoice_path(invoice)}']"
   end
+
+  test "sepa_pain_all is allowed for read-only admin" do
+    travel_to "2024-01-01"
+    german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    create_annual_fee_invoice(member: member.reload)
+    login admins(:external)
+
+    get sepa_pain_all_invoices_path(scope: "open")
+
+    assert_response :success
+    assert_equal "application/xml", response.media_type
+  end
 end

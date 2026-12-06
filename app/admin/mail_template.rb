@@ -206,6 +206,7 @@ ActiveAdmin.register MailTemplate do
     delivery_cycle_ids: [])
 
   collection_action :preview, method: :post do
+    authorize! :preview, MailTemplate
     @mail_template = scoped_collection.where(title: params[:mail_template][:title]).first!
     resource.assign_attributes(permitted_params[:mail_template])
     render json: {

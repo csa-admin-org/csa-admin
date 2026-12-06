@@ -419,6 +419,7 @@ ActiveAdmin.register Shop::Order do
   end
 
   collection_action :delivery, method: :get, if: -> { params[:delivery_gid].present? } do
+    authorize! :delivery, Shop::Order
     delivery = GlobalID::Locator.locate(params[:delivery_gid])
     raise ActiveRecord::RecordNotFound unless delivery
 

@@ -73,6 +73,7 @@ ActiveAdmin.register Newsletter::Template do
     liquid_data_preview_yamls: I18n.available_locales)
 
   collection_action :preview, method: :post do
+    authorize! :preview, Newsletter::Template
     @newsletter_template = resource_class.new
     resource.assign_attributes(permitted_params[:newsletter_template])
     render json: {
