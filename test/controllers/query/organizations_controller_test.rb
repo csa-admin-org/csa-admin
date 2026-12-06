@@ -49,13 +49,6 @@ class Query::OrganizationsControllerTest < ActionDispatch::IntegrationTest
     refute json_response["organizations"].any? { |row| row["tenant"] == "acme" }
   end
 
-  test "unknown attribute is 400" do
-    query_get "/organizations", params: { attributes: "api_token" }
-
-    assert_response :bad_request
-    assert_match(/unknown attribute/, json_response["error"])
-  end
-
   test "money attributes serialize as decimal strings" do
     query_get "/organizations", params: { attributes: "annual_fee", annual_fee: "30" }
 

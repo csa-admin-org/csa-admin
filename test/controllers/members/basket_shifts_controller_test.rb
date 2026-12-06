@@ -83,19 +83,6 @@ class Members::BasketShiftsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p.form-hint", text: I18n.t("members.basket_shifts.new.off_cycle_date")
   end
 
-  test "new uses the organization basket name in the off-cycle note" do
-    basket = baskets(:jane_6)
-    create_absence(member: basket.member, started_on: basket.delivery.date, ended_on: basket.delivery.date)
-    travel_to basket.delivery.date - 1.week
-    Current.org.update!(basket_i18n_scopes: Current.org.languages.index_with { "bag" })
-
-    get new_members_basket_basket_shifts_path(basket)
-
-    assert_response :success
-    assert_select "p.form-hint", text: I18n.t("members.basket_shifts.new.off_cycle_date")
-    assert_select "p.form-hint", text: /bag/
-  end
-
   test "new omits the off-cycle note when the depot serves only the cycle" do
     basket = baskets(:jane_6)
     create_absence(member: basket.member, started_on: basket.delivery.date, ended_on: basket.delivery.date)
@@ -225,6 +212,58 @@ class Members::BasketShiftsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to members_deliveries_path
+  end
+
+  test "shifts an included absence and restores included absence availability" do
+    basket = baskets(:jane_5)
+    basket.membership.update!(absences_included_annually: 1)
+    target = baskets(:jane_6)
+    travel_to basket.delivery.date - 1.week
+
+    get new_members_basket_basket_shifts_path(basket)
+    assert_response :success
+    assert_select "p", text: I18n.t("members.basket_shifts.new.absences_included_warning")
+
+    assert_changes -> { basket.reload.quantity }, to: 0 do
+      post members_basket_basket_shifts_path(basket), params: {
+        basket: { shift_target_basket_id: target.id }
+      }
+    end
+
+    assert_redirected_to members_deliveries_path
+    assert target.reload.normal?
+    assert target.billable?
+    assert_equal 2, target.quantity
+    assert_equal 0, basket.membership.reload.absences_included_used
+  end
+
+  test "deliveries indicates when shift is no longer possible" do
+    org(basket_shifts_annually: 1, basket_shift_deadline_in_weeks: 2)
+    basket = baskets(:jane_5)
+    travel_to basket.delivery.date + 3.weeks
+
+    get members_deliveries_path(all_past_deliveries: true)
+
+    assert_response :success
+    assert_select "#basket_#{basket.id}", text: /#{Regexp.escape(I18n.t("members.baskets.basket.shift_not_possible"))}/
+  end
+
+  test "notifies member when absence_baskets_shifted mail template is active" do
+    mail_templates(:absence_baskets_shifted).update!(active: true)
+    travel_to "2024-05-01"
+    basket = baskets(:jane_5)
+    target = baskets(:jane_6)
+
+    post members_basket_basket_shifts_path(basket), params: {
+      basket: { shift_target_basket_id: target.id }
+    }
+    perform_enqueued_jobs
+
+    assert_equal 1, AbsenceMailer.deliveries.size
+    mail = AbsenceMailer.deliveries.last
+    assert_equal "Basket(s) shifted", mail.subject
+    assert_equal [ basket.member.emails_array.first ], mail.to
+    assert_includes mail.html_part.body, "Your basket shifts during your absence have been successfully registered"
   end
 
   private

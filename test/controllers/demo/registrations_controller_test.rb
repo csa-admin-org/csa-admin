@@ -83,23 +83,34 @@ class Demo::RegistrationsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_nil invite_session.reload.last_used_at
 
-      token = invite_session.generate_token_for(:demo_invite)
-      assert_equal invite_session, Session.redeem_token(token, owner_type: :admin)
+      perform_enqueued_jobs
+      invite_path = ActionMailer::Base.deliveries.last.body.encoded[%r{/sessions/[^"\s<>]+}]
+      assert invite_path
+      get invite_path
+      assert_redirected_to root_path
+      assert_equal I18n.t("sessions.flash.created"), flash[:notice]
+
+      follow_redirect!
+      assert_response :success
+      assert_not_nil invite_session.reload.last_used_at
     end
   end
 
   test "POST /demo without cap token returns unprocessable entity" do
     in_demo_tenant do
-      assert_no_enqueued_emails do
-        post demo_registrations_path, params: {
-          demo_registration: {
-            name: "Alice Johnson",
-            email: "alice@example.com"
+      assert_no_difference "Admin.count" do
+        assert_no_enqueued_emails do
+          post demo_registrations_path, params: {
+            demo_registration: {
+              name: "Alice Johnson",
+              email: "alice@example.com"
+            }
           }
-        }
+        end
       end
 
       assert_response :unprocessable_entity
+      assert_equal I18n.t("cap.failed_retry"), flash[:alert]
     end
   end
 
@@ -113,6 +124,7 @@ class Demo::RegistrationsControllerTest < ActionDispatch::IntegrationTest
       end
 
       assert_response :unprocessable_entity
+      assert_select "p.inline-errors"
       assert_demo_language_switch(path: "/demo")
     end
   end

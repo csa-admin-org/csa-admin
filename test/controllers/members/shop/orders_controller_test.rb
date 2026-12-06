@@ -61,6 +61,7 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
 
     patch members_shop_order_path(order), params: item_params(order, "1.5")
     assert_response :unprocessable_entity
+    assert_includes response.body, "must be an integer"
     assert_equal 2, order.reload.items.sole.quantity.to_d
   end
 
@@ -274,6 +275,20 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
       shop_order: { amount_percentage: "10" }
     }
     assert_nil order.reload.amount_percentage
+  end
+
+  test "update rejects quantity exceeding variant stock" do
+    shop_product_variants(:oil_500).update!(stock: 3)
+    order = cart_with(shop_product_variants(:oil_500), 2)
+
+    patch members_shop_order_path(order), params: item_params(order, "4")
+    assert_response :unprocessable_entity
+    assert_includes response.body, "must be less than or equal to 3"
+    assert_equal 2, order.reload.items.sole.quantity.to_d
+
+    patch members_shop_order_path(order), params: item_params(order, "3")
+    assert_redirected_to members_shop_order_path(order)
+    assert_equal 3, order.reload.items.sole.quantity.to_d
   end
 
   private

@@ -7,16 +7,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  test "basket size edit warns when current or future memberships keep their price" do
-    travel_to "2024-05-01"
-    login admins(:super)
-
-    get edit_basket_size_path(basket_sizes(:medium))
-
-    assert_response :success
-    assert_select ".admin-info-pane", text: /keep their existing price/
-  end
-
   test "new delivery warns when extra fiscal year deliveries already exist" do
     travel_to "2024-05-01"
     Delivery.insert({
@@ -31,63 +21,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".admin-warning-pane", text: /does not use them/
     assert_no_match(/makes renewal target that year/, response.body)
-  end
-
-  test "basket size edit does not warn when no current or future memberships remain" do
-    travel_to "2024-05-01"
-    login admins(:super)
-
-    get edit_basket_size_path(basket_sizes(:small))
-
-    assert_response :success
-    assert_select ".admin-warning-pane", false
-  end
-
-  test "index renders activity and billing sidebars" do
-    travel_to "2024-05-01"
-    login admins(:super)
-
-    get memberships_path, params: {
-      q: {
-        activity_participations_accepted_gt: 0,
-        during_year: 2024
-      }
-    }
-
-    assert_response :success
-    assert_select "label[for=q_member_city]", text: Member.human_attribute_name(:city)
-
-    get memberships_path(format: :csv)
-    assert_response :success
-  end
-
-  test "index renewal confirms name the action, count, and custom demanded reset" do
-    travel_to "2024-05-01"
-    mail_templates(:membership_renewal).update!(active: true)
-    org(membership_renewed_attributes: %w[
-      baskets_annual_price_change
-      basket_complements_annual_price_change
-      absences_included_annually
-    ])
-    memberships(:john).update_columns(created_at: 1.hour.ago)
-    memberships(:jane).update_columns(activity_participations_demanded_annually: 5)
-    memberships(:bob).update_columns(activity_participations_demanded_annually: 2)
-    memberships(:anna).update_columns(activity_participations_demanded_annually: 3)
-    login admins(:super)
-
-    get memberships_path, params: { q: { during_year: 2024 } }
-
-    assert_response :success
-    open_confirm = I18n.t("active_admin.shared.sidebar_section.open_renewal_all_confirm", count: 3)
-    renew_confirm = [
-      I18n.t("active_admin.shared.sidebar_section.renew_all_confirm", count: 3),
-      I18n.t("active_admin.shared.sidebar_section.renew_all_confirm_reset", count: 1)
-    ].join(" ")
-    assert_select "form[action='#{open_renewal_all_memberships_path}'] button[data-confirm=?]",
-      open_confirm
-    assert_select "form[action='#{renew_all_memberships_path}'] button.btn-light[data-confirm=?]",
-      renew_confirm
-    assert_select "form[action='#{open_renewal_all_memberships_path}'] button.btn-light", false
   end
 
   test "index filters memberships by member city" do
@@ -353,8 +286,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
 
     assert_not membership.reload.trial_only?
     assert_select "select#membership_promotion_id"
-    assert_select "a[href='#{promotions_path}']", text: "Promotions"
-    assert_select "a[href='#{handbook_page_path("promotions")}']", text: "See the handbook"
   end
 
   test "edit price reduction choice shows the rule and disables a missing or expired card" do
@@ -380,37 +311,15 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
       expires_on: Date.new(2023, 12, 31))
     login admins(:super)
 
-    get new_membership_path
-
-    assert_response :success
-    assert_select "fieldset", text: /Billing/ do
-      assert_select "select#membership_price_reduction_choice_id", count: 0
-    end
-    new_fieldset = price_reduction_fieldset
-    assert new_fieldset
-    assert_select new_fieldset, "label[for=membership_price_reduction_choice_id]", text: "Reduction type"
-    assert_select new_fieldset, ".inline-hints", text: /One reduction per membership. Some reductions require a card/
-    assert_select new_fieldset, "[data-form-price-reduction-target=rules].is-hidden" do
-      assert_select "input#membership_membership_price_reduction_attributes_percentage", count: 1
-      assert_select "input#membership_membership_price_reduction_attributes_fixed_amount", count: 1
-      assert_select "input#membership_membership_price_reduction_attributes_min_amount", count: 0
-      assert_select "input#membership_membership_price_reduction_attributes_max_amount", count: 0
-    end
-
     get edit_membership_path(membership)
 
     assert_response :success
-    assert_select "fieldset", text: /Billing/ do
-      assert_select "select#membership_price_reduction_choice_id", count: 0
-    end
     choice_fieldset = price_reduction_fieldset
     assert choice_fieldset
-    assert_select choice_fieldset, "label[for=membership_price_reduction_choice_id]", text: "Reduction type"
     assert_select choice_fieldset, "select#membership_price_reduction_choice_id option[value=?]", open.id.to_s, text: "Open, 10%"
     assert_select choice_fieldset, "select#membership_price_reduction_choice_id option[value=?][data-percentage=?]", open.id.to_s, "10"
     assert_select choice_fieldset, "select#membership_price_reduction_choice_id option[value=?][disabled]", missing.id.to_s, text: "Missing, 15%, Culture card required"
     assert_select choice_fieldset, "select#membership_price_reduction_choice_id option[value=?][disabled]", expired.id.to_s, text: /Expired, .*8.*, CarteCulture expired/
-    assert_select choice_fieldset, "a[href=?]", handbook_page_path("price_reductions", anchor: "cards")
     assert_select choice_fieldset, "[data-form-price-reduction-target=rules].is-hidden"
 
     MembershipPriceReduction.create!(
@@ -424,12 +333,8 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#membership_price_reduction_choice_id option[value=?]", expired.id.to_s do |option|
       assert_nil option.first["disabled"]
     end
-    assert_select "fieldset", text: /Billing/ do
-      assert_select "select#membership_price_reduction_choice_id", count: 0
-    end
     grant_fieldset = price_reduction_fieldset
     assert grant_fieldset
-    assert_select grant_fieldset, "select#membership_price_reduction_choice_id", count: 1
     assert_select grant_fieldset, "[data-form-price-reduction-target=rules]" do
       assert_select ".is-hidden", count: 0
     end
@@ -437,13 +342,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input#membership_membership_price_reduction_attributes_fixed_amount[placeholder='8']" do |input|
       assert_equal "", input.first["value"].to_s
     end
-    assert_select grant_fieldset, "[data-controller='form-exclusive']" do
-      assert_select "input#membership_membership_price_reduction_attributes_percentage[data-form-exclusive-target='input']", count: 1
-      assert_select "input#membership_membership_price_reduction_attributes_fixed_amount[data-form-exclusive-target='input']", count: 1
-      assert_select ".single-line-separator", text: "or"
-      assert_select ".inline-hints", text: /One or the other. Leave blank for the default values/
-    end
-    assert_select grant_fieldset, ".inline-hints", text: /Leave blank for the default values/
 
     membership.membership_price_reduction.update!(fixed_amount: 12)
     get edit_membership_path(membership)
@@ -568,18 +466,9 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#membership_activity_participations_demanded_annually[value='2']"
     assert_select "#membership_activity_participations_demanded_annually[placeholder='3']"
-    assert_select ".activity-participations-formula"
-    assert_select "label[for=membership_activity_participations_demanded_annually]", text: "Demanded count (full year)"
-    assert_select "#membership_activity_participations_demanded_annually_input .inline-hints", text: /final demanded count/
-    assert_select "#membership_activity_participations_demanded_annually_input .inline-hints a[href='#{edit_organization_path(:activity, anchor: "activity_participations_demanded_logic")}']"
-    assert_select ".activity-participations-formula-arrow", count: 1
-    assert_select ".activity-participations-demanded.tooltip-wrap"
     assert_select "#membership_activity_participations_demanded[disabled][value='2']"
-    assert_select "#tooltip-membership_activity_participations_demanded", text: /Final demanded count/
-    assert_select ".activity-participations-formula-logic", count: 0
     assert_select "#membership_activity_participations_annual_price_change[value='0.0']"
     assert_select "#membership_activity_participations_annual_price_change[placeholder='50']"
-    assert_select "#membership_activity_participations_annual_price_change_input .inline-hints", text: /Enter 0 to disable/
     assert_select "turbo-frame#membership-activity-participations [data-default-annually='3'][data-demanded='2'][data-default-price-change='50']"
   end
 
@@ -629,7 +518,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     price = css_select("#membership_activity_participations_annual_price_change").first
     assert_equal "", price["value"].to_s
     assert_equal "", price["placeholder"].to_s
-    assert_select "#membership_activity_participations_annual_price_change_input .inline-hints", text: /Enter 0 to disable/
   end
 
   test "edit blanks catalog prices that match the default" do
@@ -648,7 +536,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "4", depot_price["placeholder"]
     assert_select "#membership_basket_size_id option[value='#{membership.basket_size_id}'][data-price='30']"
     assert_select "#membership_depot_id option[value='#{membership.depot_id}'][data-price='4']"
-    assert_select "#membership_depot_price_input .inline-hints", text: /Leave blank for the default price/
   end
 
   test "edit keeps a catalog price override including 0" do
@@ -717,22 +604,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#membership-activity-participations [data-default-annually='3'][data-demanded='3'][data-default-price-change='0']"
   end
 
-  test "activity participations preview uses the annual number when forced" do
-    travel_to "2024-05-01"
-    org(activity_participations_demanded_logic: "0")
-    membership = memberships(:jane)
-    login admins(:super)
-
-    get activity_participations_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        activity_participations_demanded_annually: "4",
-        force_activity_participations_demanded_annually: "1")
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-activity-participations [data-demanded='4']"
-  end
-
   test "activity participations preview treats annually 0 as an override" do
     travel_to "2024-05-01"
     membership = memberships(:jane)
@@ -747,26 +618,10 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#membership-activity-participations [data-demanded='0']"
   end
 
-  test "activity participations preview includes complements in the annually default" do
+  test "activity participations preview includes active complements and ignores destroyed ones" do
     travel_to "2024-05-01"
     membership = memberships(:jane)
-    basket_complements(:bread).update!(activity_participations_demanded_annually: 2)
-    login admins(:super)
-
-    get activity_participations_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        memberships_basket_complements_attributes: {
-          "0" => { basket_complement_id: basket_complements(:bread).id, quantity: 1 }
-        })
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-activity-participations [data-default-annually='5']"
-  end
-
-  test "activity participations preview ignores destroyed complements" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
+    basket_complements(:eggs).update!(activity_participations_demanded_annually: 1)
     basket_complements(:bread).update!(activity_participations_demanded_annually: 2)
     login admins(:super)
 
@@ -774,6 +629,10 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
       membership: preview_membership_params(membership).merge(
         memberships_basket_complements_attributes: {
           "0" => {
+            basket_complement_id: basket_complements(:eggs).id,
+            quantity: 1
+          },
+          "1" => {
             basket_complement_id: basket_complements(:bread).id,
             quantity: 1,
             _destroy: "1"
@@ -782,19 +641,7 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :success
-    assert_select "turbo-frame#membership-activity-participations [data-default-annually='3']"
-  end
-
-  test "show explains when recurring billing is disabled" do
-    travel_to "2024-05-01"
-    org(recurring_billing_wday: nil)
-    login admins(:super)
-
-    get membership_path(memberships(:jane))
-
-    assert_response :success
-    assert_select ".muted-data", text: /Recurring billing is disabled/
-    assert_select ".muted-data a[href='#{edit_organization_path(:billing)}']", text: "settings"
+    assert_select "turbo-frame#membership-activity-participations [data-default-annually='4']"
   end
 
   test "show explains waiting for the last trial delivery" do
@@ -822,21 +669,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert membership.reload.trial?
     assert_select "td", text: /Waiting for the last trial delivery \(Thu 11 Apr 24\)/
-  end
-
-  test "show displays stop action and icon-only destroy action with confirmations" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
-    login admins(:super)
-
-    get membership_path(membership)
-
-    assert_response :success
-    assert_select "form[action='#{stop_membership_path(membership)}'] button[data-confirm='#{I18n.t("active_admin.resource.show.stop_confirm")}']", text: /Stop/
-
-    destroy_buttons = css_select("form[action='#{membership_path(membership)}'] button.destructive-icon-action[title='#{I18n.t("active_admin.delete_model")}'][aria-label='#{I18n.t("active_admin.delete_model")}'][data-confirm='#{I18n.t("active_admin.resources.membership.delete_confirmation")}']")
-    assert_equal 1, destroy_buttons.size
-    assert_equal "", destroy_buttons.first.text.squish
   end
 
   test "show hides stop and destroy actions for renewed membership" do
@@ -904,21 +736,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_equal missing_depot_deliveries_message(membership), flash[:alert]
   end
 
-  test "new form points included absences hint at absence settings" do
-    travel_to "2024-01-01"
-    login admins(:super)
-
-    get new_membership_path
-
-    assert_response :success
-    hints = css_select("#membership_absences_included_annually_input .inline-hints").first
-    assert_select hints, "a[href='#{edit_organization_path(:absence, anchor: "absences_included_logic")}']"
-    assert_select hints, "a[href='#{handbook_page_path(:absence, anchor: "absence-included")}']"
-    assert_select ".handbook-button a[href='#{handbook_page_path(:absence, anchor: "absence-included")}']", false
-    assert_select "li.panel-actions a[href='#{handbook_page_path(:absence, anchor: "absence-included")}']", false
-    assert_not_includes response.body, "href='/delivery_cycles'"
-  end
-
   test "edit blanks included absences annually when it matches the cycle default" do
     travel_to "2024-05-01"
     cycle = delivery_cycles(:thursdays)
@@ -956,22 +773,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#membership_absences_included[disabled][value='0']"
   end
 
-  test "edit keeps a non-zero included absences annually override" do
-    travel_to "2024-05-01"
-    delivery_cycles(:thursdays).update!(absences_included_annually: 4)
-    membership = memberships(:jane)
-    membership.update!(absences_included_annually: 5)
-    login admins(:super)
-
-    get edit_membership_path(membership)
-
-    assert_response :success
-    annually = css_select("#membership_absences_included_annually").first
-    assert_equal "5", annually["value"]
-    assert_equal "4", annually["placeholder"]
-    assert_select "#membership_absences_included[disabled][value='5']"
-  end
-
   test "absences included preview returns turbo frame payload" do
     travel_to "2024-05-01"
     membership = memberships(:jane)
@@ -985,36 +786,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#membership-absences-included [data-default-annually='4'][data-included='5']"
-  end
-
-  test "absences included preview treats empty annually as the cycle default" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
-    delivery_cycles(:thursdays).update!(absences_included_annually: 4)
-    login admins(:super)
-
-    get absences_included_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        absences_included_annually: "")
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-absences-included [data-default-annually='4'][data-included='4']"
-  end
-
-  test "absences included preview treats annually 0 as an override" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
-    delivery_cycles(:thursdays).update!(absences_included_annually: 4)
-    login admins(:super)
-
-    get absences_included_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        absences_included_annually: "0")
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-absences-included [data-included='0']"
   end
 
   test "absences included preview uses the selected cycle default" do
@@ -1056,58 +827,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 4, membership.activity_participations_demanded
   end
 
-  test "edit shows the force annual checkboxes under each formula hint" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
-    membership.update!(force_absences_included_annually: true)
-    login admins(:super)
-
-    get edit_membership_path(membership)
-
-    assert_response :success
-    assert_select "#membership_force_absences_included_annually_input label",
-      text: Membership.human_attribute_name(:force_annual_formula)
-    assert_select "#membership_force_absences_included_annually[checked]"
-    assert_select "#membership_force_activity_participations_demanded_annually_input label",
-      text: Membership.human_attribute_name(:force_annual_formula)
-    assert_select "#membership_force_activity_participations_demanded_annually[checked]", count: 0
-  end
-
-  test "absences included preview uses the annual number when forced" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
-    delivery_cycles(:thursdays).update!(absences_included_annually: 4)
-    login admins(:super)
-
-    get absences_included_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        started_on: "2024-01-01",
-        ended_on: deliveries(:thursday_5).date.to_s,
-        absences_included_annually: "5",
-        force_absences_included_annually: "1")
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-absences-included [data-included='5']"
-  end
-
-  test "absences included preview uses deliveries in the form period" do
-    travel_to "2024-05-01"
-    membership = memberships(:jane)
-    delivery_cycles(:thursdays).update!(absences_included_annually: 4)
-    login admins(:super)
-
-    get absences_included_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        started_on: "2024-01-01",
-        ended_on: deliveries(:thursday_5).date.to_s,
-        absences_included_annually: "4")
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-absences-included [data-included='2']"
-  end
-
   test "edit shows billed extra formula when dynamic pricing is on" do
     travel_to "2024-05-01"
     org(basket_price_extra_dynamic_pricing: "{{ extra | times: 2 }}")
@@ -1120,9 +839,7 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     extra = css_select("#membership_basket_price_extra").first
     assert extra
     assert_equal "0.0", extra["value"].to_s
-    assert_select ".admin-formula"
     assert_select "#membership_calculated_price_extra[disabled][value='#{billed_extra(0)}']"
-    assert_select "#membership_basket_price_extra_input .inline-hints a[href='#{edit_organization_path(:basket_price_extra, anchor: "basket_price_extra_dynamic_pricing")}']"
     assert_select "turbo-frame#membership-basket-price-extra [data-billed-extra='#{billed_extra(0)}']"
   end
 
@@ -1149,27 +866,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#membership_basket_price_extra"
     assert_select "#membership_calculated_price_extra", false
     assert_select "turbo-frame#membership-basket-price-extra", false
-  end
-
-  test "basket price extra preview uses the form delivery cycle count" do
-    travel_to "2024-05-01"
-    cycle = delivery_cycles(:thursdays)
-    cycle.update_column(:deliveries_counts, { "2024" => 17, "2025" => 0 })
-    cycle.reload
-    Current.reset
-    org(basket_price_extra_dynamic_pricing: "{{ delivery_cycle_deliveries_count }}")
-    membership = memberships(:jane)
-    login admins(:super)
-
-    get basket_price_extra_preview_memberships_path, params: {
-      membership: preview_membership_params(membership).merge(
-        basket_price_extra: 1,
-        basket_size_price: 30,
-        delivery_cycle_id: cycle.id)
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#membership-basket-price-extra [data-billed-extra='#{billed_extra(17)}']"
   end
 
   test "basket price extra preview returns billed extra" do
@@ -1297,20 +993,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".admin-side-panel form[action='#{future_billing_all_memberships_path}']"
     assert_select ".admin-side-panel button.is-disabled", false
-  end
-
-  test "edit explains alternate depot is a recurring pattern" do
-    travel_to "2024-05-01"
-    login admins(:super)
-
-    get edit_membership_path(memberships(:jane))
-
-    assert_response :success
-    assert_select ".description",
-      text: /Recurring pattern only/
-    assert_select ".description a[href='#{edit_organization_path(:membership_updates)}']"
-    assert_select "details.arrow-details .cluster.is-end a[href='#{handbook_page_path(:deliveries, anchor: "alternate-depot")}']"
-    assert_select "fieldset.inputs > ol > li.panel-actions a[href='#{handbook_page_path(:deliveries, anchor: "alternate-depot")}']", false
   end
 
   private

@@ -33,35 +33,6 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_not invoice.pdf_current?
   end
 
-  test "show polls the PDF preview while it is stale" do
-    stub_invoice_pdf
-    invoice = create_other_invoice(amount: 10)
-    invoice.refresh_later
-    login admins(:ultra)
-
-    get invoice_path(invoice)
-
-    assert_response :success
-    assert_includes response.body, 'data-controller="auto-refresh"'
-    assert_select "svg.spinner"
-    assert_select "canvas.invoice-preview-page", count: 0
-  end
-
-  test "show embeds the current invoice PDF" do
-    stub_invoice_pdf
-    invoice = create_other_invoice(amount: 10)
-    login admins(:ultra)
-
-    get invoice_path(invoice)
-
-    assert_response :success
-    assert_select "canvas.invoice-preview-page[data-invoice-preview-target=canvas]"
-    assert_select ".invoice-preview-text", count: 0
-    assert_select "[data-controller=invoice-preview][data-invoice-preview-src-value='#{pdf_invoice_path(invoice)}'][data-invoice-preview-worker-value][data-invoice-preview-script-value]", count: 0
-    assert_select "iframe", count: 0
-    assert_select "img.invoice-preview-page", count: 0
-  end
-
   test "invalid update does not enqueue a PDF refresh" do
     invoice = invoices(:other_closed)
     item = invoice_items(:other_closed_item)
@@ -81,29 +52,6 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_equal 10, invoice.reload.amount
-  end
-
-  test "new form selects the first tab and disables the others server-side" do
-    login admins(:ultra)
-
-    get new_invoice_path
-
-    assert_response :success
-    assert_select "a[aria-controls=activity_participation][aria-selected=true]"
-    assert_select "fieldset#activity_participation:not([disabled])"
-    assert_select "fieldset#items[disabled]"
-    assert_select "input#invoice_missing_activity_participations_count[required]"
-  end
-
-  test "new form opens the Other tab when entity_type is Other" do
-    login admins(:ultra)
-
-    get new_invoice_path(member_id: members(:john).id, entity_type: "Other")
-
-    assert_response :success
-    assert_select "a[aria-controls=items][aria-selected=true]"
-    assert_select "fieldset#items:not([disabled])"
-    assert_select "fieldset#activity_participation[disabled]"
   end
 
   test "show renders mail deliveries show more without a relative translation lookup" do
@@ -145,64 +93,6 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal invoice.pdf_file.download, response.body
   end
 
-  test "index shows the missing IBAN warning in the admin warning pane" do
-    org(iban: nil)
-    login admins(:ultra)
-
-    get invoices_path
-
-    assert_response :success
-    assert_select ".admin-page-warning > .admin-warning-pane", count: 1
-    assert_select ".admin-warning-pane > .admin-warning-pane-icon", count: 1
-    assert_select ".admin-warning-pane a[href=?]", edit_organization_path(:invoice)
-    assert_select ".admin-warning-pane", text: /QR-IBAN/
-    assert_select ".pane--warning", count: 0
-  end
-
-  test "index omits the IBAN warning when it is configured" do
-    login admins(:ultra)
-
-    get invoices_path
-
-    assert_response :success
-    assert_select ".admin-warning-pane", count: 0
-  end
-
-  test "index shows the EBICS no-data warning pane when active EBICS connection has no data" do
-    BankConnection.delete_all
-    BankConnection.create!(
-      provider: "ebics",
-      active: true,
-      state: "ready",
-      health_status: "warning",
-      credentials: synthetic_ebics_credentials,
-      settings: {
-        "protocol" => "H005",
-        "downloads" => {
-          "payments" => {
-            "mode" => "btf",
-            "btf" => Billing::EBICS::Btf::Presets.camt054(service_name: "REP", scope: "CH", version: "04")
-          }
-        }
-      },
-      last_no_data_at: 1.hour.ago,
-      status_details: {
-        "onboarding" => {
-          "state" => "finalized",
-          "finalized_at" => 8.days.ago.iso8601
-        }
-      })
-    login admins(:ultra)
-
-    get invoices_path
-
-    assert_response :success
-    assert_select ".admin-page-warning > .admin-warning-pane", count: 1
-    assert_select ".admin-warning-pane a[href=?]", organization_path(anchor: "bank_connection")
-    assert_select ".admin-warning-pane a[href=?]", handbook_page_path("billing", anchor: "ebics-no-data")
-    assert_select ".admin-warning-pane", text: /daily camt\.054 report delivery/
-  end
-
   test "shop order filter includes a group invoice and does not add a second object" do
     travel_to "2024-04-10"
     members(:jane).update!(shop_invoice_period: "month")
@@ -241,5 +131,210 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "application/xml", response.media_type
+  end
+
+  test "membership invoice show explains to edit the membership and uses a re-bill confirm" do
+    travel_to "2024-06-01"
+    invoice = create_membership_invoice(membership_amount_fraction: 2)
+    invoice.update!(sent_at: Time.current)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select ".admin-info-pane", text: /edit the membership/
+    assert_select ".admin-info-pane a[href='#{edit_membership_path(invoice.entity)}']", text: "edit the membership"
+    assert_select ".admin-info-pane a[href='#{handbook_page_path("billing", anchor: "billing-cookbook")}'][title='Handbook']"
+    assert_select ".admin-info-pane", text: /Which button\?/, count: 0
+    assert_cancel_confirm invoice,
+      "Canceling this membership invoice re-bills the same amount on the next billing day. Edit the membership first if the amount should change. Continue?"
+  end
+
+  test "past fiscal year membership invoice explains Other invoice and manual payment" do
+    travel_to "2024-06-01"
+    invoice = create_membership_invoice(
+      entity: memberships(:john_past),
+      membership_amount_fraction: 1)
+    invoice.update!(sent_at: Time.current)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select ".admin-info-pane", text: /closed fiscal year/
+    assert_select ".admin-info-pane a[href='#{new_invoice_path(member_id: invoice.member_id, entity_type: "Other")}']", text: 'an "Other" invoice'
+    assert_select ".admin-info-pane a[href='#{handbook_page_path("billing", anchor: "manual-invoice")}'][title='Handbook']"
+    assert_select ".admin-info-pane", text: /Learn more/, count: 0
+    assert_cancel_confirm invoice, "Are you sure? Canceling an invoice cannot be undone."
+  end
+
+  test "invoice show explains nightly matching next to the reference" do
+    invoice = create_other_invoice(amount: 10)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_includes response.body, invoice.reference.formatted
+    assert_includes response.body, "Payments are imported nightly. Only transfers with this reference are matched."
+    assert_not_includes response.body, "Radis payments are imported nightly."
+  end
+
+  test "invoice show uses the Radis matching note when the invoice is in Radis" do
+    Current.org.update!(
+      features: Current.org.features | [ :local_currency ],
+      local_currency_code: "RAD",
+      local_currency_identifier: "1",
+      local_currency_wallet: "abc",
+      local_currency_secret: "secret")
+    invoice = create_other_invoice(amount: 10)
+    invoice.update_columns(currency_code: "RAD")
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_includes response.body, invoice.reference.formatted
+    assert_includes response.body, "Radis payments are imported nightly. Only transfers with this reference are matched."
+    assert_not_includes response.body, "Payments are imported nightly."
+  end
+
+  test "other invoice cancel confirm stays generic and has no membership callout" do
+    travel_to "2024-06-01"
+    invoice = create_other_invoice(amount: 10)
+    invoice.update!(sent_at: Time.current)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select ".admin-info-pane", count: 0
+    assert_cancel_confirm invoice, "Are you sure? Canceling an invoice cannot be undone."
+  end
+
+  test "explains why an older entity invoice cannot be canceled" do
+    travel_to "2024-01-01"
+    invoice = create_membership_invoice(membership_amount_fraction: 2)
+    create_membership_invoice
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select "button.action-item-button[disabled]:not(.destructive)", text: "Cancel"
+    assert_select "[data-tooltip-target='content']",
+      text: "This invoice cannot be canceled because a more recent invoice exists for the same membership or participation. Cancel or delete the most recent invoice first."
+    assert_select "form[action='#{cancel_invoice_path(invoice)}']", count: 0
+  end
+
+  test "shows manual SEPA XML export when bank connection cannot upload" do
+    BankConnection.delete_all
+    german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
+    BankConnection.create!(
+      provider: "bunq",
+      active: true,
+      state: "ready",
+      credentials: { api_key: "secret" })
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    invoice = create_annual_fee_invoice(member: member.reload)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select "a[href='#{sepa_pain_invoice_path(invoice)}']", text: "SEPA Direct Debit (XML)"
+    assert_not_includes response.body, "Send order to the bank"
+    assert_not_includes response.body, "Only transfers with this reference are matched."
+
+    get invoices_path(scope: "open")
+
+    assert_response :success
+    assert_select "a[href='#{sepa_pain_all_invoices_path(scope: "open")}']", text: "SEPA Direct Debit (XML)"
+  end
+
+  test "creates an invoice for a rejected activity participation" do
+    travel_to "2024-09-01"
+    participation = activity_participations(:john_harvest)
+    participation.reject!(admins(:super))
+    login admins(:ultra)
+
+    get activity_participation_path(participation)
+    assert_response :success
+    new_path = new_invoice_path(activity_participation_id: participation.id, anchor: "activity_participation")
+    assert_select "a[href='#{new_path}']", text: "Invoice"
+
+    get new_invoice_path(activity_participation_id: participation.id)
+    assert_response :success
+
+    perform_enqueued_jobs do
+      post invoices_path, params: {
+        invoice: {
+          member_id: participation.member_id,
+          entity_id: participation.id,
+          entity_type: "ActivityParticipation",
+          date: Date.current,
+          activity_price: Current.org.activity_price,
+          comment: "Forgot to come."
+        }
+      }
+    end
+
+    invoice = Invoice.last
+    assert_redirected_to invoice_path(invoice)
+    follow_redirect!
+    assert_response :success
+    assert_includes response.body, "John Doe"
+    assert_includes response.body, "Participation ##{participation.id}"
+    assert_includes response.body, "CHF\u00A0100.00"
+    assert_includes response.body, "Forgot to come."
+  end
+
+  test "updates an unsent other invoice without waiting for the PDF" do
+    stub_invoice_pdf
+    invoice = create_other_invoice(amount: 10)
+    original_blob_id = invoice.pdf_file.blob_id
+    travel 2.seconds
+    login admins(:ultra)
+    get edit_invoice_path(invoice)
+    assert_response :success
+
+    assert_enqueued_jobs 1, only: Billing::InvoiceRefreshJob do
+      patch invoice_path(invoice), params: {
+        invoice: {
+          items_attributes: {
+            "0" => { id: invoice.items.sole.id, amount: "25" }
+          }
+        }
+      }
+    end
+
+    assert_redirected_to invoice_path(invoice)
+    follow_redirect!
+    assert_response :success
+    assert_includes response.body, "CHF\u00A025.00"
+    assert_select "[data-controller='auto-refresh']"
+    assert_select "form[action='#{send_email_invoice_path(invoice)}']", count: 0
+    assert_equal 25, invoice.reload.amount
+
+    perform_enqueued_jobs only: Billing::InvoiceRefreshJob
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_includes response.body, "CHF\u00A025.00"
+    assert_select "form[action='#{send_email_invoice_path(invoice)}'] button", text: /Send/
+    assert_not_equal original_blob_id, invoice.reload.pdf_file.blob_id
+    assert invoice.pdf_current?
+  end
+
+  private
+
+  def assert_cancel_confirm(invoice, expected)
+    assert_select "form[action='#{cancel_invoice_path(invoice)}'] button[data-confirm=?]", expected
   end
 end

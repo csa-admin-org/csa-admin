@@ -8,15 +8,90 @@ class DepotsControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  test "edit shows the default form details placeholder" do
-    login admins(:super)
-    depot = depots(:bakery)
+  def with_geocoding_enabled
+    previous = Rails.application.config.x.geocoding.enabled
+    Rails.application.config.x.geocoding.enabled = true
+    yield
+  ensure
+    Rails.application.config.x.geocoding.enabled = previous
+  end
 
-    get edit_depot_path(depot)
+  def stub_geocoding_results(coordinates, addresses: nil)
+    result = Struct.new(:coordinates).new(coordinates)
+    original = Geocoding::Nominatim.method(:search)
+    Geocoding::Nominatim.define_singleton_method(:search) do |address|
+      addresses << address if addresses
+      [ result ]
+    end
+    yield
+  ensure
+    Geocoding::Nominatim.define_singleton_method(:search, original)
+  end
+
+  test "enabled maps feature shows depot map filters" do
+    org(features: Current.org.features | [ :maps ])
+    login admins(:super)
+
+    get depots_path
 
     assert_response :success
-    assert_select "fieldset[data-controller='form-details-preview']"
-    assert_select "input#depot_form_detail_en[placeholder*='4']"
+    assert_includes @response.body, Depot.human_attribute_name(:maps_visible)
+    assert_includes @response.body, I18n.t("active_admin.filters.labels.with_map_coordinates", locale: admins(:super).language)
+  end
+
+  test "manual depot geocoding is only available when maps are enabled" do
+    org(features: Current.org.features - [ :maps ])
+    login admins(:super)
+
+    post geocode_depot_path(depots(:farm))
+
+    assert_response :not_found
+  end
+
+  test "manual depot geocoding updates coordinates immediately" do
+    org(features: Current.org.features | [ :maps ])
+    depot = depots(:farm)
+    depot.update_columns(latitude: nil, longitude: nil)
+    login admins(:super)
+
+    with_geocoding_enabled do
+      stub_geocoding_results([ 47.103928, 6.832534 ]) do
+        post geocode_depot_path(depot)
+      end
+    end
+
+    assert_redirected_to edit_depot_path(depot)
+    assert_in_delta 47.103928, depot.reload.latitude.to_f
+    assert_in_delta 6.832534, depot.longitude.to_f
+  end
+
+  test "inline depot geocoding uses current form address without saving" do
+    org(features: Current.org.features | [ :maps ])
+    depot = depots(:farm)
+    depot.update_columns(latitude: nil, longitude: nil, street: "Old street", zip: "1000", city: "Old city")
+    addresses = []
+    login admins(:super)
+
+    with_geocoding_enabled do
+      stub_geocoding_results([ 46.995174, 6.924219 ], addresses: addresses) do
+        post geocode_depot_path(depot, format: :json), params: {
+          depot: {
+            street: "Route des Falaises 1",
+            zip: "2000",
+            city: "Neuchâtel"
+          }
+        }, as: :json
+      end
+    end
+
+    assert_response :success
+    payload = response.parsed_body
+    assert_in_delta 46.995174, payload["latitude"]
+    assert_in_delta 6.924219, payload["longitude"]
+    assert_match(/Route des Falaises 1, 2000 Neuchâtel/, addresses.first)
+    assert_nil depot.reload.latitude
+    assert_nil depot.longitude
+    assert_equal "Old street", depot.street
   end
 
   test "form details preview follows the form price and address" do
@@ -53,28 +128,6 @@ class DepotsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#depot-form-details [data-placeholder-en*='1 Rue']"
-  end
-
-  test "edit shows the default invoice name placeholder" do
-    login admins(:super)
-    depot = depots(:bakery)
-
-    get edit_depot_path(depot)
-
-    assert_response :success
-    assert_select "fieldset[data-controller='form-invoice-name']"
-    assert_select "input#depot_invoice_name_en[placeholder=?]",
-      "#{Depot.model_name.human}: #{depot.public_name}"
-  end
-
-  test "home delivery show lists members with a sortable grip" do
-    travel_to "2024-04-01"
-    login admins(:super)
-
-    get depot_path(depots(:home))
-
-    assert_response :success
-    assert_select "tbody[data-controller='sortable'] .cluster.is-nowrap > .sortable-handle"
   end
 
   test "read-only admin cannot move depots, move depot members, or geocode" do

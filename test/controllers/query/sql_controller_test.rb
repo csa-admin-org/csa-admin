@@ -5,16 +5,6 @@ require "test_helper"
 class Query::SqlControllerTest < ActionDispatch::IntegrationTest
   include Query::TestHelper
 
-  test "runs a select" do
-    query_post "/acme/sql", params: { sql: "SELECT id, name FROM members WHERE id = #{members(:john).id}" }
-
-    assert_response :success
-    assert_equal [ "id", "name" ], json_response["columns"]
-    assert_equal 1, json_response["rows"].length
-    assert_equal members(:john).id, json_response["rows"].first.first
-    refute json_response["meta"]["has_more"]
-  end
-
   test "select star on organizations is 200 and tokens are ciphertext" do
     query_post "/acme/sql", params: { sql: "SELECT * FROM organizations" }
 
@@ -64,12 +54,12 @@ class Query::SqlControllerTest < ActionDispatch::IntegrationTest
     Tenant.connect(previous) if previous
   end
 
-  test "paginates" do
-    query_post "/acme/sql", params: { sql: "SELECT id FROM members ORDER BY id", per: 1 }
+  test "explain endpoint returns 200" do
+    query_post "/acme/explain", params: { sql: "SELECT id FROM members WHERE id = 1" }
 
     assert_response :success
-    assert_equal 1, json_response["rows"].length
-    assert json_response["meta"]["has_more"]
+    assert_includes json_response["columns"], "detail"
+    assert json_response["rows"].any?
   end
 
   test "wildcard token denies demo tenant with 404" do

@@ -96,6 +96,30 @@ class Members::NewsletterDeliveriesControllerTest < ActionDispatch::IntegrationT
     assert_equal I18n.t("members.read_only_sessions.alert"), flash[:alert]
   end
 
+  test "subscribe back to newsletters" do
+    member = members(:john)
+    suppression = suppress_email("john@doe.com",
+      stream_id: "broadcast",
+      origin: "Customer",
+      reason: "ManualSuppression")
+    login(member)
+
+    get members_newsletter_deliveries_path
+    assert_response :success
+    assert_select ".unsub", text: /john@doe\.com is not subscribed/
+
+    assert_changes -> { suppression.reload.unsuppressed_at }, from: nil do
+      delete members_email_suppression_path
+    end
+
+    assert_redirected_to members_newsletter_deliveries_path
+    assert_equal I18n.t("members.email_suppressions.destroy.flash.notice"), flash[:notice]
+
+    follow_redirect!
+    assert_response :success
+    assert_select ".unsub", count: 0
+  end
+
   private
 
   def create_newsletter_deliveries!(member, count, start_at: Time.current)

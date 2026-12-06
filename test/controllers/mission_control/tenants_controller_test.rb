@@ -15,6 +15,7 @@ class MissionControl::TenantsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".mc-brand-title", text: "CSA Admin"
+    assert_select ".mc-filter-input"
     assert_select ".mc-theme-toggle"
     assert_select "html[data-theme=system]"
     assert_select ".mc-tenant-name", text: "acme"

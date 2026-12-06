@@ -5,6 +5,7 @@ require "test_helper"
 class Support::InboundTest < ActiveSupport::TestCase
   CASES = YAML.safe_load(
     Rails.root.join("test/fixtures/files/support/inbound.yml").read).freeze
+  INGESTION_CASES = %w[apple_mail cite_fr html_only text_only attachment_only].freeze
 
   def ingest(payload)
     Support::InboundJob.new.perform(payload)
@@ -74,7 +75,9 @@ class Support::InboundTest < ActiveSupport::TestCase
         assert_empty inbound.hops
       end
     end
+  end
 
+  INGESTION_CASES.each do |name|
     test "converts #{name}" do
       spec = load_case(name)
       expected = spec.fetch("expect")
@@ -114,6 +117,12 @@ class Support::InboundTest < ActiveSupport::TestCase
           assert_equal "support", reply.author
           assert_includes reply.body, expected["reply"]
           assert_not_includes reply.body, expected["original"]
+          assert_equal "<convert-#{name}@mail>", reply.rfc_message_id
+          if name == "apple_mail"
+            assert reply.wrap?
+            assert_not original.wrap?
+            assert_equal [ admins(:external).email ], ticket.wrap_emails_for(reply)
+          end
         end
       elsif expected["reply"].present?
         assert_equal 1, ticket.messages.count
@@ -149,6 +158,7 @@ class Support::InboundTest < ActiveSupport::TestCase
 
       assert_equal "admin", message.author
       assert_equal admins(:external), message.admin
+      assert_equal "<reply-#{name}@mail>", message.rfc_message_id
       if expected["reply"].present?
         assert_includes message.body, expected["reply"]
         assert_not_includes message.body, expected["original"].to_s
@@ -211,24 +221,6 @@ class Support::InboundTest < ActiveSupport::TestCase
     original = ticket.messages.order(:id).first
     assert_equal "pat@example.com", ticket.admin.email
     assert_equal ticket.admin, original.admin
-  end
-
-  test "sets admin on the ticket and opening message when the original matches" do
-    with_env(operator_env) do
-      ingest(
-        "To" => "ticket-acme@support.csa-admin.org",
-        "From" => "support+high@csa-admin.org",
-        "TextBody" => "Here is the answer\n\nOn Monday, Jane Doe <#{admins(:external).email}> wrote:\nHello",
-        "Headers" => [ {
-          "Name" => "Message-ID",
-          "Value" => "<convert-admin-both@mail>"
-        } ])
-    end
-
-    ticket = Support::Ticket.order(:id).last
-    original = ticket.messages.order(:id).first
-    assert_equal admins(:external), ticket.admin
-    assert_equal admins(:external), original.admin
   end
 
   test "skips a blank convert" do
@@ -365,5 +357,277 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert_equal "example.com", Support::Inbound.address_hint([ nil, "pat@example.com" ])
     assert_equal "missing", Support::Inbound.address_hint(nil)
     assert_equal "unparseable", Support::Inbound.address_hint("not-an-address")
+  end
+
+  test "attributes the organization mailbox to the ticket admin" do
+    org(email: "info@example-org.test", email_default_from: "contact@acme.test")
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+
+    assert_difference "Support::Message.count", 1 do
+      ingest(
+        "To" => ticket.inbound_email,
+        "From" => "info@example-org.test",
+        "TextBody" => "From the CSA mailbox",
+        "MessageID" => "inbound-org-email",
+        "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-org-email@mail>" } ])
+    end
+
+    message = ticket.messages.order(:id).last
+    assert_equal "admin", message.author
+    assert_equal admins(:external), message.admin
+    assert_equal "From the CSA mailbox", message.body
+  end
+
+  test "attributes the organization default from address to the ticket admin" do
+    org(email: "contact@acme.test", email_default_from: "info@example-org.test")
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+
+    assert_difference "Support::Message.count", 1 do
+      ingest(
+        "To" => ticket.inbound_email,
+        "From" => "Info+alias@example-org.test",
+        "TextBody" => "From the default sender",
+        "MessageID" => "inbound-org-from",
+        "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-org-from@mail>" } ])
+    end
+
+    message = ticket.messages.order(:id).last
+    assert_equal "admin", message.author
+    assert_equal admins(:external), message.admin
+  end
+
+  test "does not invent an admin for the organization mailbox" do
+    org(email: "info@example-org.test")
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening")
+
+    assert_no_difference "Support::Message.count" do
+      assert_raises Support::Inbound::UnknownSender do
+        ingest(
+          "To" => ticket.inbound_email,
+          "From" => "info@example-org.test",
+          "TextBody" => "Hello",
+          "MessageID" => "inbound-org-no-admin")
+      end
+    end
+  end
+
+  test "appends a reply from an extra operator address" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+
+    with_env(operator_env.merge("SUPPORT_EXTRA_EMAILS" => "thibaud@thibaud.gg")) do
+      assert_difference "Support::Message.count", 1 do
+        ingest(
+          "To" => ticket.inbound_email,
+          "From" => "thibaud@thibaud.gg",
+          "TextBody" => "Operator follows up",
+          "MessageID" => "inbound-extra",
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-extra@mail>" } ])
+      end
+    end
+
+    message = ticket.messages.order(:id).last
+    assert_equal "support", message.author
+    assert_nil message.admin
+    assert_equal "Operator follows up", message.body
+  end
+
+  test "is idempotent on message id for replies and converts" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+    reply_payload = {
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "Once",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<same@mail>" } ]
+    }
+
+    ingest(reply_payload)
+    assert_no_difference "Support::Message.count" do
+      ingest(reply_payload)
+    end
+
+    convert_payload = {
+      "To" => "ticket-acme@support.csa-admin.org",
+      "From" => Admin.ultra_email,
+      "TextBody" => "Once",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-same@mail>" } ]
+    }
+
+    ingest(convert_payload)
+    assert_no_difference [ "Support::Ticket.count", "Support::Message.count" ] do
+      ingest(convert_payload)
+    end
+  end
+
+  test "keeps text and normal file attachments while skipping oversize attachments" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+    pdf = Base64.strict_encode64("fake-pdf")
+
+    ingest(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "With files",
+      "MessageID" => "inbound-files",
+      "Attachments" => [
+        {
+          "Name" => "note.pdf",
+          "ContentType" => "application/pdf",
+          "ContentLength" => 8,
+          "Content" => pdf
+        },
+        {
+          "Name" => "huge.bin",
+          "ContentType" => "application/octet-stream",
+          "ContentLength" => HasAttachments::MAXIMUM_SIZE + 1,
+          "Content" => Base64.strict_encode64("tiny")
+        }
+      ])
+
+    message = ticket.messages.order(:id).last
+    assert_equal "With files", message.body
+    assert_equal [ "note.pdf" ], message.attachments.map { |file| file.file.filename.to_s }
+  end
+
+  test "turns cid images into action text attachments" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+    png = Base64.strict_encode64("fake-png")
+
+    ingest(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "See screenshot",
+      "HtmlBody" => "<div>See <img src='cid:shot@mail' /></div>",
+      "MessageID" => "inbound-cid",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-cid@mail>" } ],
+      "Attachments" => [ {
+        "Name" => "shot.png",
+        "ContentType" => "image/png",
+        "ContentID" => "shot@mail",
+        "ContentLength" => 8,
+        "Content" => png
+      } ])
+
+    message = ticket.messages.order(:id).last
+    assert_equal 0, message.attachments.count
+    assert message.html.body.attachments.any?
+  end
+
+  test "puts convert file attachments on the opening admin message" do
+    pdf = Base64.strict_encode64("fake-pdf")
+    png = Base64.strict_encode64("fake-png")
+    html = <<~HTML
+      <html><body>
+        <div>Here is the answer</div>
+        <div><img src="cid:reply@mail" alt="shot"></div>
+        <blockquote type="cite">
+          <div>On Monday, Jane Doe &lt;#{admins(:external).email}&gt; wrote:</div>
+          <div>Hello from the member</div>
+        </blockquote>
+      </body></html>
+    HTML
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(
+          "To" => "ticket-acme@support.csa-admin.org",
+          "From" => "support+high@csa-admin.org",
+          "Subject" => "Re: Informal help",
+          "TextBody" => "Here is the answer\n\nOn Monday, Jane Doe <#{admins(:external).email}> wrote:\nHello from the member",
+          "HtmlBody" => html,
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-files@mail>" } ],
+          "Attachments" => [
+            {
+              "Name" => "note.pdf",
+              "ContentType" => "application/pdf",
+              "ContentLength" => 8,
+              "Content" => pdf
+            },
+            {
+              "Name" => "shot.png",
+              "ContentType" => "image/png",
+              "ContentID" => "reply@mail",
+              "ContentLength" => 8,
+              "Content" => png
+            }
+          ])
+      end
+    end
+
+    ticket = Support::Ticket.order(:id).last
+    original, reply = ticket.messages.order(:id).to_a
+    assert_equal "admin", original.author
+    assert_equal [ "note.pdf" ], original.attachments.map { |file| file.file.filename.to_s }
+    assert_equal 0, reply.attachments.count
+    assert reply.html.body.attachments.any?
+    assert_empty original.html.body.attachments
+  end
+
+  test "converts an apple mail html-only cite with a header blockquote and inline image" do
+    png = Base64.strict_encode64("fake-png")
+    html = <<~HTML
+      <html><body>
+        <div dir="ltr">
+          <div>Here is the answer</div>
+          <div>++</div>
+          <div>Thibaud</div>
+        </div>
+        <div dir="ltr">
+          <blockquote type="cite">On 13 Oct 2026, at 06:19, Jane Doe &lt;#{admins(:external).email}&gt; wrote:<br><br></blockquote>
+        </div>
+        <blockquote type="cite">
+          <div dir="ltr">
+            <div>Hello from the member</div>
+            <div><img alt="image.png" src="cid:shot@mail"></div>
+            <div>---</div>
+            <div>Jane Doe</div>
+            <div>Org desk</div>
+          </div>
+        </blockquote>
+      </body></html>
+    HTML
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(
+          "To" => "ticket-acme@support.csa-admin.org",
+          "From" => "support+high@csa-admin.org",
+          "Subject" => "Re: Informal help",
+          "TextBody" => "",
+          "StrippedTextReply" => "",
+          "HtmlBody" => html,
+          "MessageID" => "convert-html-only",
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-html-only@mail>" } ],
+          "Attachments" => [ {
+            "Name" => "image.png",
+            "ContentType" => "image/png",
+            "ContentID" => "shot@mail",
+            "ContentLength" => 8,
+            "Content" => png
+          } ])
+      end
+    end
+
+    ticket = Support::Ticket.order(:id).last
+    original, reply = ticket.messages.order(:id).to_a
+    assert original.body.present?
+    assert reply.body.present?
+    assert_includes original.body, "Hello from the member"
+    assert_not_includes original.body, "Here is the answer"
+    assert_not_includes original.body, "On 13 Oct"
+    assert_includes original.html.to_s, "Hello from the member"
+    assert_includes reply.body, "Here is the answer"
+    assert_not_includes reply.body, "Hello from the member"
+    assert_not_includes reply.html.to_s, "On 13 Oct"
+    assert original.html.body.attachments.any?
+    assert_equal 0, original.attachments.count
+    assert_equal 0, reply.attachments.count
+    assert_not_includes original.html.to_s, "cid:"
+    assert_empty reply.html.body.attachments
   end
 end

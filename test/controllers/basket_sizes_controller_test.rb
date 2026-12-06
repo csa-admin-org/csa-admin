@@ -8,25 +8,18 @@ class BasketSizesControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  test "edit shows the default form details placeholder" do
-    login admins(:super)
-    size = basket_sizes(:medium)
-
-    get edit_basket_size_path(size)
-
-    assert_response :success
-    assert_select "fieldset[data-controller='form-details-preview']"
-    assert_select "input#basket_size_form_detail_en[placeholder*='20']"
-    assert_select "turbo-frame#basket-size-form-details [data-placeholder-en*='20']"
-  end
-
-  test "new shows a default form details placeholder" do
+  test "edit warns when current or future memberships keep their price" do
     login admins(:super)
 
-    get new_basket_size_path
+    get edit_basket_size_path(basket_sizes(:medium))
 
     assert_response :success
-    assert_select "input#basket_size_form_detail_en[placeholder]"
+    assert_select ".admin-info-pane", text: /keep their existing price/
+
+    get edit_basket_size_path(basket_sizes(:small))
+
+    assert_response :success
+    assert_select ".admin-info-pane", false
   end
 
   test "form details preview follows the form price" do

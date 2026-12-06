@@ -25,7 +25,7 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "create rerenders the form when cap fails without member params" do
+  test "create rerenders the form when cap fails" do
     assert_no_difference -> { Member.count } do
       post members_member_path
     end
@@ -34,6 +34,20 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("cap.failed_retry"), flash[:alert]
     assert_select ".member-flash-text", text: I18n.t("cap.failed_retry")
     assert_select "form[action=?]", members_member_path
+
+    assert_no_difference -> { Member.count } do
+      post members_member_path, params: {
+        member: {
+          name: "Jane Doe",
+          emails: "jane@doe.com",
+          waiting_basket_size_id: "0"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal I18n.t("cap.failed_retry"), flash[:alert]
+    assert_select "input[name='member[name]'][value='Jane Doe']"
   end
 
   test "new renders required card fields for a visible reduction" do
@@ -52,24 +66,15 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     get new_members_member_path
 
     assert_response :success
-    assert_select "legend.form-label", text: "Price reduction"
-    assert_select "legend.form-label + .form-richtext", count: 0
     assert_select ".choice-title", text: "Caritas"
     assert_select ".choice-details", text: '10%, Card "Culture card" required'
-    assert_select "label[for=member_waiting_price_reduction_id]" do
-      assert_select "input[type=radio][value=''][checked][id=member_waiting_price_reduction_id][data-action=?]",
-        "price-reduction#filter form-pricing#refresh"
-      assert_select ".choice-title", text: "No reduction"
-    end
-    assert_select "input[type=radio][name='member[waiting_price_reduction_id]'][value=?][data-action=?][data-card-id=?][data-depot-ids='']",
+    assert_select "input[type=radio][value=''][checked][id=member_waiting_price_reduction_id]"
+    assert_select "input[type=radio][name='member[waiting_price_reduction_id]'][value=?][data-card-id=?]",
       reduction.id.to_s,
-      "price-reduction#filter form-pricing#refresh",
       card.id.to_s
-    assert_select ".choice-title", text: "No reduction"
     assert_select "fieldset[data-price-reduction-target=card][disabled]" do
       assert_select "legend", text: "Card: Culture card"
-      assert_select ".reduction-card-copy", text: "Enter the card details required for the selected reduction."
-      assert_select "input[name='member[member_cards_attributes][][name]'][data-action='form-pricing#refresh']"
+      assert_select "input[name='member[member_cards_attributes][][name]']"
       assert_select "input[name='member[member_cards_attributes][][number]']"
       assert_select "input[name='member[member_cards_attributes][][expires_on]']"
       assert_select "input[name='member[member_cards_attributes][][price_reduction_card_id]'][value=?]", card.id.to_s
@@ -239,16 +244,13 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='cap-token']"
   end
 
-  test "new still redirects a signed-in member with screenshot=true outside development or on non-demo tenants" do
+  test "new still redirects a signed-in member with or without screenshot=true outside demo/development" do
     travel_to "2024-06-07"
     Current.reset
-    member = members(:john)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
+    login(members(:john))
+
+    get new_members_member_path
+    assert_redirected_to members_member_path
 
     with_demo_tenant do
       get new_members_member_path, params: { screenshot: "true" }
@@ -259,5 +261,169 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
       get new_members_member_path, params: { screenshot: "true" }
     end
     assert_redirected_to members_member_path
+  end
+
+  test "new renders form options according to organization settings and query params" do
+    travel_to "2024-01-01"
+    org(
+      billing_year_divisions: [ 12 ],
+      member_form_complement_quantities: true)
+    Current.org.update!(member_form_extra_text: "Special rules")
+    depots(:farm).update!(member_order_priority: 0)
+    depots(:home).update!(member_order_priority: 1)
+    depots(:bakery).update!(member_order_priority: 2)
+
+    get new_members_member_path, params: {
+      basket_size_id: small_id,
+      basket_complements: { eggs_id => 1, bread_id => 2 }
+    }
+
+    assert_response :success
+    assert_select "#member_waiting_billing_year_division_input", count: 0
+    assert_match "Each member also pays an annual fee", response.body
+    assert_match "Special rules", response.body
+    depot_ids = css_select(".member_waiting_depot_id input[type=radio]").map { |el| el["value"].to_i }
+    assert_equal [ farm_id, home_id, bakery_id ], depot_ids
+    assert_select "input[name='member[waiting_basket_size_id]'][value='#{small_id}'][checked]"
+    assert_select "input[name='member[members_basket_complements_attributes][0][basket_complement_id]'][value='#{bread_id}']"
+    assert_select "input[name='member[members_basket_complements_attributes][0][quantity]'][value='2']"
+    assert_select "input[name='member[members_basket_complements_attributes][1][basket_complement_id]'][value='#{eggs_id}']"
+    assert_select "input[name='member[members_basket_complements_attributes][1][quantity]'][value='1']"
+
+    org(
+      member_form_extra_text_only: true,
+      features: Current.org.features - [ :annual_fee, :shares ],
+      annual_fee: nil,
+      share_price: nil)
+    get new_members_member_path
+
+    assert_response :success
+    assert_no_match "Each member also pays an annual fee", response.body
+    assert_match "Special rules", response.body
+    assert_select "input[name='member[waiting_basket_size_id]'][value='0']", count: 0
+  end
+
+  test "new renders price extra, delivery cycle, and depot filter thresholds" do
+    travel_to "2024-01-01"
+    org(basket_price_extras: [ "0", "1", "2" ])
+    get new_members_member_path
+    assert_response :success
+    assert_select "input[type=radio][name='member[waiting_basket_price_extra]']"
+    assert_select "select[name='member[waiting_basket_price_extra]']", count: 0
+    assert_select "input[data-form-depot-filter-target='input']", count: 0
+
+    org(basket_price_extras: (0..8).map(&:to_s))
+    7.times do |i|
+      DeliveryCycle.create!(
+        name: "Cycle #{i}",
+        periods_attributes: [ { from_fy_month: 1, to_fy_month: 12 } ])
+    end
+    Depot.kept.each { |d| d.update!(delivery_cycles: DeliveryCycle.kept) }
+    group = DepotGroup.create!(name: "Downtown")
+    6.times do |i|
+      Depot.create!(
+        name: "Downtown Depot #{i}",
+        city: "Metropolis",
+        zip: "200#{i}",
+        price: 0,
+        group: group)
+    end
+
+    get new_members_member_path
+    assert_response :success
+    assert_select "select[name='member[waiting_basket_price_extra]']"
+    assert_select "input[type=radio][name='member[waiting_basket_price_extra]']", count: 0
+    assert_select "select[name='member[waiting_delivery_cycle_id]']"
+    assert_select "input[type=radio][name='member[waiting_delivery_cycle_id]']", count: 0
+    assert_select "input[data-form-depot-filter-target='input']"
+    assert_select "[data-depot-group-header] legend", text: "Downtown"
+  end
+
+  test "new renders depot map markers only when feature and setting are enabled" do
+    travel_to "2024-01-01"
+    depots(:farm).update!(visible: true, maps_visible: true, latitude: 46.992979, longitude: 6.931932)
+    depots(:bakery).update!(visible: true, maps_visible: true, latitude: 46.993979, longitude: 6.932932)
+    depots(:home).update!(visible: true, maps_visible: false, latitude: 46.994979, longitude: 6.933932)
+
+    org(features: Current.org.features - [ :maps ], member_form_depot_map: true)
+    get new_members_member_path
+    assert_response :success
+    assert_select "[data-controller~='depot-map']", count: 0
+
+    org(features: Current.org.features | [ :maps ], member_form_depot_map: false)
+    get new_members_member_path
+    assert_response :success
+    assert_select "[data-controller~='depot-map']", count: 0
+
+    org(features: Current.org.features | [ :maps ], member_form_depot_map: true)
+    get new_members_member_path
+    assert_response :success
+    map = css_select("[data-controller~='depot-map']").first
+    markers = JSON.parse(map["data-depot-map-markers-value"])
+    assert_equal [ depots(:farm).id, depots(:bakery).id ].sort, markers.map { |m| m["id"] }.sort
+
+    org(member_form_mode: "shop", terms_of_service_urls: {})
+    get new_members_member_path
+    assert_response :success
+    assert_select "[data-controller~='depot-map']"
+  end
+
+  test "create validates required form modes" do
+    travel_to "2024-01-01"
+    org(member_profession_form_mode: "hidden", member_come_from_form_mode: "required")
+
+    get new_members_member_path
+    assert_response :success
+    assert_select "input[name='member[profession]']", count: 0
+    assert_select "textarea[name='member[come_from]'][required]"
+
+    assert_no_difference -> { Member.count } do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: {
+          name: "Ryan Doe",
+          street: "Nowhere street 2",
+          zip: "2042",
+          city: "Moon City",
+          country_code: "CH",
+          emails: "ryan@doe.com",
+          phones: "077 142 42 42",
+          waiting_basket_size_id: "0",
+          terms_of_service: "1"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".member_come_from .error", text: /can't be blank/
+  end
+
+  test "show redirects logged-in member based on active features and state" do
+    travel_to "2024-01-01"
+
+    login(members(:john))
+    get members_member_path
+    assert_redirected_to members_deliveries_path
+    delete members_logout_path
+
+    martha = members(:martha)
+    login(martha)
+    get members_member_path
+    assert_redirected_to members_activity_participations_path
+
+    martha.update!(shop_depot_id: farm_id)
+    deliveries(:monday_1).update!(shop_open: true)
+    get members_member_path
+    assert_redirected_to members_shop_path
+
+    org(features: [])
+    get members_member_path
+    assert_redirected_to members_billing_path
+    delete members_logout_path
+
+    org(features: [ :activity ])
+    login(members(:mary))
+    get members_member_path
+    assert_redirected_to members_activity_participations_path
   end
 end

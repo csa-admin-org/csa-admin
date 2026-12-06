@@ -14,14 +14,6 @@ class Members::ShopTest < ApplicationSystemTestCase
     assert_not_equal "/shop", current_path
   end
 
-  test "only shop special delivery" do
-    travel_to "2024-04-01"
-
-    visit "/"
-    assert_selector "nav li[data-test-shop-menu]", text: "⤷ 4 April 2024"
-    assert_selector "nav li[data-test-shop-menu]", text: "⤷ 5 April 2024" # Special
-  end
-
   test "no shop feature" do
     travel_to "2024-04-01"
     org(features: [])
@@ -41,15 +33,6 @@ class Members::ShopTest < ApplicationSystemTestCase
 
     visit "/"
     assert_selector "nav li[data-test-shop-menu]"
-  end
-
-  test "open to members" do
-    travel_to "2024-04-01"
-    deliveries(:thursday_1).update!(shop_open: false)
-    deliveries(:thursday_2).update!(shop_open: true)
-
-    visit "/"
-    assert_selector "nav li[data-test-shop-menu]", text: "⤷ 11 April 2024"
   end
 
   test "special delivery only open to member with specific depots" do

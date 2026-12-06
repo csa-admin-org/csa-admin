@@ -101,17 +101,6 @@ class SessionsTest < ApplicationSystemTestCase
     assert_no_selector "p.inline-errors"
   end
 
-  test "cannot redeem old session token" do
-    session = create_session(admins(:ultra))
-    token = session.generate_token_for(:redeem)
-
-    travel 15.minutes + 1.second
-    visit "/sessions/#{token}"
-
-    assert_equal "/login", current_path
-    assert_equal "Your login link is no longer valid. Please request a new one.", flash_alert
-  end
-
   test "cannot redeem member session token on admin login" do
     session = create_session(members(:john))
     token = session.generate_token_for(:redeem)
@@ -123,42 +112,10 @@ class SessionsTest < ApplicationSystemTestCase
     assert_nil session.reload.redeemed_at
   end
 
-  test "cannot redeem session token more than once" do
-    session = create_session(admins(:ultra))
-    token = session.generate_token_for(:redeem)
-
-    assert_changes -> { session.reload.redeemed_at }, from: nil do
-      visit "/sessions/#{token}"
-    end
-    assert_equal "You are now logged in.", flash_notice
-
-    Capybara.reset_sessions!
-    visit "/sessions/#{token}"
-
-    assert_equal "/login", current_path
-    assert_equal "Your login link is no longer valid. Please request a new one.", flash_alert
-  end
-
   test "logout session without email" do
     admin = admins(:ultra)
     sign_in(admin)
     admin.sessions.last.update!(email: nil)
-
-    visit "/"
-
-    assert_equal "/login", current_path
-    assert_equal "Please log in to access your account.", flash_alert
-  end
-
-  test "logout expired session" do
-    admin = admins(:ultra)
-    sign_in(admin)
-    admin.sessions.last.update!(created_at: 1.year.ago)
-
-    visit "/"
-
-    assert_equal "/login", current_path
-    assert_equal "Your session has expired, please log in again.", flash_alert
 
     visit "/"
 

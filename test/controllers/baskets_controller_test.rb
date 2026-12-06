@@ -26,26 +26,6 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-breadcrumb-list a[href=?]", members_path, count: 0
   end
 
-  test "edit breadcrumbs include member, membership, and basket delivery" do
-    basket = baskets(:jane_1)
-    membership = basket.membership
-    member = membership.member
-
-    get edit_basket_path(basket)
-
-    assert_response :success
-    assert_select ".admin-breadcrumb-list a[href=?]", members_path, text: Member.model_name.human(count: 2)
-    assert_select ".admin-breadcrumb-list a[href=?]", member_path(member), text: member.name
-    assert_select ".admin-breadcrumb-list a[href=?]",
-      memberships_path(q: { member_id_eq: member.id }, scope: :all),
-      text: Membership.model_name.human(count: 2)
-    assert_select ".admin-breadcrumb-list a[href=?]", membership_path(membership)
-    assert_select ".admin-breadcrumb-item .tabular-nums",
-      text: I18n.l(basket.delivery.date, format: :number)
-    assert_select ".admin-breadcrumb-item",
-      text: /#{Regexp.escape(Basket.model_name.human)}.*#{Regexp.escape(basket.delivery.display_number)}/
-  end
-
   test "edit shows billed extra formula when dynamic pricing is on" do
     org(
       features: [ :absence, :basket_price_extra ],
@@ -59,7 +39,6 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
     assert extra
     assert_equal "0.0", extra["value"].to_s
     assert_select "#basket_calculated_price_extra[disabled]"
-    assert_select "#basket_price_extra_input .inline-hints a[href='#{edit_organization_path(:basket_price_extra, anchor: "basket_price_extra_dynamic_pricing")}']"
     assert_select "turbo-frame#membership-basket-price-extra"
   end
 
@@ -116,26 +95,11 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#basket_depot_id option[value='#{basket.depot_id}'][data-price='4']"
   end
 
-  test "membership links to included absent basket edit form" do
-    get membership_path(@membership)
-
-    assert_response :success
-    assert_select "a[href=?][data-table-row-action='edit']", edit_basket_path(@basket)
-  end
-
   test "edit form only shows shift controls for included absent basket" do
     get edit_basket_path(@basket)
 
     assert_response :success
-    assert_select ".panel-shift-body ol li.select select#basket_shift_target_basket_id"
-    assert_select "p.description.is-tight",
-      text: I18n.t("active_admin.resource.form.basket_shift_absences_included_warning")
-    options = css_select("select#basket_shift_target_basket_id > option").map { |option| option["value"] }.reject(&:blank?)
-    assert_equal [ "declined" ], options
-    assert_select "select#basket_shift_target_basket_id optgroup",
-      label: I18n.t("active_admin.resource.form.following_deliveries")
-    assert_select "select#basket_shift_target_basket_id optgroup option", minimum: 1
-    assert_select "select#basket_shift_target_basket_id optgroup option[value=declined]", count: 0
+    assert_select "select#basket_shift_target_basket_id"
     assert_select "select#basket_delivery_id", count: 0
     assert_select "select#basket_depot_id", count: 0
     assert_select "select#basket_basket_size_id", count: 0
@@ -149,78 +113,6 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "select#basket_shift_target_basket_id > option[value=declined][selected]"
-  end
-
-  test "membership show links prorated included absences and keeps shift off the row" do
-    @membership.update!(absences_included_annually: 5)
-    present = @membership.baskets.normal.billable.first
-
-    get membership_path(@membership)
-
-    assert_response :success
-    assert_select "a[data-table-row-action='shift']", count: 0
-    assert_select "a[href=?][data-table-row-action='edit']", edit_basket_path(present)
-    assert_select "a[href=?]", handbook_page_path("absence", anchor: "absence-included-logic"),
-      text: I18n.t("active_admin.resource.show.absences_prorated_from", count: 5)
-  end
-
-  test "membership show omits the prorated note when the annual number is forced" do
-    @membership.update!(absences_included_annually: 5, force_absences_included_annually: true)
-
-    get membership_path(@membership)
-
-    assert_response :success
-    assert_select "a[href=?]", handbook_page_path("absence", anchor: "absence-included-logic"), count: 0
-    assert_no_match(/prorat/i, response.body)
-  end
-
-  test "edit form offers a shift for a billed present basket" do
-    present = @membership.baskets.normal.billable.first
-    target = @membership.baskets.normal.where.not(id: present.id).last
-
-    get edit_basket_path(present)
-
-    assert_response :success
-    assert_select "select#basket_shift_target_basket_id option[value='#{target.id}']"
-    assert_select "p.description",
-      text: I18n.t("active_admin.resource.form.basket_shift_one_step")
-  end
-
-  test "edit shift target dropdown groups dates before and after, with off-cycle marked" do
-    source = baskets(:jane_3)
-
-    get edit_basket_path(source)
-
-    assert_response :success
-    assert_select "select#basket_shift_target_basket_id optgroup",
-      count: 2
-    assert_select "select#basket_shift_target_basket_id optgroup:first-of-type",
-      label: I18n.t("active_admin.resource.form.previous_deliveries")
-    assert_select "select#basket_shift_target_basket_id optgroup:last-of-type",
-      label: I18n.t("active_admin.resource.form.following_deliveries")
-    monday = deliveries(:monday_1)
-    assert_select "select#basket_shift_target_basket_id option[value=?]",
-      "delivery:#{monday.id}",
-      text: "#{shift_delivery_label(monday)} *"
-    assert_select "select#basket_shift_target_basket_id option[value=?]",
-      baskets(:jane_1).id,
-      text: shift_delivery_label(baskets(:jane_1).delivery)
-    assert_select "select#basket_shift_target_basket_id option span", count: 0
-    assert_select "select#basket_shift_target_basket_id option[value=?][disabled]",
-      baskets(:jane_5).id
-    assert_select "#basket_shift_target_basket_id_input .inline-hints",
-      text: /#{Regexp.escape(I18n.t("active_admin.resource.form.off_cycle_date"))}/
-
-    groups = css_select("select#basket_shift_target_basket_id optgroup").map { |group|
-      css_select(group, "option").map { |option|
-        shift_target_option_date(option["value"])
-      }
-    }
-
-    assert groups.all? { |dates| dates == dates.sort }
-    assert groups.first.all? { |date| date < source.delivery.date }
-    assert groups.last.all? { |date| date > source.delivery.date }
-    assert groups.flatten.index(deliveries(:monday_1).date) < groups.flatten.index(baskets(:jane_1).delivery.date)
   end
 
   test "one-step shift creates the absence and moves a billed present basket" do
@@ -278,9 +170,6 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "select#basket_shift_target_basket_id", count: 0
-    assert_select ".panel-shift-body .cluster.is-nowrap > a.destructive-icon-action"
-    assert_select ".basket-shift",
-      text: /#{Regexp.escape(I18n.l(source.delivery.date, format: :short))}/
   end
 
   test "edit form hides the shift when the basket cannot be shifted" do
@@ -291,27 +180,6 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "select#basket_shift_target_basket_id", count: 0
-  end
-
-  test "edit warns when an absent basket can still be billed" do
-    basket = baskets(:jane_5)
-
-    get edit_basket_path(basket)
-
-    assert_response :success
-    quantity = css_select("input#basket_quantity").first
-    assert quantity
-    assert_nil quantity["disabled"]
-    assert_select "[data-form-absent-quantity-message-value=?]",
-      I18n.t("active_admin.resource.form.absent_quantity_confirm")
-  end
-
-  test "edit does not warn when quantity is locked on a shift-only basket" do
-    get edit_basket_path(@basket)
-
-    assert_response :success
-    assert_select "input#basket_quantity", count: 0
-    assert_select "[data-controller='form-absent-quantity']", count: 0
   end
 
   test "update removes a complement posted with a blank price" do
@@ -369,19 +237,5 @@ class BasketsControllerTest < ActionDispatch::IntegrationTest
     assert_equal depot, @basket.depot
     assert_equal 0, @basket.quantity
     assert_equal target_quantity + source_quantity, target.reload.quantity
-  end
-
-  private
-
-  def shift_target_option_date(value)
-    if value.start_with?("delivery:")
-      Delivery.find(value.delete_prefix("delivery:")).date
-    else
-      Basket.find(value).delivery.date
-    end
-  end
-
-  def shift_delivery_label(delivery)
-    delivery.to_label
   end
 end

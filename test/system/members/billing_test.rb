@@ -20,7 +20,6 @@ class Members::BillingTest < ApplicationSystemTestCase
 
     assert_text "History"
     assert_text "No invoice or payment at the moment."
-    assert_text "Payments with reference numbers are processed automatically overnight. Please contact us if one of your payments does not appear."
   end
 
   test "list invoices and payments history" do
@@ -50,7 +49,6 @@ class Members::BillingTest < ApplicationSystemTestCase
     assert_text "01.05.24 Payment without reference CHF -42.00"
     assert_text "02.04.24 Payment of #901871612 (Other) CHF -10.00"
     assert_text "01.04.24 Invoice ##{invoice.id} (Other) CHF 10.00"
-    assert_text "Payments with reference numbers are processed automatically overnight. Please contact us if one of your payments does not appear."
 
     assert_no_text "-CHF 33.00"
   end

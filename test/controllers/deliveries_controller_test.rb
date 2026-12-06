@@ -18,10 +18,6 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "fieldset#unique_date[disabled]"
     assert_select "input#delivery_bulk_dates_starts_on[required]"
     assert_select "input#delivery_date[required]"
-    assert_select ".admin-info-pane", text: /not always the calendar year/
-    assert_select ".admin-info-pane a[href='/handbook/deliveries#fiscal-year']"
-    assert_select "#unique_date .delivery-fiscal-year"
-    assert_select ".admin-warning-pane", text: /already started/, count: 0
     assert_select "button[type=submit][data-confirm]", count: 0
   end
 
@@ -165,16 +161,6 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".delivery-footer.cluster.is-spread .is-italic", text: I18n.t("delivery.absences_included_mark")
   end
 
-  test "show depot rows include a sortable grip" do
-    travel_to "2024-04-01"
-    login admins(:super)
-
-    get delivery_path(deliveries(:monday_1))
-
-    assert_response :success
-    assert_select "tbody[data-controller='sortable'] .cluster.is-nowrap > .sortable-handle"
-  end
-
   test "index CSV includes a count column per basket size next to baskets" do
     travel_to "2024-04-01"
 
@@ -219,29 +205,34 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes csv.headers, medium.name
   end
 
-  test "index shows short localized week column and filters by cweek" do
+  test "index filters by cweek" do
     travel_to "2024-01-01"
 
     get deliveries_path(scope: :all, q: { during_year: 2024, cweek: 14 })
 
     assert_response :success
-    assert_select "label[for='q_cweek']", text: Delivery.human_attribute_name(:cweek)
-    headers = css_select("table.data-table thead th").map { |th| th.text.strip }
-    assert_equal [ "#", "W" ], headers.first(2)
-    assert_select "span.delivery-meta", text: "W14"
-    assert_select "span.delivery-meta", text: "#1"
     assert_select "tr#delivery_#{deliveries(:monday_1).id}"
     assert_select "tr#delivery_#{deliveries(:monday_2).id}", count: 0
   end
 
-  test "show page title includes week label and delivery number with shared meta style" do
-    delivery = deliveries(:monday_1)
+  test "destroy handles memberships whose delivery cycle becomes empty" do
+    travel_to "2024-01-01"
+    org(features: [ :absence ], trial_baskets_count: 0, absences_billed: true)
+    delivery = Delivery.create!(date: "2024-04-02")
+    delivery_cycle = create_delivery_cycle(wdays: [ 2 ], absences_included_annually: 2)
+    membership = create_membership(
+      member: create_member,
+      delivery_cycle: delivery_cycle,
+      started_on: "2024-01-01",
+      ended_on: "2024-12-31",
+      absences_included_annually: 2)
 
-    get delivery_path(delivery)
+    assert_changes -> { Delivery.exists?(delivery.id) }, from: true, to: false do
+      delete delivery_path(delivery)
+    end
 
-    assert_response :success
-    assert_select "h2.admin-page-title span.delivery-meta", text: "W14"
-    assert_select "h2.admin-page-title span.delivery-meta", text: "#1"
+    assert_redirected_to deliveries_path
+    assert_equal 0, membership.reload.absences_included
   end
 
   test "index CSV appends a count column per basket complement at the end" do

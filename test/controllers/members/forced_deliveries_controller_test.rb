@@ -67,4 +67,62 @@ class Members::ForcedDeliveriesControllerTest < ActionDispatch::IntegrationTest
     # Should get 404 since John can't access Jane's basket
     assert_response :not_found
   end
+
+  test "deliveries shows force button only for reminded provisionally absent basket" do
+    travel_to "2024-04-01"
+    membership = memberships(:jane)
+    basket = baskets(:jane_10)
+    basket.update_columns(state: "absent", absence_id: nil, billable: false)
+    login(members(:jane))
+
+    travel_to basket.delivery.date - 14.days
+
+    membership.update_columns(absences_included: 1, absences_included_reminder_sent_at: nil)
+    get members_deliveries_path(all_future_deliveries: true)
+    assert_response :success
+    assert_select "#basket_#{basket.id} form[action='#{members_basket_forced_delivery_path(basket)}']", count: 0
+
+    membership.update_columns(absences_included: 1, absences_included_reminder_sent_at: Time.current)
+    get members_deliveries_path(all_future_deliveries: true)
+    assert_response :success
+    assert_select "#basket_#{basket.id} form[action='#{members_basket_forced_delivery_path(basket)}']"
+
+    basket.update_columns(absence_id: absences(:jane_thursday_5).id)
+    get members_deliveries_path(all_future_deliveries: true)
+    assert_response :success
+    assert_select "#basket_#{basket.id} form[action='#{members_basket_forced_delivery_path(basket)}']", count: 0
+  end
+
+  test "deliveries gates absences included notice by mode, remaining absences, and forced baskets" do
+    travel_to "2024-04-01"
+    membership = memberships(:jane)
+    basket = baskets(:jane_10)
+    login(members(:jane))
+
+    org(features: [ :absence ], absences_included_mode: "provisional_absence")
+    membership.update_column(:absences_included, 3)
+    get members_deliveries_path
+    assert_response :success
+    assert_select "a[href='#{members_absences_path}']", /1 of 3.*2.*still unused!/m
+
+    org(features: [ :absence ], absences_included_mode: "provisional_delivery")
+    membership.update_column(:absences_included, 2)
+    get members_deliveries_path
+    assert_response :success
+    assert_select "a[href='#{members_absences_path}']", /delivered at year end/
+
+    membership.update_column(:absences_included, 1)
+    get members_deliveries_path
+    assert_response :success
+    assert_select "a[href='#{members_absences_path}']", text: /unused/, count: 0
+
+    org(features: [ :absence ], absences_included_mode: "provisional_absence")
+    membership.update_columns(absences_included: 2, absences_included_reminder_sent_at: Time.current)
+    basket.update_columns(state: "absent", absence_id: nil, billable: false)
+    travel_to basket.delivery.date - 14.days
+    ForcedDelivery.create!(membership: membership, delivery: basket.delivery)
+    get members_deliveries_path
+    assert_response :success
+    assert_select "a[href='#{members_absences_path}']", text: /Request delivery/, count: 0
+  end
 end

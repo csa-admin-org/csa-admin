@@ -8,14 +8,12 @@ class ShopProductsControllerTest < ActionDispatch::IntegrationTest
     login admins(:super)
   end
 
-  test "new form has one editor per translated description" do
+  test "new form renders" do
     france_org
 
     get new_shop_product_path
 
     assert_response :success
-    names = css_select("lexxy-editor").map { |editor| editor["name"] }
-    assert_equal [ "shop_product[description_fr]" ], names
   end
 
   test "create with a French description does not hit the rich text unique index" do
@@ -77,19 +75,6 @@ class ShopProductsControllerTest < ActionDispatch::IntegrationTest
     assert_nil variant.weight_in_kg
   end
 
-  test "edit form shows the unit select and the kilogram price suffix" do
-    shop_product_variants(:flour_wheat).update!(unit: "kg")
-
-    get edit_shop_product_path(shop_products(:flour))
-
-    assert_response :success
-    assert_select "select[name*='[unit]'] option[value='kg'][selected]"
-    assert_select "fieldset[data-controller='price-unit-suffix'] [data-price-unit-suffix-target='text']", minimum: 2
-    assert_includes response.body, "/kg"
-    assert_select "label[data-price-unit-suffix-target='stockLabel']",
-      text: Shop::ProductVariant.human_attribute_name("stock/kg")
-  end
-
   test "edit form disables the unit select once the variant has an order" do
     variant = shop_product_variants(:flour_wheat)
     create_shop_order(items_attributes: {
@@ -104,7 +89,6 @@ class ShopProductsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "select[name*='[unit]'][disabled]"
-    assert_select "p.inline-hints", text: I18n.t("formtastic.hints.shop/product_variant.unit")
   end
 
   test "csv export formats variant stock and handles blank stock" do

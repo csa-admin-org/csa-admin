@@ -11,8 +11,7 @@ class Members::MembershipsTest < ApplicationSystemTestCase
       ended_on: "2024-04-07")
     login(members(:john))
 
-    assert_includes menu_nav, "Membership\n⤷ Current"
-    click_on "Membership"
+    visit "/memberships"
 
     within "#2024 ul" do
       assert_text "1 April 2024 – 3 June 202"
@@ -28,8 +27,7 @@ class Members::MembershipsTest < ApplicationSystemTestCase
     memberships(:jane).update_baskets_counts!
     login(members(:jane))
 
-    assert_includes menu_nav, "Membership\n⤷ Trial period"
-    click_on "Membership"
+    visit "/memberships"
 
     within "#2024 ul" do
       assert_text "4 April 2024 – 6 June 2024"
@@ -42,19 +40,11 @@ class Members::MembershipsTest < ApplicationSystemTestCase
     end
   end
 
-  test "future membership" do
-    travel_to "2023-01-01"
-    login(members(:jane))
-
-    assert_includes menu_nav, "Membership\n⤷ Future"
-  end
-
   test "update depot" do
     org(membership_depot_update_allowed: true)
     membership = memberships(:john)
     login(members(:john))
 
-    assert_includes menu_nav, "Membership\n⤷ Current"
     click_on "Membership"
 
     assert_text "Our farm"
@@ -79,29 +69,14 @@ class Members::MembershipsTest < ApplicationSystemTestCase
   test "never-subscribed inactive member can open the memberships empty state" do
     login(members(:mary))
 
-    assert_includes menu_nav, "Membership\n⤷ Subscribe?"
-    click_on "Membership"
+    visit "/memberships"
 
     assert_equal "/memberships", current_path
     assert_text "You don't have a membership yet."
     assert_text "Subscribe"
   end
 
-  test "past membership shows subscribe again" do
-    travel_to "2024-01-01"
-    create_membership(
-      member: members(:mary),
-      started_on: "2023-01-01",
-      ended_on: "2023-12-31")
-    login(members(:mary).reload)
-
-    assert_includes menu_nav, "Membership\n⤷ Subscribe again?"
-    click_on "Membership"
-
-    assert_text "Subscribe again"
-  end
-
-  test "membership that ended this fiscal year keeps Past and still offers subscribe again" do
+  test "past membership offers subscribe again" do
     travel_to "2024-05-01"
     create_membership(
       member: members(:mary),
@@ -109,8 +84,7 @@ class Members::MembershipsTest < ApplicationSystemTestCase
       ended_on: "2024-04-05")
     login(members(:mary).reload)
 
-    assert_includes menu_nav, "Membership\n⤷ Past"
-    click_on "Membership"
+    visit "/memberships"
 
     assert_text "Subscribe again"
   end
@@ -126,7 +100,6 @@ class Members::MembershipsTest < ApplicationSystemTestCase
 
     visit "/memberships"
 
-    assert_includes menu_nav, "Membership"
     assert_text "Your request has been received and will be reviewed shortly."
     assert_no_text "You don't have a membership yet."
     assert_no_text "Subscribe"

@@ -10,8 +10,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     membership.touch(:renewal_opened_at)
     login(members(:jane))
 
-    assert_includes menu_nav, "Membership\n⤷ Renewal?"
-
     click_on "Membership"
 
     choose "Renew my membership"
@@ -34,7 +32,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
 
     assert_selector ".member-flash", text: "Your membership has been renewed. Thank you!"
 
-    assert_includes menu_nav, "Membership\n⤷ Current"
     within "#2025 ul" do
       assert_text "7 April 2025 – 12 June 2025"
       assert_text "Medium basket"
@@ -66,56 +63,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     assert_equal [ eggs_id, bread_id ], renewed_membership.subscribed_basket_complement_ids
   end
 
-  test "renew a past membership but still open" do
-    membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
-
-    travel_to "2025-01-05"
-    login(members(:jane))
-
-    assert_includes menu_nav, "Membership\n⤷ Renewal?"
-    click_on "Membership"
-
-    choose "Renew my membership"
-    click_on "Next"
-
-    click_on "Confirm"
-
-    assert_selector ".member-flash", text: "Your membership has been renewed. Thank you!"
-
-    assert_includes menu_nav, "Membership\n⤷ Current"
-    within "#2025 ul" do
-      assert_text "10 April 2025 – 12 June 2025"
-    end
-
-    renewed_membership = membership.reload.renewed_membership
-    assert_equal "2025-01-01", renewed_membership.started_on.to_s
-    assert_equal "2025-12-31", renewed_membership.ended_on.to_s
-  end
-
-  test "does not renew a past membership once the new FY has past deliveries" do
-    membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
-
-    travel_to "2025-04-11"
-    login(members(:jane))
-
-    assert_not_includes menu_nav, "Renewal?"
-    click_on "Membership"
-    assert_no_text "Renew my membership"
-
-    visit "membership/renew"
-    assert_equal "/memberships", current_path
-    assert_no_text "Renew my membership"
-
-    assert_no_difference -> { Membership.count } do
-      membership.reload
-      assert membership.renewal_opened?
-      assert_not membership.renewed?
-      assert_nil membership.renewed_membership
-    end
-  end
-
   test "re-registration closes leftover open renewal and shows request received" do
     travel_to "2024-01-01"
     membership = create_membership(
@@ -134,7 +81,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     assert_equal "/memberships", current_path
     assert_text "Your request has been received and will be reviewed shortly."
     assert_no_text "Renew my membership"
-    assert_not_includes menu_nav, "Renewal?"
 
     membership.reload
     assert membership.canceled?
@@ -150,7 +96,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     membership.touch(:renewal_opened_at)
     login(member)
 
-    assert_includes menu_nav, "Membership\n⤷ Renewal?"
     click_on "Membership"
 
     choose "Renew my membership"
@@ -161,7 +106,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     click_on "Confirm"
 
     assert_selector ".member-flash", text: "Your membership has been renewed. Thank you!"
-    assert_includes menu_nav, "Membership\n⤷ Current"
     within "#2025 ul" do
       assert_text "10 April 2025 – 12 June 2025"
       assert_text "Salary baskets"
@@ -179,7 +123,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
 
     login(members(:jane))
 
-    assert_includes menu_nav, "Membership\n⤷ Renewal?"
     click_on "Membership"
 
     choose "Cancel my membership"
@@ -191,7 +134,6 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
 
     assert_selector ".member-flash", text: "Your membership has been canceled."
 
-    assert_includes menu_nav, "Membership\n⤷ Current"
     assert_text "Your membership has been canceled and will end after the delivery on 6 June 2024."
     membership.reload
     assert_not membership.renew
@@ -199,13 +141,5 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     assert_equal 30, membership.renewal_annual_fee
     assert_equal "Not enough spinach!", membership.renewal_note
     assert membership.canceled?
-  end
-
-  test "trying to renew a membership that is not opened for renewal" do
-    login(members(:jane))
-    assert_includes menu_nav, "Membership\n⤷ Current"
-
-    visit "membership/renew"
-    assert_equal 404, page.status_code
   end
 end

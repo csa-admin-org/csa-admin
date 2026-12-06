@@ -28,6 +28,7 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
 
     assert_response :success
     assert_select "h1", I18n.t("members.deletion_confirmations.new.title")
+    assert_select ".pane--notice", text: /mary@doe\.com/
     assert_select "input[name='code']"
     assert_select "button[type='submit']", text: /#{Regexp.escape(I18n.t('members.deletion_confirmations.new.confirm'))}/
   end
@@ -132,5 +133,26 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
 
     assert_redirected_to members_public_page_path("goodbye")
     assert member.reload.discarded?
+  end
+
+  test "original code is invalidated after failed attempt" do
+    member = members(:mary)
+    session = request_deletion_code(member)
+    original_code = DeletionCode.generate(session)
+
+    # Submit wrong code - this touches updated_at and invalidates the code
+    post members_account_deletion_confirmation_path, params: { code: "000000" }
+    assert_redirected_to new_members_account_deletion_request_path
+
+    # Wait to ensure timestamp changes (codes use updated_at.to_i)
+    travel 1.second do
+      post members_account_deletion_request_path
+      assert_redirected_to new_members_account_deletion_confirmation_path
+
+      post members_account_deletion_confirmation_path, params: { code: original_code }
+      assert_redirected_to new_members_account_deletion_request_path
+      assert_equal I18n.t("members.deletion_confirmations.create.flash.invalid_code"), flash[:alert]
+      assert_not member.reload.discarded?
+    end
   end
 end

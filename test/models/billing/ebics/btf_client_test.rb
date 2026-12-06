@@ -32,8 +32,15 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
 
     assert_includes xml, "<AdminOrderType>BTD</AdminOrderType>"
     assert_includes xml, "<ServiceName>REP</ServiceName>"
+    assert_not_includes xml, "<ServiceOption>"
     assert_includes xml, "<MsgName version=\"04\">camt.054</MsgName>"
     assert_includes xml, "<ds:SignatureValue>SIGNATURE</ds:SignatureValue>"
+
+    unversioned = Billing::EBICS::Operation.btf(Billing::EBICS::Btf::Presets.camt053(service_name: "EOP", scope: "DE"))
+    unversioned_xml = client.download_request_xml(unversioned, from: "2026-06-01", to: "2026-06-30")
+
+    assert_includes unversioned_xml, "<MsgName>camt.053</MsgName>"
+    assert_not_includes unversioned_xml, "<MsgName version="
   end
 
   test "uploads H005 BTU data through initialisation and transfer" do
@@ -48,18 +55,34 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
     assert_equal [ valid_transaction_id, "B002" ], result
     assert_equal 2, transport.requests.size
     assert_includes transport.requests.first, "<AdminOrderType>BTU</AdminOrderType>"
+    assert_includes transport.requests.first, "<NumSegments>1</NumSegments>"
     assert_includes transport.requests.first, "<BTUOrderParams>"
     assert_includes transport.requests.first, "<ServiceName>SDD</ServiceName>"
     assert_includes transport.requests.first, "<ServiceOption>COR</ServiceOption>"
     assert_not_includes transport.requests.first, "<Scope>"
     assert_not_includes transport.requests.first, "<Container"
     assert_includes transport.requests.first, "<MsgName>pain.008</MsgName>"
+    assert_includes transport.requests.first, "<SignatureFlag/>"
+    assert_includes transport.requests.first, "<TransactionKey>"
     assert_includes transport.requests.first, "<SignatureData authenticate=\"true\">"
     assert_includes transport.requests.first, "<DataDigest SignatureVersion=\"A006\">"
     assert_includes transport.requests.second, "<TransactionPhase>Transfer</TransactionPhase>"
     assert_includes transport.requests.second, "<SegmentNumber lastSegment=\"true\">1</SegmentNumber>"
     assert_includes transport.requests.second, "<OrderData>"
     assert_not_includes transport.requests.join, "<Document>pain</Document>"
+  end
+
+  test "BTU upload omits signature flag when explicitly configured" do
+    transport = TransportStub.new([
+      response_xml(order_id: "A001"),
+      response_xml(order_id: "B002")
+    ])
+    unsigned_op = Billing::EBICS::Operation.btf(
+      Billing::EBICS::Btf::Presets.sepa_direct_debit_upload(signature_flag: false))
+
+    btf_client(transport: transport).upload(unsigned_op, document: "<Document>pain</Document>")
+
+    assert_not_includes transport.requests.first, "<SignatureFlag"
   end
 
   test "submits HCS key change through initialisation and transfer" do
@@ -75,8 +98,10 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
     assert_equal({ "transaction_id" => valid_transaction_id, "order_id" => "B002" }, result.to_h)
     assert_equal 2, transport.requests.size
     assert_includes transport.requests.first, "<AdminOrderType>HCS</AdminOrderType>"
+    assert_includes transport.requests.first, "<NumSegments>1</NumSegments>"
     assert_includes transport.requests.first, "<StandardOrderParams/>"
     assert_not_includes transport.requests.first, "<BTUOrderParams>"
+    assert_includes transport.requests.first, "<TransactionKey>"
     assert_includes transport.requests.first, "<SignatureData authenticate=\"true\">"
     assert_includes transport.requests.first, "<DataDigest SignatureVersion=\"A006\">"
     assert_includes transport.requests.second, "<TransactionPhase>Transfer</TransactionPhase>"
@@ -156,6 +181,15 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
     xml = client.admin_request_xml("HTD")
 
     assert_includes xml, "<AdminOrderType>HTD</AdminOrderType>"
+    assert_not_includes xml, "<BTDOrderParams"
+  end
+
+  test "rejects unsupported admin orders" do
+    error = assert_raises(Billing::EBICS::UnsupportedOperation) do
+      btf_client.admin_request_xml("HPB")
+    end
+
+    assert_includes error.message, "HAA and HTD"
   end
 
   test "fetches H005 admin order data and acknowledges the metadata response" do

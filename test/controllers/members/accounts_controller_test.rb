@@ -236,6 +236,92 @@ class Members::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert session.reload.revoked?
   end
 
+  test "update edits current member data and records audit" do
+    travel_to "2024-01-01"
+    member = members(:john)
+    login(member)
+
+    patch members_account_path, params: {
+      member: {
+        name: "John & Jane Doe",
+        zip: "12345",
+        city: "Villar",
+        country_code: "DE",
+        delivery_note: "Code 1234, 3rd floor"
+      }
+    }
+
+    assert_redirected_to members_account_path
+    follow_redirect!
+    assert_response :success
+    assert_select ".account-row", text: /John & Jane Doe/
+    assert_select ".account-row", text: /Nowhere 42\s*12345 Villar/
+    assert_select ".account-row", text: /Code 1234, 3rd floor/
+
+    assert_equal "Code 1234, 3rd floor", member.reload.delivery_note
+    assert_equal({
+      "zip" => [ "1234", "12345" ],
+      "city" => [ "City", "Villar" ],
+      "country_code" => [ "CH", "DE" ],
+      "name" => [ "John Doe", "John & Jane Doe" ],
+      "delivery_note" => [ nil, "Code 1234, 3rd floor" ]
+    }, member.audits.last.audited_changes)
+  end
+
+  test "update edits shop depot" do
+    member = members(:mary)
+    member.update!(shop_depot_id: farm_id)
+    login(member)
+
+    get members_account_path
+    assert_response :success
+    assert_select ".account-row.is-shop", text: /Our farm/
+
+    get edit_members_account_path
+    assert_response :success
+    assert_select "input[name='member[shop_depot_id]'][value='#{bakery_id}']"
+
+    assert_changes -> { member.reload.shop_depot_id }, to: bakery_id do
+      patch members_account_path, params: {
+        member: { shop_depot_id: bakery_id }
+      }
+    end
+
+    assert_redirected_to members_account_path
+    follow_redirect!
+    assert_select ".account-row.is-shop", text: /Bakery/
+  end
+
+  test "update edits different billing address" do
+    member = members(:john)
+    member.update!(
+      billing_name: "Acme Doe",
+      billing_street: "Acme Street 42",
+      billing_city: "Acme City",
+      billing_zip: "1234")
+    login(member)
+
+    get members_account_path
+    assert_response :success
+    assert_select ".account-row", text: /Acme Doe/
+    assert_select ".account-row", text: /Acme Street 42/
+
+    get edit_members_account_path
+    assert_response :success
+    assert_select "input#member_different_billing_info[checked]"
+
+    patch members_account_path, params: {
+      member: {
+        different_billing_info: "1",
+        billing_name: "Acme Corp."
+      }
+    }
+
+    assert_redirected_to members_account_path
+    follow_redirect!
+    assert_select ".account-row", text: /Acme Corp\./
+  end
+
   private
 
   def grant_card_reduction!(member, names:)

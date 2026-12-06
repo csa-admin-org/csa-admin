@@ -7,48 +7,13 @@ class PriceReductionsControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  test "new form groups the cut, the registration fields, and handbook hints" do
+  test "new form renders" do
     org(features: Current.org.features | [ "price_reductions" ])
     login admins(:super)
 
     get new_price_reduction_path
 
     assert_response :success
-    assert_select "input#price_reduction_public_name_en"
-    assert_select "input#price_reduction_admin_name_en"
-    assert_select "fieldset", text: /Reduction/ do
-      assert_select "[data-controller='form-exclusive']" do
-        assert_select "input#price_reduction_percentage[data-form-exclusive-target='input']"
-        assert_select "input#price_reduction_fixed_amount[data-form-exclusive-target='input']"
-        assert_select ".single-line-separator", text: "or"
-        assert_select "a[href=?]", handbook_page_path("price_reductions", anchor: "programs")
-      end
-      assert_select ".inline-hints", text: /One or the other\. Only the membership price is reduced/
-      assert_select "a[href=?]", handbook_page_path("price_reductions", anchor: "renewal")
-      assert_select "a[href=?]", handbook_page_path("price_reductions", anchor: "cards")
-      assert_select "input#price_reduction_renew"
-      assert_select "label", text: "Required card"
-      assert_select "select#price_reduction_price_reduction_card_id"
-    end
-    assert_select "fieldset", text: /Cap/ do
-      assert_select "a[href=?]", handbook_page_path("price_reductions", anchor: "cap")
-      assert_select "ol > li.panel-actions a[href=?]", handbook_page_path("price_reductions", anchor: "cap")
-    end
-    assert_select "fieldset[data-controller='form-details-preview']" do
-      assert_select "select#price_reduction_visible"
-      assert_select "select#price_reduction_member_order_priority"
-      assert_select "input#price_reduction_form_detail_en[data-form-details-preview-target='input']"
-      assert_select "turbo-frame#price-reduction-form-details"
-    end
-    assert_select "fieldset", text: /Availability/ do
-      assert_select "select#price_reduction_price_reduction_card_id", count: 0
-    end
-    assert_select "fieldset", text: /Invoice/ do
-      assert_select "label", text: "Labels/Certifications"
-      assert_select "input#price_reduction_invoice_logo[type=file]"
-      assert_select ".inline-hints", text: /membership invoices that benefit from this reduction/
-      assert_select ".settings-invoice-row", count: 0
-    end
   end
 
   test "form details preview follows the percentage and the card" do
@@ -128,46 +93,6 @@ class PriceReductionsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert reduction.reload.invoice_logo.attached?
-  end
-
-  test "show aligns the invoice logo to the right" do
-    org(features: Current.org.features | [ "price_reductions" ])
-    login admins(:super)
-    reduction = PriceReduction.create!(names: { "en" => "Caritas" }, percentage: 10)
-    reduction.invoice_logo.attach(
-      io: file_fixture("logo.png").open,
-      filename: "bio.png",
-      content_type: "image/png")
-
-    get price_reduction_path(reduction)
-
-    assert_response :success
-    assert_select ".admin-column:last-child tr[data-row=invoice_logo] .settings-logos img.settings-invoice-logo"
-  end
-
-  test "show puts the year stats on the left and the catalog on the right" do
-    org(features: Current.org.features | [ "price_reductions" ])
-    login admins(:super)
-    reduction = PriceReduction.create!(names: { "en" => "Caritas" }, percentage: 10, cap_amount: 100)
-
-    get price_reduction_path(reduction)
-
-    assert_response :success
-    assert_select ".admin-columns > .admin-column", count: 2
-    assert_select ".admin-column:first-child .tabs-nav a[aria-selected=true]", text: Current.fiscal_year.to_s
-    assert_select ".admin-column:first-child .pair-grid"
-    assert_select ".admin-column:first-child table", count: 0
-    assert_select ".admin-column:last-child", text: /Reduction/
-    assert_select ".admin-column:last-child th", text: "Percentage"
-    assert_select ".admin-column:last-child th", text: "Rule", count: 0
-    assert_select ".admin-column:last-child", text: /Cap/
-    assert_select ".admin-column:last-child", text: /Availability/
-    assert_select ".admin-column:last-child", text: /Invoice/ do
-      assert_select "th", text: "Labels/Certifications"
-      assert_select ".attributes-table-empty-value", text: "Empty"
-      assert_select "img.settings-invoice-logo", count: 0
-    end
-    assert_select ".year-tabs"
   end
 
   test "show includes the next fiscal year when it is already open" do

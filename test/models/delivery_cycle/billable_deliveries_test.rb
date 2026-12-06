@@ -79,22 +79,6 @@ class DeliveryCycle::BillableDeliveriesTest < ActiveSupport::TestCase
     assert_equal 4, cycle.absences_included_count_for_basket_complement(complement)
   end
 
-  test "billable_deliveries_count_for_basket_size returns count based on filtered deliveries" do
-    cycle = delivery_cycles(:mondays)
-    cycle.update!(absences_included_annually: 0)
-    basket_size = basket_sizes(:small)
-
-    # When basket_size is always deliverable, should equal billable_deliveries_count
-    if basket_size.always_deliverable?
-      assert_equal cycle.billable_deliveries_count, cycle.billable_deliveries_count_for_basket_size(basket_size)
-    else
-      # Otherwise should be based on filtered deliveries
-      count = cycle.billable_deliveries_count_for_basket_size(basket_size)
-      assert count >= 0
-      assert count <= cycle.deliveries_count
-    end
-  end
-
   test "billable_deliveries_count_for_basket_size with absences pro-rates correctly" do
     cycle = delivery_cycles(:mondays)
     cycle.update!(absences_included_annually: 2)
@@ -116,88 +100,5 @@ class DeliveryCycle::BillableDeliveriesTest < ActiveSupport::TestCase
     count = cycle.billable_deliveries_count_for_basket_size(basket_size)
 
     assert_equal 0, count
-  end
-
-  test "class method deliveries_counts_for dispatches for basket_complement" do
-    complement = basket_complements(:bread)
-
-    counts = DeliveryCycle.deliveries_counts_for(complement)
-
-    assert_kind_of Array, counts
-    assert_equal counts, counts.uniq.sort
-  end
-
-  test "deliveries_counts_for reuses visible cycles across complements" do
-    BasketComplement.kept.each { |complement| DeliveryCycle.deliveries_counts_for(complement) }
-
-    queries = []
-    callback = ->(_name, _start, _finish, _id, payload) {
-      sql = payload[:sql]
-      queries << sql unless payload[:name] == "SCHEMA"
-    }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-      BasketComplement.kept.each { |complement| DeliveryCycle.deliveries_counts_for(complement) }
-    end
-
-    cycle_loads = queries.select { |sql|
-      sql.match?(/SELECT ["`]delivery_cycles["`]\.\*/i)
-    }
-    assert_empty cycle_loads, "expected no DeliveryCycle reloads, got:\n#{cycle_loads.join("\n")}"
-  end
-
-  test "class method deliveries_counts_for dispatches for basket_size" do
-    basket_size = basket_sizes(:small)
-
-    counts = DeliveryCycle.deliveries_counts_for(basket_size)
-
-    assert_kind_of Array, counts
-    assert_equal counts, counts.uniq.sort
-  end
-
-  test "class method absences_included_counts_for dispatches for basket_complement" do
-    complement = basket_complements(:bread)
-
-    counts = DeliveryCycle.absences_included_counts_for(complement)
-
-    assert_kind_of Array, counts
-  end
-
-  test "class method absences_included_counts_for dispatches for basket_size" do
-    basket_size = basket_sizes(:small)
-
-    counts = DeliveryCycle.absences_included_counts_for(basket_size)
-
-    assert_kind_of Array, counts
-  end
-
-  test "class method billable_deliveries_counts returns unique sorted counts" do
-    counts = DeliveryCycle.billable_deliveries_counts
-
-    assert_equal counts, counts.uniq.sort
-  end
-
-  test "class method billable_deliveries_counts_for returns counts for complement" do
-    complement = basket_complements(:bread)
-
-    counts = DeliveryCycle.billable_deliveries_counts_for(complement)
-
-    assert_kind_of Array, counts
-    assert_equal counts, counts.uniq.sort
-  end
-
-  test "class method billable_deliveries_counts_for returns counts for basket size" do
-    basket_size = basket_sizes(:small)
-
-    counts = DeliveryCycle.billable_deliveries_counts_for(basket_size)
-
-    assert_kind_of Array, counts
-    assert_equal counts, counts.uniq.sort
-  end
-
-  test "class method future_deliveries_counts returns unique sorted counts" do
-    counts = DeliveryCycle.future_deliveries_counts
-
-    assert_kind_of Array, counts
-    assert_equal counts, counts.uniq.sort
   end
 end

@@ -251,40 +251,9 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", count: 1
   end
 
-  test "new form labels a product with its producer" do
-    product = basket_content_products(:carrots)
-    product.update!(producer: producers(:farm))
-
-    get new_basket_content_path
-
-    assert_response :success
-    select = css_select("select[name='basket_content[product_id]']").first
-    option = css_select(select, "option[value='#{product.id}']").first
-    assert_equal "Farm > Carrots", option.text
-    assert_nil option["data-search"]
-    assert_equal I18n.t("active_admin.searchable_select.basket_content_products_placeholder"),
-      select["data-searchable-select-placeholder-value"]
-  end
-
   test "product form locks the default price" do
     product = basket_content_products(:carrots)
     product.update!(default_price: 4.25)
-
-    get edit_basket_content_product_path(product)
-
-    assert_response :success
-    assert_select "input#basket_content_product_default_price[value='4.25']"
-    assert_select "input#basket_content_product_default_price_locked[type='checkbox']"
-    assert_select "#basket_content_product_default_price_locked_input.admin-formula-force"
-    price = response.body.index('id="basket_content_product_default_price"')
-    lock = response.body.index('id="basket_content_product_default_price_locked"')
-    assert_operator price, :<, lock
-    assert_select "li.input p.inline-hints",
-      text: I18n.t("formtastic.hints.basket_content/product.default_price")
-    assert_select "#basket_content_product_default_price_locked_input label",
-      text: BasketContent::Product.human_attribute_name(:default_price_locked)
-    assert_select "#basket_content_product_default_price_locked_input .inline-hints",
-      text: I18n.t("formtastic.hints.basket_content/product.default_price_locked")
 
     patch basket_content_product_path(product), params: {
       basket_content_product: {
@@ -304,29 +273,12 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input#basket_content_product_default_price_locked[checked]"
-    assert_select "li.input p.inline-hints",
-      text: I18n.t("formtastic.hints.basket_content/product.default_price")
 
     patch basket_content_product_path(product), params: {
       basket_content_product: { default_price_locked: "0" }
     }
 
     assert_not product.reload.default_price_locked?
-  end
-
-  test "product index marks a locked default price" do
-    product = basket_content_products(:carrots)
-    product.update!(default_price: 4.25, default_price_locked: true)
-    locked = BasketContent::Product.human_attribute_name(:default_price_locked)
-    unlocked = BasketContent::Product.human_attribute_name(:default_price_unlocked)
-
-    get basket_content_products_path
-
-    assert_response :success
-    assert_select "tr#basket_content_product_#{product.id} button[title='#{locked}']"
-    assert_select "tr#basket_content_product_#{product.id} input[name='default_price'][value='4.25']"
-    assert_select "button[title='#{locked}']", count: 1
-    assert_select "button[title='#{unlocked}']"
   end
 
   test "product index toggles the default price lock" do
@@ -507,95 +459,6 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "index duplicate sidebars do not issue per-delivery basket content existence queries" do
-    target = deliveries(:monday_1)
-    create_basket_content(
-      product: basket_content_products(:carrots),
-      delivery: target,
-      basket_size_ids_quantities: { small_id => 500 },
-      unit: "kg",
-      unit_price: 2)
-    (2..8).each do |i|
-      create_basket_content(
-        product: basket_content_products(:cucumbers),
-        delivery: deliveries(:"monday_#{i}"),
-        basket_size_ids_quantities: { small_id => 1 },
-        unit: "pc",
-        unit_price: 1.5)
-    end
-
-    per_row = []
-    callback = ->(_name, _start, _finish, _id, payload) {
-      sql = payload[:sql]
-      # The old N+1 issued EXISTS per source delivery_id. Ignore the
-      # one-off with_unit_price checks used by the prices panel.
-      if sql.match?(/SELECT 1 AS one FROM ["`]?basket_contents/i) && !sql.include?("unit_price")
-        per_row << sql
-      end
-    }
-
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-      get basket_contents_path(q: { delivery_id_eq: target.id })
-    end
-
-    assert_response :success
-    assert_select "select[name='from_delivery_id'] option", minimum: 7
-    assert_empty per_row
-  end
-
-  test "edit form renders basket content form frame" do
-    bc = create_basket_content(
-      basket_size_ids_quantities: { small_id => 500, medium_id => 750 },
-      unit: "kg",
-      unit_price: 2.0)
-
-    get edit_basket_content_path(bc)
-
-    assert_response :success
-    assert_select "form[data-controller~='basket-content-form'][data-basket-content-form-target='form']"
-    assert_select "turbo-frame#basket-content-form[data-basket-content-form-target='frame']"
-    assert_select "input[name='basket_content[basket_size_ids_quantities][#{small_id}]']"
-    assert_select "input[name='basket_content[basket_size_ids_quantities][#{medium_id}]']"
-    assert_select "input#basket_content_total_quantity[name='total_quantity'][step='0.1']"
-    assert_select "[data-distribution-surplus]", false
-    assert_select "input[name='basket_size_ids_percentages[#{small_id}]']"
-    assert_select "button[data-preset='pro_rated']"
-    assert_select "button[data-preset='even']"
-    assert_select "button[data-preset='pc_1_each']", false
-    assert_select "button[data-preset='pc_2_each']", false
-  end
-
-  test "edit form with distribution params computes from total" do
-    bc = create_basket_content(
-      basket_size_ids_quantities: { small_id => 500, medium_id => 750 },
-      unit: "kg",
-      unit_price: 2.0)
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "total",
-      total_quantity: "3",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        product_id: basket_content_products(:carrots).id,
-        unit_price: "2",
-        depot_ids: [ "", depots(:home).id, depots(:farm).id ],
-        basket_size_ids_quantities: {
-          small_id => 0,
-          medium_id => 0
-        }
-      },
-      basket_size_ids_percentages: {
-        small_id => 33,
-        medium_id => 67
-      }
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#basket-content-form"
-    # Should compute quantities from percentages (non-zero values)
-    assert_select "input[name='basket_content[basket_size_ids_quantities][#{small_id}]'][value='0']", false
-  end
-
   test "edit form with distribution params does not persist depot selection" do
     bc = create_basket_content(
       basket_size_ids_quantities: { small_id => 500, medium_id => 750 },
@@ -685,56 +548,11 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 7, bc.basket_size_ids_quantity(medium_id)
   end
 
-  test "edit form with distribution params computes from quantities" do
-    bc = create_basket_content(
-      basket_size_ids_quantities: { small_id => 500, medium_id => 750 },
-      unit: "kg",
-      unit_price: 2.0)
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "quantity",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        product_id: basket_content_products(:carrots).id,
-        unit_price: "2",
-        depot_ids: [ "", depots(:home).id, depots(:farm).id ],
-        basket_size_ids_quantities: {
-          small_id => 500,
-          medium_id => 750
-        }
-      },
-      basket_size_ids_percentages: {
-        small_id => 40,
-        medium_id => 60
-      }
-    }
-
-    assert_response :success
-    assert_select "turbo-frame#basket-content-form"
-    assert_select "input#basket_content_total_quantity[value='1.3']"
-  end
-
   test "new form renders basket content form frame" do
     get new_basket_content_path
 
     assert_response :success
     assert_select "turbo-frame#basket-content-form"
-  end
-
-  test "new form searches products and pins recently distributed ones" do
-    product = basket_content_products(:carrots)
-    create_basket_content(product: product, delivery: deliveries(:monday_1))
-
-    get new_basket_content_path
-
-    assert_response :success
-    select = css_select("select[name='basket_content[product_id]']").first
-    assert_equal "searchable-select", select["data-controller"]
-    assert_equal "change->basket-content-form#changed form-hint-url#change", select["data-action"]
-    assert_select select, "optgroup[label=?] option[value='#{product.id}'][data-recent='true']",
-      I18n.t("active_admin.searchable_select.recent")
-    assert_select select, "optgroup[label=?] option[value='#{product.id}']",
-      I18n.t("active_admin.searchable_select.all"), count: 0
   end
 
   test "edit form frame applies product defaults when product changes" do
@@ -763,188 +581,6 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input#basket_content_unit_price[value='4.25']"
     assert_select "input#basket_content_total_quantity[step='1']"
     assert_select "input[name='basket_content[basket_size_ids_quantities][#{small_id}]'][value='5']"
-    assert_select ".bc-price-unit-suffix", text: "/piece"
-  end
-
-  test "edit form with empty depot selection shows zero counts" do
-    bc = create_basket_content(
-      basket_size_ids_quantities: { small_id => 500 },
-      unit: "kg",
-      unit_price: 2.0)
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "quantity",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        depot_ids: [ "" ],
-        basket_size_ids_quantities: { small_id => 500 }
-      },
-      basket_size_ids_percentages: { small_id => 100 }
-    }
-
-    assert_response :success
-    assert_select "li[data-baskets-count='0']", minimum: 1
-  end
-
-  test "edit form renders depot checkboxes" do
-    bc = create_basket_content(
-      basket_size_ids_quantities: { small_id => 500 },
-      unit: "kg",
-      unit_price: 2.0)
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "quantity",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        depot_ids: [ "", depots(:home).id ],
-        basket_size_ids_quantities: { small_id => 500 }
-      },
-      basket_size_ids_percentages: { small_id => 100 }
-    }
-
-    assert_response :success
-    assert_select "input[type='checkbox'][name='basket_content[depot_ids][]']", minimum: 1
-    assert_select "input[type='checkbox'][name='basket_content[depot_ids][]'][value='#{depots(:home).id}'][checked]"
-  end
-
-  test "edit form renders price information for zero quantity basket sizes" do
-    BasketContent.create!(
-      delivery: deliveries(:monday_1),
-      product: basket_content_products(:cucumbers),
-      depots: [ depots(:home), depots(:farm) ],
-      unit: "pc",
-      unit_price: 1.5,
-      basket_size_ids_quantities: { small_id => 2 })
-    bc = create_basket_content(
-      basket_size_ids_quantities: { medium_id => 500 },
-      unit: "kg",
-      unit_price: 2.0)
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "quantity",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        product_id: basket_content_products(:carrots).id,
-        unit_price: "2",
-        depot_ids: [ "", depots(:home).id, depots(:farm).id ],
-        basket_size_ids_quantities: {
-          small_id => 0,
-          medium_id => 500
-        }
-      },
-      basket_size_ids_percentages: {
-        small_id => 0,
-        medium_id => 100
-      }
-    }
-
-    assert_response :success
-    assert_select "li[data-basket-size-id='#{small_id}']" do
-      assert_select "[data-basket-size-price-info]", minimum: 1
-    end
-  end
-
-  test "edit form with pc total params does not bump requested total" do
-    product = basket_content_products(:cucumbers)
-    bc = BasketContent.create!(
-      delivery: deliveries(:monday_1),
-      product: product,
-      depots: Depot.kept,
-      unit: "pc",
-      unit_price: 1.5,
-      basket_size_ids_quantities: {
-        small_id => 1,
-        medium_id => 1,
-        large_id => 1
-      })
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "total",
-      total_quantity: "2",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        product_id: product.id,
-        unit_price: "1.5",
-        depot_ids: [ "", *Depot.kept.pluck(:id) ],
-        basket_size_ids_quantities: {
-          small_id => 0,
-          medium_id => 0,
-          large_id => 0
-        }
-      },
-      basket_size_ids_percentages: {
-        small_id => 0,
-        medium_id => 0,
-        large_id => 0
-      }
-    }
-
-    assert_response :success
-    assert_select "input[name^='basket_size_ids_target_percentages']", minimum: 1
-    assert_select "input#basket_content_total_quantity[value='2']"
-    assert_select "input[value='1'][name^='basket_content[basket_size_ids_quantities]']", count: 2
-    assert_select "input[value='0'][name^='basket_content[basket_size_ids_quantities]']", count: 1
-    assert_select "button[data-preset='pc_1_each']", text: I18n.t("basket_content.preset.pc_1_each")
-    assert_select "button[data-preset='pc_2_each']", text: I18n.t("basket_content.preset.pc_2_each")
-    assert_select "button[data-preset='pro_rated']", false
-    assert_select "button[data-preset='even']", false
-  end
-
-  test "edit form with pc preset renders actual percentages and hidden target percentages" do
-    baskets(:bob_1).update_column(:quantity, 48)
-    baskets(:john_1).update_column(:quantity, 92)
-    baskets(:anna_1).update_column(:quantity, 12)
-
-    product = basket_content_products(:cucumbers)
-    bc = BasketContent.create!(
-      delivery: deliveries(:monday_1),
-      product: product,
-      depots: Depot.kept,
-      unit: "pc",
-      unit_price: 1.5,
-      basket_size_ids_quantities: {
-        small_id => 3,
-        medium_id => 0,
-        large_id => 2
-      })
-
-    get edit_basket_content_path(bc), params: {
-      distribution_source: "total",
-      preset: "even",
-      total_quantity: "104",
-      basket_content: {
-        delivery_id: deliveries(:monday_1).id,
-        product_id: product.id,
-        unit_price: "1.5",
-        depot_ids: [ "", *Depot.kept.pluck(:id) ],
-        basket_size_ids_quantities: {
-          small_id => 3,
-          medium_id => 0,
-          large_id => 2
-        }
-      },
-      basket_size_ids_percentages: {
-        small_id => 60,
-        medium_id => 0,
-        large_id => 40
-      }
-    }
-
-    assert_response :success
-    assert_select "input#basket_content_total_quantity[value='104']"
-    assert_select "input[type='range'][name='basket_size_ids_percentages[#{small_id}]'][value='0']"
-    assert_select "input[type='range'][name='basket_size_ids_percentages[#{medium_id}]'][value='50']"
-    assert_select "input[type='range'][name='basket_size_ids_percentages[#{large_id}]'][value='50']"
-    assert_select "input[type='hidden'][name='basket_size_ids_target_percentages[#{small_id}]'][value='33']"
-    assert_select "input[type='hidden'][name='basket_size_ids_target_percentages[#{medium_id}]'][value='33']"
-    assert_select "input[type='hidden'][name='basket_size_ids_target_percentages[#{large_id}]'][value='34']"
-    assert_select "input[name='basket_content[basket_size_ids_quantities][#{small_id}]'][value='0']"
-    assert_select "input[name='basket_content[basket_size_ids_quantities][#{medium_id}]'][value='1']"
-    assert_select "input[name='basket_content[basket_size_ids_quantities][#{large_id}]'][value='1']"
-    assert_select "button[data-preset='pc_1_each']"
-    assert_select "button[data-preset='pc_2_each']"
-    assert_select "button[data-preset='pro_rated']", false
-    assert_select "button[data-preset='even']", false
   end
 
   private

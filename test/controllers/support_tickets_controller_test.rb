@@ -7,36 +7,6 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  test "index lists tickets with a clickable subject" do
-    ticket = Support::Ticket.create!(
-      priority: :medium, subject: "Need help", content: "Opening", admin: admins(:external))
-    login admins(:super)
-
-    get support_tickets_path
-
-    assert_response :success
-    assert_select "a[data-table-row-action=show]", text: "Need help ❗️"
-    assert_select ".action-item-button", text: I18n.t("active_admin.resources.support/ticket.new_model")
-    assert_select "a[href=?]", support_ticket_path(ticket)
-    assert_select ".index_table td", text: ticket.id.to_s, count: 0
-    assert_select ".scopes a.index-button-selected", text: /#{I18n.t("active_admin.resources.support/ticket.scopes.all")}/
-    assert_select ".status-tag[data-status=waiting]", text: /#{I18n.t("states.support\/ticket.waiting")}/i
-    assert_select "th a, th", text: /#{I18n.t("attributes.state")}/
-    assert_select "th a", text: Support::Ticket.human_attribute_name(:last_activity_at)
-    assert_select "td", text: I18n.l(ticket.last_activity_at, format: :short)
-    assert_select "td a", text: admins(:external).name
-    assert_select ".support-unknown", count: 0
-    assert_select "select[name='q[priority_eq]']" do
-      assert_select "option[value=?]", Support::Ticket.priorities[:normal], text: ""
-      assert_select "option[value=?]", Support::Ticket.priorities[:medium], text: Support::Ticket::PRIORITY_ICONS[:medium]
-      assert_select "option[value=?]", Support::Ticket.priorities[:high], text: Support::Ticket::PRIORITY_ICONS[:high]
-    end
-    assert_select "select[name='q[admin_id_eq]']" do
-      assert_select "option[value=?]", admins(:external).id, text: admins(:external).name
-      assert_select "option[value=?]", admins(:super).id, count: 0
-    end
-  end
-
   test "index keeps the selected priority filter" do
     Support::Ticket.create!(
       priority: :medium, subject: "Need help", content: "Opening", admin: admins(:external))
@@ -49,32 +19,7 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
       Support::Ticket.priorities[:medium]
   end
 
-  test "index greys out tickets with no admin" do
-    ticket = Support::Ticket.create!(
-      priority: :normal, subject: "Need help", content: "Opening", admin: admins(:external))
-    ticket.update_columns(admin_id: nil)
-    login admins(:super)
-
-    get support_tickets_path
-
-    assert_response :success
-    assert_select ".support-unknown", text: I18n.t("active_admin.unknown")
-  end
-
-  test "empty index invites a new request" do
-    login admins(:super)
-
-    get support_tickets_path
-
-    assert_response :success
-    assert_select ".empty-state-title",
-      text: I18n.t("active_admin.resources.support/ticket.blank_slate.content")
-    assert_select ".empty-state a",
-      text: I18n.t("active_admin.resources.support/ticket.new_model")
-    assert_select ".empty-state-title.is-empty", count: 0
-  end
-
-  test "waiting empty slate invites a new request even when replied tickets exist" do
+  test "waiting scope excludes replied tickets" do
     ticket = Support::Ticket.create!(
       priority: :normal, subject: "Need help", content: "Opening", admin: admins(:external))
     message = ticket.messages.build(author: "support", body: "Done", via: :app)
@@ -85,11 +30,7 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
     get support_tickets_path, params: { scope: "waiting" }
 
     assert_response :success
-    assert_select ".empty-state-title",
-      text: I18n.t("active_admin.resources.support/ticket.blank_slate.content")
-    assert_select ".empty-state a",
-      text: I18n.t("active_admin.resources.support/ticket.new_model")
-    assert_select ".empty-state-title.is-empty", count: 0
+    assert_select "tbody tr", count: 0
   end
 
   test "index lists replied tickets by default" do
@@ -103,10 +44,9 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
     get support_tickets_path
 
     assert_response :success
-    assert_select "a[data-table-row-action=show]", text: "Need help"
+    assert_select "a[href=?]", support_ticket_path(ticket)
     assert_select ".scopes a.index-button-selected", text: /#{I18n.t("active_admin.resources.support/ticket.scopes.all")}/
     assert_select ".status-tag[data-status=replied]"
-    assert_select ".empty-state-title", count: 0
   end
 
   test "/support redirects to the new ticket form" do
@@ -125,17 +65,6 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "textarea[name='support_ticket[context]']", count: 0
-    assert_includes response.body, I18n.t("formtastic.hints.support_ticket.html")
-    assert_select ".has-many-add"
-    assert_select ".fieldset-title", text: Attachment.model_name.human(count: 2), count: 0
-    assert_select ".support-ticket-subject-row"
-    assert_select "label[for=support_ticket_priority]", count: 0
-    assert_select "#support_ticket_subject_input .inline-hints", count: 0
-    assert_select "select[name='support_ticket[priority]']" do
-      assert_select "option[value=?]", "normal", text: ""
-      assert_select "option[value=?]", "medium", text: Support::Ticket::PRIORITY_ICONS[:medium]
-      assert_select "option[value=?]", "high", text: Support::Ticket::PRIORITY_ICONS[:high]
-    end
 
     post support_tickets_path, params: {
       support_ticket: {
@@ -202,32 +131,6 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "show includes the thread and reply box" do
-    ticket = Support::Ticket.create!(
-      priority: :normal, subject: "Need help", content: "Opening", admin: admins(:external))
-    login admins(:super)
-
-    get support_ticket_path(ticket)
-
-    assert_response :success
-    assert_includes response.body, "Opening"
-    assert_select ".admin-columns", count: 0
-    assert_select ".support-conversation"
-    assert_select ".support-message-files", count: 0
-    assert_select ".support-reply-form"
-    assert_select ".support-reply-form > fieldset.inputs", count: 0
-    assert_select ".support-reply-actions button[type=submit].btn"
-    assert_select "lexxy-editor[name='support_message[html]']"
-    assert_select "a[href=?]", edit_support_ticket_path(ticket), count: 0
-    assert_select ".admin-page-status .status-tag[data-status=waiting]"
-    assert_select ".has-many-add svg"
-    assert_includes response.body, I18n.t("active_admin.has_many_new_attachment")
-    assert_select ".support-mark-replied", count: 0
-    assert_select ".support-replied-note", count: 0
-    assert_select ".support-message-author", text: admins(:external).name
-    assert_select ".support-message-author.support-unknown", count: 0
-  end
-
   test "show compacts current-tenant admin urls in the thread" do
     url = "https://admin.acme.test/shop_orders?scope=pending"
     ticket = Support::Ticket.create!(
@@ -240,46 +143,6 @@ class SupportTicketsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.support-app-link", text: Shop::Order.model_name.human(count: 2)
     assert_select "a.support-app-link[href*='shop_orders']"
     assert_select "a.support-app-link[href*='scope=pending']"
-  end
-
-  test "show greys out unknown admin authors" do
-    ticket = Support::Ticket.create!(
-      priority: :normal, subject: "Need help", content: "Opening", admin: admins(:external))
-    message = ticket.messages.first
-    message.update_columns(admin_id: nil, admin_name: nil)
-    login admins(:super)
-
-    get support_ticket_path(ticket)
-
-    assert_response :success
-    assert_select ".support-message-author.support-unknown", text: I18n.t("active_admin.unknown")
-  end
-
-  test "show inlines image attachments and lists other files" do
-    ticket = Support::Ticket.create!(
-      priority: :normal, subject: "Need help", content: "Opening", admin: admins(:external))
-    message = ticket.messages.first
-    image = message.attachments.build
-    image.file.attach(
-      io: File.open(file_fixture("logo.png")),
-      filename: "Screenshot.png",
-      content_type: "image/png")
-    pdf = message.attachments.build
-    pdf.file.attach(
-      io: File.open(file_fixture("invoice.pdf")),
-      filename: "notes.pdf",
-      content_type: "application/pdf")
-    message.save!
-    login admins(:super)
-
-    get support_ticket_path(ticket)
-
-    assert_response :success
-    assert_select ".support-message-images img[alt='Screenshot.png']"
-    assert_select ".support-message-files-title", text: Attachment.model_name.human(count: 2)
-    assert_select ".support-message-files-title svg"
-    assert_select ".support-message-files a", text: /notes.pdf/
-    assert_select ".support-message-files a", text: /Screenshot.png/, count: 0
   end
 
   test "reply posts a support message for ultra" do

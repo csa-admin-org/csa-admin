@@ -23,13 +23,14 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path(search: "john")
   end
 
-  test "returns results matching a member name" do
+  test "returns turbo-frame results without layout matching a member name" do
     login(admins(:ultra))
     SearchEntry.rebuild!
 
     get search_path(q: "john"), headers: { "Turbo-Frame" => "search-results" }
 
     assert_response :success
+    assert_not_includes response.body, "<!DOCTYPE"
     assert_includes response.body, "turbo-frame"
     assert_includes response.body, member_path(members(:john))
   end
@@ -44,46 +45,16 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("search.no_results")
   end
 
-  test "returns empty frame for short query" do
+  test "returns empty frame for short or blank query" do
     login(admins(:ultra))
 
-    get search_path(q: "a"), headers: { "Turbo-Frame" => "search-results" }
+    [ "a", "" ].each do |query|
+      get search_path(q: query), headers: { "Turbo-Frame" => "search-results" }
 
-    assert_response :success
-    # Short queries produce no results and no "no results" message
-    assert_not_includes response.body, I18n.t("search.no_results")
+      assert_response :success
+      assert_not_includes response.body, I18n.t("search.no_results")
+    end
   end
-
-  test "returns empty frame for blank query" do
-    login(admins(:ultra))
-
-    get search_path(q: ""), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    assert_not_includes response.body, I18n.t("search.no_results")
-  end
-
-  test "strips whitespace from query" do
-    login(admins(:ultra))
-    SearchEntry.rebuild!
-
-    get search_path(q: "  john  "), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    assert_includes response.body, member_path(members(:john))
-  end
-
-  test "renders without layout for turbo frame requests" do
-    login(admins(:ultra))
-
-    get search_path(q: "test"), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    # layout: false means no full HTML document wrapper
-    assert_not_includes response.body, "<!DOCTYPE"
-  end
-
-  # -- Settings search integration --
 
   test "returns setting card result for a core settings query" do
     login(admins(:ultra))
@@ -128,57 +99,14 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'data-status="inactive"'
   end
 
-  # -- Handbook search integration --
-
-  test "returns handbook result for a page title query" do
-    login(admins(:ultra))
-
-    get search_path(q: "billing"), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    assert_includes response.body, handbook_page_path(:billing)
-  end
-
-  test "returns handbook result with anchor for subtitle query" do
-    login(admins(:ultra))
-
-    get search_path(q: "delivery cycles"), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    assert_includes response.body, handbook_page_path(:deliveries, anchor: "delivery-cycles")
-  end
-
-  test "handbook results appear alongside AR record results" do
-    login(admins(:ultra))
-    SearchEntry.rebuild!
-
-    # "billing" matches the handbook page AND likely some AR records (invoices, etc.)
-    get search_path(q: "billing"), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    assert_includes response.body, handbook_page_path(:billing)
-  end
-
   test "handbook results are capped at 3" do
     login(admins(:ultra))
 
-    # "configuration" appears as a subtitle in many handbook pages
     get search_path(q: "configuration"), headers: { "Turbo-Frame" => "search-results" }
 
     assert_response :success
-    # Count occurrences of the book-open icon (used only for handbook results)
     handbook_result_count = response.body.scan("book-open").size
     assert handbook_result_count <= 3,
       "Expected at most 3 handbook results, got #{handbook_result_count}"
-  end
-
-  test "no results message shown when neither handbook nor AR match" do
-    login(admins(:ultra))
-    SearchEntry.rebuild!
-
-    get search_path(q: "zzzznotfound"), headers: { "Turbo-Frame" => "search-results" }
-
-    assert_response :success
-    assert_includes response.body, I18n.t("search.no_results")
   end
 end

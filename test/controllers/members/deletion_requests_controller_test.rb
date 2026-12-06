@@ -103,9 +103,10 @@ class Members::DeletionRequestsControllerTest < ActionDispatch::IntegrationTest
     email = ActionMailer::Base.deliveries.last
     assert_equal [ member.emails_array.first ], email.to
     assert_equal I18n.t("session_mailer.deletion_confirmation_email.subject"), email.subject
-    # Check both text and html parts for the code
+    # Check both text and html parts for the code and expiry notice
     body_text = email.body.parts.map(&:body).join(" ")
     assert_match(/\d{6}/, body_text)
+    assert_match(/15 minutes/, body_text)
   end
 
   test "create uses member's language for email" do

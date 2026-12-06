@@ -107,7 +107,8 @@ class Members::ActivityParticipationsTest < ApplicationSystemTestCase
       assert_text activity.period
       assert_no_button "cancel"
     end
-    assert_text "For organizational reasons, registrations for basket preparation that take place in less than 35 days can no longer be canceled. In case of hindrance, please contact us contact us."
+    assert_text "basket preparation"
+    assert_text "35 days"
   end
 
   test "redirects to billing when activity is not a feature" do

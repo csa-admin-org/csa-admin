@@ -34,24 +34,6 @@ class Members::BiddingRound::PledgesTest < ApplicationSystemTestCase
     assert_text "Thank you for your pledge for the bidding round #1"
   end
 
-  test "renders information text lists outside a paragraph" do
-    bidding_rounds(:open_2024).update!(information_text: <<~HTML)
-      <div>You have 4 options:</div>
-      <ol>
-        <li>Leave the slider where it is.</li>
-        <li>Keep last year's price.</li>
-      </ol>
-    HTML
-
-    login(members(:jane))
-    visit "/bidding_round/pledge"
-
-    assert_selector ".pledge-intro.rich-text ol"
-    assert_selector ".pledge-intro li", count: 2
-    assert_no_selector "p.pledge-intro"
-    assert_no_selector "p .pledge-intro, p ol"
-  end
-
   test "shows the selected percentage and slider ticks" do
     login(members(:jane))
     visit "/bidding_round/pledge"

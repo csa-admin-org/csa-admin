@@ -290,4 +290,41 @@ class Members::HomeDeliveryAddressesControllerTest < ActionDispatch::Integration
     get edit_members_home_delivery_address_path(overlay)
     assert_response :not_found
   end
+
+  test "deliveries shows deliver elsewhere once for coming home-delivery basket and displays created overlay" do
+    memberships(:bob).update_column(:ended_on, Date.new(2024, 4, 15))
+    extra = Basket.create!(
+      membership: memberships(:bob),
+      delivery: deliveries(:monday_2),
+      basket_size: basket_sizes(:small),
+      basket_size_price: 10,
+      depot: depots(:home),
+      depot_price: 9,
+      quantity: 1)
+    login(members(:bob))
+
+    get members_deliveries_path
+    assert_response :success
+    assert_select "a", text: "Deliver elsewhere", count: 1
+    assert_select "#basket_#{baskets(:bob_1).id} a", text: "Deliver elsewhere", count: 0
+    assert_select "#basket_#{extra.id} a[href='#{new_members_basket_home_delivery_address_path(extra)}']", text: "Deliver elsewhere"
+
+    HomeDeliveryAddress.create!(
+      member: members(:bob),
+      name: "Valentine Schneider",
+      street: "Chantemerle 16",
+      zip: "2000",
+      city: "Neuchatel",
+      delivery_ids: [ extra.delivery_id ])
+
+    get members_deliveries_path
+    assert_response :success
+    assert_select "#basket_#{extra.id}", text: /Valentine Schneider/
+    assert_select "#basket_#{extra.id} a", text: "Deliver elsewhere", count: 0
+
+    login(members(:john))
+    get members_deliveries_path
+    assert_response :success
+    assert_select "a", text: "Deliver elsewhere", count: 0
+  end
 end

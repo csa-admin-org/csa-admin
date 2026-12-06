@@ -25,24 +25,14 @@ class Postmark::WebhooksControllerControllerTest < ActionDispatch::IntegrationTe
       Postmark.webhook_url
   end
 
-  test "handle broadcast delivery webhook" do
-    newsletter = newsletters(:simple)
-    member = members(:john)
-    mail_delivery = MailDelivery.create!(
-      mailable_type: "Newsletter", mailable_ids: [ newsletter.id ], action: "newsletter",
-      member: member, state: :processing)
-    email_record = mail_delivery.emails.create!(
-      email: "john@doe.com",
-      state: :processing,
-      postmark_message_id: "883953f4-6105-42a2-a16a-77a8eac79483")
-
+  test "enqueues handler job for broadcast delivery webhook" do
     json = JSON.parse(<<~JSON_STRING)
       {
         "MessageID": "883953f4-6105-42a2-a16a-77a8eac79483",
         "Recipient": "john@doe.com",
         "DeliveredAt": "2024-05-05T16:33:54.9070259Z",
         "Details": "Test delivery webhook details",
-        "Tag": "newsletter-#{newsletter.id}",
+        "Tag": "newsletter-1",
         "ServerID": 23,
         "Metadata": {
           "a_key": "a_value",
@@ -53,28 +43,26 @@ class Postmark::WebhooksControllerControllerTest < ActionDispatch::IntegrationTe
       }
     JSON_STRING
 
-    assert_changes -> { email_record.reload.state }, from: "processing", to: "delivered" do
-      request(params: json)
-      perform_enqueued_jobs(only: Postmark::WebhookHandlerJob)
-      assert_response :success
-    end
+    expected_args = {
+      record_type: "Delivery",
+      message_stream: "broadcast",
+      message_id: "883953f4-6105-42a2-a16a-77a8eac79483",
+      recipient: "john@doe.com",
+      tag: "newsletter-1",
+      delivered_at: "2024-05-05T16:33:54.9070259Z",
+      details: "Test delivery webhook details"
+    }
 
-    assert_equal Time.parse("2024-05-05T16:33:54.907025Z"), email_record.reload.delivered_at
-    assert_equal "883953f4-6105-42a2-a16a-77a8eac79483", email_record.postmark_message_id
-    assert_equal "Test delivery webhook details", email_record.postmark_details
+    assert_enqueued_with(
+      job: Postmark::WebhookHandlerJob,
+      args: ->(args) { args.first == expected_args }
+    ) do
+      request(params: json)
+    end
+    assert_response :success
   end
 
-  test "handle broadcast bounce webhook" do
-    newsletter = newsletters(:simple)
-    member = members(:john)
-    mail_delivery = MailDelivery.create!(
-      mailable_type: "Newsletter", mailable_ids: [ newsletter.id ], action: "newsletter",
-      member: member, state: :processing)
-    email_record = mail_delivery.emails.create!(
-      email: "john@doe.com",
-      state: :processing,
-      postmark_message_id: "883953f4-6105-42a2-a16a-77a8eac79483")
-
+  test "enqueues handler job for broadcast bounce webhook" do
     json = JSON.parse(<<~JSON_STRING)
       {
         "RecordType": "Bounce",
@@ -83,10 +71,10 @@ class Postmark::WebhooksControllerControllerTest < ActionDispatch::IntegrationTe
         "Type": "HardBounce",
         "TypeCode": 1,
         "Name": "Hard bounce",
-        "Tag": "newsletter-#{newsletter.id}",
+        "Tag": "newsletter-1",
         "MessageID": "883953f4-6105-42a2-a16a-77a8eac79483",
-        "Metadata" : {
-          "a_key" : "a_value",
+        "Metadata": {
+          "a_key": "a_value",
           "b_key": "b_value"
         },
         "ServerID": 23,
@@ -103,31 +91,29 @@ class Postmark::WebhooksControllerControllerTest < ActionDispatch::IntegrationTe
       }
     JSON_STRING
 
-    assert_changes -> { email_record.reload.state }, from: "processing", to: "bounced" do
-      request(params: json)
-      perform_enqueued_jobs(only: Postmark::WebhookHandlerJob)
-      assert_response :success
-    end
+    expected_args = {
+      record_type: "Bounce",
+      message_stream: "broadcast",
+      message_id: "883953f4-6105-42a2-a16a-77a8eac79483",
+      email: "john@doe.com",
+      tag: "newsletter-1",
+      bounced_at: "2019-11-05T16:33:54.9070259Z",
+      type: "HardBounce",
+      type_code: "1",
+      description: "The server was unable to deliver your message (ex: unknown user, mailbox not found).",
+      details: "Test bounce details"
+    }
 
-    assert_nil email_record.reload.delivered_at
-    assert_equal Time.parse("2019-11-05T16:33:54.907025Z"), email_record.bounced_at
-    assert_equal "883953f4-6105-42a2-a16a-77a8eac79483", email_record.postmark_message_id
-    assert_equal "Test bounce details", email_record.postmark_details
-    assert_equal "HardBounce", email_record.bounce_type
-    assert_equal 1, email_record.bounce_type_code
-    assert_equal "The server was unable to deliver your message (ex: unknown user, mailbox not found).", email_record.bounce_description
+    assert_enqueued_with(
+      job: Postmark::WebhookHandlerJob,
+      args: ->(args) { args.first == expected_args }
+    ) do
+      request(params: json)
+    end
+    assert_response :success
   end
 
-  test "handle outbound delivery webhook via MailDelivery::Email postmark_message_id" do
-    member = members(:john)
-    delivery = MailDelivery.create!(
-      mailable_type: "Invoice", mailable_ids: [ invoices(:annual_fee).id ], action: "created",
-      member: member, state: :processing)
-    email_record = delivery.emails.create!(
-      email: "john@doe.com",
-      state: :processing,
-      postmark_message_id: "outbound-msg-001")
-
+  test "enqueues handler job for outbound delivery webhook" do
     json = JSON.parse(<<~JSON_STRING)
       {
         "MessageID": "outbound-msg-001",
@@ -141,27 +127,26 @@ class Postmark::WebhooksControllerControllerTest < ActionDispatch::IntegrationTe
       }
     JSON_STRING
 
-    assert_changes -> { email_record.reload.state }, from: "processing", to: "delivered" do
-      request(params: json)
-      perform_enqueued_jobs(only: Postmark::WebhookHandlerJob)
-      assert_response :success
-    end
+    expected_args = {
+      record_type: "Delivery",
+      message_stream: "outbound",
+      message_id: "outbound-msg-001",
+      recipient: "john@doe.com",
+      tag: "invoice-created",
+      delivered_at: "2024-06-10T10:00:00.0000000Z",
+      details: "Outbound delivery details"
+    }
 
-    assert_equal Time.parse("2024-06-10T10:00:00Z"), email_record.reload.delivered_at
-    assert_equal "outbound-msg-001", email_record.postmark_message_id
-    assert_equal "Outbound delivery details", email_record.postmark_details
+    assert_enqueued_with(
+      job: Postmark::WebhookHandlerJob,
+      args: ->(args) { args.first == expected_args }
+    ) do
+      request(params: json)
+    end
+    assert_response :success
   end
 
-  test "handle outbound bounce webhook via MailDelivery::Email postmark_message_id" do
-    member = members(:john)
-    delivery = MailDelivery.create!(
-      mailable_type: "Member", mailable_ids: [ member.id ], action: "validated",
-      member: member, state: :processing)
-    email_record = delivery.emails.create!(
-      email: "john@doe.com",
-      state: :processing,
-      postmark_message_id: "outbound-msg-002")
-
+  test "enqueues handler job for outbound bounce webhook" do
     json = JSON.parse(<<~JSON_STRING)
       {
         "RecordType": "Bounce",
@@ -177,19 +162,26 @@ class Postmark::WebhooksControllerControllerTest < ActionDispatch::IntegrationTe
       }
     JSON_STRING
 
-    assert_changes -> { email_record.reload.state }, from: "processing", to: "bounced" do
-      request(params: json)
-      perform_enqueued_jobs(only: Postmark::WebhookHandlerJob)
-      assert_response :success
-    end
+    expected_args = {
+      record_type: "Bounce",
+      message_stream: "outbound",
+      message_id: "outbound-msg-002",
+      email: "john@doe.com",
+      tag: "member-validated",
+      bounced_at: "2024-06-10T10:05:00.0000000Z",
+      type: "HardBounce",
+      type_code: "1",
+      description: "Unknown user",
+      details: "Outbound bounce details"
+    }
 
-    email_record.reload
-    assert_equal Time.parse("2024-06-10T10:05:00Z"), email_record.bounced_at
-    assert_equal "outbound-msg-002", email_record.postmark_message_id
-    assert_equal "Outbound bounce details", email_record.postmark_details
-    assert_equal "HardBounce", email_record.bounce_type
-    assert_equal 1, email_record.bounce_type_code
-    assert_equal "Unknown user", email_record.bounce_description
+    assert_enqueued_with(
+      job: Postmark::WebhookHandlerJob,
+      args: ->(args) { args.first == expected_args }
+    ) do
+      request(params: json)
+    end
+    assert_response :success
   end
 
   test "unsupported record type returns 200 without processing" do
