@@ -696,9 +696,11 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
     assert_includes html, "Farm"
   end
 
-  test "bounds long rotated headers within page width" do
+  test "wraps and scales long rotated headers without truncation within page width" do
     travel_to "2024-01-01"
     delivery = deliveries(:monday_1)
+    basket_sizes(:medium).update!(
+      public_names: { en: "Medium seasonal harvest box (organic certified)" })
     long_complement = BasketComplement.create!(
       names: { en: "Very Long Artisanal Sourdough Bread From Local Mill" },
       public_names: { en: "Very Long Artisanal Sourdough Bread From Local Mill" },
@@ -717,6 +719,64 @@ class PDF::DeliveryTest < ActiveSupport::TestCase
       right_edge = table_left + header.left + header.width * PDF::Delivery::COS_45
       assert_operator right_edge, :<=, PDF::Delivery::PAGE_WIDTH - PDF::Delivery::RIGHT_PAGE_MARGIN + 1.0
     end
+
+    summary_complement = summary_table.rotated_headers.find { |h| h.label == long_complement.public_name }
+    assert_equal 2, summary_complement.lines.size
+    assert_equal long_complement.public_name, summary_complement.lines.join(" ")
+    assert_operator summary_complement.secondary_font_size, :<, summary_complement.font_size
+
+    short_header = summary_table.rotated_headers.find { |h| h.label == "Small basket" }
+    assert_equal [ "Small basket" ], short_header.lines
+    assert_equal 8.0, short_header.font_size
+    assert_nil short_header.secondary_font_size
+
+    depot_table = pdf.send(:build_depot_pages).find { |p| p.depot_name == depots(:farm).public_name }.sheet_table
+    depot_basket = depot_table.rotated_headers.find { |h| h.label == basket_sizes(:medium).public_name }
+    assert_equal [ "Medium seasonal harvest box", "(organic certified)" ], depot_basket.lines
+    assert_equal 8.5, depot_basket.font_size
+    assert_operator depot_basket.secondary_font_size, :<, depot_basket.font_size
+
+    html = pdf.render_html
+    assert_includes html, "delivery-rotated-label is-multiline"
+    assert_includes html, "delivery-rotated-line"
+    assert_not_includes html, "text-overflow: ellipsis"
+
+    rendered_text = pdf_strings(pdf.render).join(" ")
+    assert_includes rendered_text, "certified)"
+    assert_includes rendered_text, "Local Mill"
+    assert_not_includes rendered_text, "…"
+  end
+
+  test "switches wide summary table headers to vertical so rightmost titles do not truncate" do
+    travel_to "2024-01-01"
+    delivery = deliveries(:thursday_1)
+    delivery.update!(shop_open: true)
+
+    items_attributes = 16.times.each_with_object({}) do |i, items|
+      product = Shop::Product.create!(
+        name: "Organic Artisanal Specialty #{i} (Local Farm)",
+        display_in_delivery_sheets: true,
+        variants_attributes: { "0" => { name: "500g", price: 5 } })
+      items[i.to_s] = {
+        product_id: product.id,
+        product_variant_id: product.variants.first.id,
+        quantity: 1
+      }
+    end
+
+    create_shop_order(
+      member: members(:jane),
+      delivery: delivery,
+      depot: depots(:bakery),
+      items_attributes: items_attributes)
+
+    pdf = PDF::Delivery.new(delivery)
+    summary_table = pdf.send(:build_summary_table)
+
+    assert summary_table.rotated_headers.all? { |h| h.angle == 90 }
+    last_header = summary_table.rotated_headers.last
+    assert_equal 2, last_header.lines.size
+    assert_includes pdf_strings(pdf.render).join(" "), "(500g)"
   end
 
   test "excludes complements with display_in_delivery_sheets disabled from summary and depot sheets" do

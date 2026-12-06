@@ -5,11 +5,22 @@
   style="width: <%= width %>pt; height: <%= height %>pt;"
 >
   <% headers.each do |header| %>
-    <span
-      class="delivery-rotated-label<%= " is-vertical" if header.angle == 90 %>"
-      style="left: <%= header.left %>pt; top: <%= header.top %>pt; width: <%= header.width %>pt; color: <%= header.color %>; font-size: <%= header.font_size %>pt;"
+    <div
+      class="delivery-rotated-label<%= " is-vertical" if header.angle == 90 %><%= " is-multiline" if header.lines.size > 1 %>"
+      style="left: <%= header.left %>pt; top: <%= header.top %>pt; color: <%= header.color %>; font-size: <%= header.font_size %>pt;"
     >
-      <%= header.label %>
-    </span>
+      <% if header.lines.size > 1 %>
+        <span class="delivery-rotated-line"><%= header.lines.first %></span>
+
+        <span
+          class="delivery-rotated-line"
+          style="font-size: <%= header.secondary_font_size %>pt;"
+        >
+          <%= header.lines.second %>
+        </span>
+      <% else %>
+        <%= header.lines.first %>
+      <% end %>
+    </div>
   <% end %>
 </div>

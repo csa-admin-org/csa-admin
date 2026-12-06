@@ -11,8 +11,11 @@ module PDF
     PAGE_HEIGHT = 841.89
     COS_45 = Math.cos(Math::PI / 4)
     RIGHT_PAGE_MARGIN = 12.0
+    ROTATED_HEADER_LINE_HEIGHT = 1.06
+    ROTATED_HEADER_MIN_FONT_SIZE = 5.5
+    ROTATED_HEADER_FLOOR_FONT_SIZE = 4.5
 
-    RotatedHeader = Data.define(:label, :left, :top, :width, :color, :font_size, :angle)
+    RotatedHeader = Data.define(:label, :lines, :left, :top, :width, :color, :font_size, :secondary_font_size, :angle)
     Column = Data.define(:width, :align, :shaded, :total, :bold)
     SummarySection = Data.define(:rows)
     SummaryTable = Data.define(
@@ -330,7 +333,7 @@ module PDF
       sp_size = (@shop_orders.any? ? 1 : 0) + shop_products.size
       number_columns = bs_size + bc_size + sp_size
 
-      _page_border, width, number_width, depot_name_width, _extra_width =
+      page_border, width, number_width, depot_name_width, _extra_width =
         fitted_table_geometry(number_columns)
 
       col_tier = summary_column_tier(number_width)
@@ -338,6 +341,7 @@ module PDF
         basket_sizes: basket_sizes,
         basket_complements: basket_complements,
         shop_products: shop_products,
+        page_border: page_border,
         table_width: width,
         depot_name_width: depot_name_width,
         number_width: number_width)
@@ -391,7 +395,7 @@ module PDF
       )
     end
 
-    def build_summary_rotated_headers(basket_sizes:, basket_complements:, shop_products:, table_width:, depot_name_width:, number_width:)
+    def build_summary_rotated_headers(basket_sizes:, basket_complements:, shop_products:, page_border:, table_width:, depot_name_width:, number_width:)
       bs_total_label =
         if Current.org.delivery_basket_count_scope == :all
           Current.org.delivery_total_label
@@ -412,7 +416,8 @@ module PDF
         start_x: depot_name_width,
         number_width: number_width,
         max_height: 106,
-        min_height: 44
+        min_height: 44,
+        angle: page_border < 50 ? 90 : 45
       )
     end
 
@@ -498,33 +503,19 @@ module PDF
 
     def build_rotated_headers(items:, table_width:, start_x:, number_width:, max_height:, min_height: 36, angle: 45)
       table_left = (PAGE_WIDTH - table_width) / 2.0
-      specs = items.each_with_index.map do |(label, font_size, custom_color), i|
+      specs = items.each_with_index.map do |(label, base_font_size, custom_color), i|
         col_center = start_x + i * number_width + number_width / 2.0
         color = custom_color || (i.even? ? "#444444" : "#000000")
-
-        if angle == 90
-          left = (col_center + 0.38 * font_size).round(2)
-          max_len = [ (max_height - 8).floor, 24 ].max
-          rendered_len = [ estimate_bold_text_width(label, font_size).ceil + 4, max_len ].min
-          rise = rendered_len
-        else
-          left = (col_center + 0.35 * font_size).round(2)
-          max_len_v = ((max_height - 8 - font_size * COS_45) / COS_45).floor
-          x_abs = table_left + left
-          max_len_h = (((PAGE_WIDTH - RIGHT_PAGE_MARGIN) - x_abs) / COS_45).floor
-          max_len = [ [ max_len_v, max_len_h ].min, 24 ].max
-          rendered_len = [ estimate_bold_text_width(label, font_size).ceil + 4, max_len ].min
-          rise = rendered_len * COS_45 + font_size * COS_45
-        end
-
-        {
+        fit = fit_rotated_header(
           label: label,
-          left: left,
-          width: max_len,
-          color: color,
-          font_size: font_size,
-          rise: rise
-        }
+          base_font_size: base_font_size,
+          table_left: table_left,
+          col_center: col_center,
+          number_width: number_width,
+          max_height: max_height,
+          angle: angle
+        )
+        fit.merge(label: label, color: color)
       end
 
       max_rise = specs.map { |s| s[:rise] }.max || 0
@@ -533,16 +524,226 @@ module PDF
       headers = specs.map do |spec|
         RotatedHeader.new(
           label: spec[:label],
+          lines: spec[:lines],
           left: spec[:left],
-          top: (container_height - spec[:font_size] - 4).round(2),
+          top: (container_height - spec[:box_height] - 4).round(2),
           width: spec[:width],
           color: spec[:color],
           font_size: spec[:font_size],
+          secondary_font_size: spec[:secondary_font_size],
           angle: angle
         )
       end
 
       [ container_height, headers ]
+    end
+
+    def fit_rotated_header(label:, base_font_size:, table_left:, col_center:, number_width:, max_height:, angle:)
+      text = label.to_s.strip
+      single_line_min = [ base_font_size - 1.0, ROTATED_HEADER_MIN_FONT_SIZE ].max
+
+      font_size_steps(base_font_size, single_line_min).each do |fs|
+        candidate = rotated_header_candidate(
+          lines: [ text ],
+          font_size: fs,
+          base_font_size: base_font_size,
+          table_left: table_left,
+          col_center: col_center,
+          max_height: max_height,
+          angle: angle
+        )
+        return candidate if candidate[:width] <= candidate[:max_len]
+      end
+
+      perp_spacing = angle == 90 ? number_width : number_width * COS_45
+      lane_total_max = (perp_spacing - 2.0) / ROTATED_HEADER_LINE_HEIGHT
+      natural_splits = natural_rotated_header_splits(text)
+
+      # Try natural breaks (e.g. " (" or " - "), then word-boundary splits, at readable dual sizes
+      if (fit = fit_two_line_rotated_header(
+        text: text,
+        natural_splits: natural_splits,
+        base_font_size: base_font_size,
+        min_first_size: ROTATED_HEADER_MIN_FONT_SIZE + 1.0,
+        min_second_size: ROTATED_HEADER_MIN_FONT_SIZE,
+        lane_total_max: lane_total_max,
+        table_left: table_left,
+        col_center: col_center,
+        max_height: max_height,
+        angle: angle
+      ))
+        return fit
+      end
+
+      # Fallback for extreme lengths, narrow lanes, or unbroken words
+      if (fit = fit_two_line_rotated_header(
+        text: text,
+        natural_splits: natural_splits,
+        base_font_size: base_font_size,
+        min_first_size: ROTATED_HEADER_FLOOR_FONT_SIZE + 0.5,
+        min_second_size: ROTATED_HEADER_FLOOR_FONT_SIZE,
+        lane_total_max: lane_total_max,
+        allow_word_split: true,
+        table_left: table_left,
+        col_center: col_center,
+        max_height: max_height,
+        angle: angle
+      ))
+        return fit
+      end
+
+      best = nil
+      font_size_steps(single_line_min, ROTATED_HEADER_FLOOR_FONT_SIZE).each do |fs|
+        candidate = rotated_header_candidate(
+          lines: [ text ],
+          font_size: fs,
+          base_font_size: base_font_size,
+          table_left: table_left,
+          col_center: col_center,
+          max_height: max_height,
+          angle: angle
+        )
+        best = candidate
+        return candidate if candidate[:width] <= candidate[:max_len]
+      end
+
+      best
+    end
+
+    def fit_two_line_rotated_header(text:, natural_splits:, base_font_size:, min_first_size:, min_second_size:, lane_total_max:, table_left:, col_center:, max_height:, angle:, allow_word_split: false)
+      return if lane_total_max < min_first_size + min_second_size
+
+      max_first = [ base_font_size, ((lane_total_max - min_second_size) * 2).floor / 2.0 ].min
+      return if max_first < min_first_size
+
+      # Prefer natural breaks first, then the last word boundary that fits the primary line
+      split_groups = []
+      split_groups << [ :natural, natural_splits ] if natural_splits.any?
+      word_splits = word_rotated_header_splits(text)
+      split_groups << [ :word, word_splits ] if word_splits.any?
+      split_groups << [ :fallback, [ split_word_in_half(text) ] ] if allow_word_split && split_groups.empty? && text.length > 16
+      return if split_groups.empty?
+
+      split_groups.each do |kind, splits|
+        font_size_steps(max_first, min_first_size).each do |fs1|
+          fs2_target = [ ((fs1 * 0.75) * 2).round / 2.0, fs1 - 1.0 ].min
+          fs2_lane = ((lane_total_max - fs1) * 2).floor / 2.0
+          max_fs2 = [ fs2_target, fs2_lane ].min
+          next if max_fs2 < min_second_size
+
+          font_size_steps(max_fs2, min_second_size).each do |fs2|
+            fits = splits
+              .map do |lines|
+                rotated_header_candidate(
+                  lines: lines,
+                  font_size: fs1,
+                  secondary_font_size: fs2,
+                  base_font_size: base_font_size,
+                  table_left: table_left,
+                  col_center: col_center,
+                  max_height: max_height,
+                  angle: angle
+                )
+              end
+              .select { |c| c[:width] <= c[:max_len] }
+
+            next if fits.empty?
+
+            return kind == :word ? fits.max_by { |c| c[:first_width] } : fits.min_by { |c| c[:width] }
+          end
+        end
+      end
+
+      nil
+    end
+
+    def rotated_header_candidate(lines:, font_size:, base_font_size:, table_left:, col_center:, max_height:, angle:, secondary_font_size: nil)
+      if lines.size > 1
+        second_size = secondary_font_size || font_size
+        box_height = (font_size + second_size) * ROTATED_HEADER_LINE_HEIGHT
+        w1 = estimate_bold_text_width(lines.first, font_size).ceil + 4
+        w2 = estimate_bold_text_width(lines.second, second_size).ceil + 4
+        text_width = [ w1, w2 ].max
+      else
+        box_height = font_size
+        w1 = estimate_bold_text_width(lines.first, font_size).ceil + 4
+        text_width = w1
+      end
+
+      if angle == 90
+        left = (col_center + 0.38 * base_font_size + (box_height - base_font_size) / 2.0).round(2)
+        max_len = [ (max_height - 8).floor, 24 ].max
+        rise = text_width
+      else
+        left = (col_center + 0.35 * base_font_size + (box_height - base_font_size) / (2.0 * COS_45)).round(2)
+        max_len_v = ((max_height - 8) / COS_45 - box_height).floor
+        x_abs = table_left + left
+        max_len_h = (((PAGE_WIDTH - RIGHT_PAGE_MARGIN) - x_abs) / COS_45).floor
+        max_len = [ [ max_len_v, max_len_h ].min, 24 ].max
+        rise = (text_width + box_height) * COS_45
+      end
+
+      {
+        lines: lines,
+        font_size: font_size,
+        secondary_font_size: lines.size > 1 ? (secondary_font_size || font_size) : nil,
+        box_height: box_height,
+        left: left,
+        width: text_width,
+        first_width: w1,
+        max_len: max_len,
+        rise: rise
+      }
+    end
+
+    def font_size_steps(from, to)
+      steps = []
+      current = (from * 2).round / 2.0
+      limit = (to * 2).round / 2.0
+      while current >= limit
+        steps << current
+        current = (current - 0.5).round(1)
+      end
+      steps.empty? ? [ limit ] : steps
+    end
+
+    def natural_rotated_header_splits(text)
+      splits = []
+      if (idx = text.index(" (")) && idx >= 3
+        splits << [ text[0...idx].strip, text[(idx + 1)..].strip ]
+      end
+      text.scan(/\s+[-–]\s+/) do
+        match = Regexp.last_match
+        next if match.begin(0) < 3
+
+        splits << [ text[0...match.begin(0)].strip, text[match.begin(0)..].strip ]
+      end
+      splits.uniq
+    end
+
+    def word_rotated_header_splits(text)
+      words = text.split(/\s+/)
+      if words.size > 1
+        (1...words.size).map { |i| [ words[0...i].join(" "), words[i..].join(" ") ] }
+      else
+        split_delimited_candidates(text)
+      end
+    end
+
+    def split_delimited_candidates(text)
+      candidates = []
+      text.scan(/[-–\/]/) do
+        idx = Regexp.last_match.end(0)
+        next if idx <= 1 || idx >= text.length
+
+        candidates << [ text[0...idx], text[idx..] ]
+      end
+      candidates
+    end
+
+    def split_word_in_half(text)
+      mid = (text.length / 2.0).ceil
+      [ text[0...mid], text[mid..] ]
     end
 
     def estimate_bold_text_width(text, font_size)

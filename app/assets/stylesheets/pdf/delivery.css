@@ -95,10 +95,16 @@
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transform: rotate(-45deg);
   transform-origin: left bottom;
+}
+
+.delivery-rotated-label.is-multiline {
+  line-height: 1.06;
+}
+
+.delivery-rotated-line {
+  display: block;
 }
 
 .delivery-rotated-label.is-vertical {
