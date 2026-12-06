@@ -4,7 +4,7 @@ require "application_system_test_case"
 
 class Members::BillingTest < ApplicationSystemTestCase
   test "list open invoices" do
-    login(members(:martha))
+    sign_in(members(:martha))
     invoice = invoices(:annual_fee)
 
     visit "/billing"
@@ -27,7 +27,7 @@ class Members::BillingTest < ApplicationSystemTestCase
     travel_to "2024-05-01"
     member = members(:john)
     memberships(:john).update!(billing_year_division: 4)
-    login(member)
+    sign_in(member)
     invoice = invoices(:other_closed)
     create_payment(amount: 42)
     create_payment(amount: 33, ignored_at: Time.current)
@@ -56,7 +56,7 @@ class Members::BillingTest < ApplicationSystemTestCase
   end
 
   test "list invoices for membership SEPA" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     travel_to "2024-05-01"
     german_org(
       sepa_creditor_identifier: "DE98ZZZ09999999999",
@@ -72,7 +72,7 @@ class Members::BillingTest < ApplicationSystemTestCase
       source: "admin")
     invoice = create_membership_invoice(member: member)
 
-    login(member)
+    sign_in(member)
     visit "/billing"
 
     assert_text "Offene Rechnungen"
@@ -92,7 +92,7 @@ class Members::BillingTest < ApplicationSystemTestCase
       signed_on: Date.parse("2024-01-15"),
       source: "admin")
 
-    login(member)
+    sign_in(member)
     visit "/billing"
 
     assert_text "SEPA-Lastschriftverfahren"
@@ -118,7 +118,7 @@ class Members::BillingTest < ApplicationSystemTestCase
       billing_city: "Berlin",
       billing_zip: "10115")
 
-    login(member)
+    sign_in(member)
     visit "/sepa_mandate/new"
 
     within(".sepa-debtor") do

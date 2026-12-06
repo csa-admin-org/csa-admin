@@ -196,14 +196,6 @@ class AbsencesControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def login(admin)
-    session = Session.create!(
-      admin_email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   def past_absence
     travel_to("2023-06-01") {
       create_absence(started_on: "2023-06-01", ended_on: "2023-06-15", note: "Holiday")

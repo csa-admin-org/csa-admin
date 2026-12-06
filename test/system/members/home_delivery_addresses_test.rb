@@ -7,7 +7,7 @@ class Members::HomeDeliveryAddressesTest < ApplicationSystemTestCase
 
   test "titles the next section Today when the delivery is today" do
     org(basket_update_limit_in_days: 0)
-    login(members(:bob))
+    sign_in(members(:bob))
 
     visit "/deliveries"
 
@@ -19,7 +19,7 @@ class Members::HomeDeliveryAddressesTest < ApplicationSystemTestCase
     org(basket_update_limit_in_days: 0)
     extra = create_bob_coming_home_basket
 
-    login(members(:bob))
+    sign_in(members(:bob))
     visit "/deliveries"
 
     assert_selector :link, "Deliver elsewhere", count: 1
@@ -34,7 +34,7 @@ class Members::HomeDeliveryAddressesTest < ApplicationSystemTestCase
   test "creates and shows a temporary address on the basket card" do
     org(basket_update_limit_in_days: 0)
     extra = create_bob_coming_home_basket
-    login(members(:bob))
+    sign_in(members(:bob))
 
     visit "/deliveries"
     within "#basket_#{extra.id}" do
@@ -57,7 +57,7 @@ class Members::HomeDeliveryAddressesTest < ApplicationSystemTestCase
   end
 
   test "does not offer deliver elsewhere on a signature depot" do
-    login(members(:john))
+    sign_in(members(:john))
 
     visit "/deliveries"
 

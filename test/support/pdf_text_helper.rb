@@ -21,6 +21,15 @@ module PDFTextHelper
     pdf_pages(pdf_bytes).flatten
   end
 
+  def stub_pdf_delivery_render(&block)
+    stub_pdf = Data.define(:filename, :content_type, :render)
+    original_new = PDF::Delivery.method(:new)
+    PDF::Delivery.stub(:new, ->(*args, **kwargs) {
+      pdf = original_new.call(*args, **kwargs)
+      stub_pdf.new(filename: pdf.filename, content_type: pdf.content_type, render: "%PDF-1.4\n%%EOF\n")
+    }, &block)
+  end
+
   class Extractor < Pdfrb::Content::Processor
     attr_reader :strings
 

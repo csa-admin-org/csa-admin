@@ -161,7 +161,7 @@ class Members::SessionsTest < ApplicationSystemTestCase
 
   test "logout session without email" do
     member = members(:john)
-    login(member)
+    sign_in(member)
     member.sessions.last.update!(email: nil)
 
     visit "/"
@@ -172,7 +172,7 @@ class Members::SessionsTest < ApplicationSystemTestCase
 
   test "logout expired session" do
     member = members(:john)
-    login(member)
+    sign_in(member)
     member.sessions.last.update!(created_at: 1.year.ago)
 
     visit "/"
@@ -210,7 +210,7 @@ class Members::SessionsTest < ApplicationSystemTestCase
   end
 
   test "login page asks to log out when already signed in" do
-    login(members(:john))
+    sign_in(members(:john))
 
     visit "/login"
 
@@ -221,7 +221,7 @@ class Members::SessionsTest < ApplicationSystemTestCase
   end
 
   test "refuses another member login token until logout" do
-    login(members(:john))
+    sign_in(members(:john))
     other = create_session(members(:jane))
     token = other.generate_token_for(:redeem)
 
@@ -240,7 +240,7 @@ class Members::SessionsTest < ApplicationSystemTestCase
 
   test "revoke session on logout" do
     member = members(:john)
-    login(member)
+    sign_in(member)
     session = member.sessions.last
 
     visit "/"

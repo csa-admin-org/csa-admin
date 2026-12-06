@@ -8,16 +8,6 @@ class Members::ForcedDeliveriesControllerTest < ActionDispatch::IntegrationTest
     org(features: [ :absence ], absence_notice_period_in_days: 7)
   end
 
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    # Redeem the session token to set the encrypted cookie
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   test "create forces a provisionally absent basket" do
     membership = memberships(:jane)
     membership.update_column(:absences_included_reminder_sent_at, Time.current)

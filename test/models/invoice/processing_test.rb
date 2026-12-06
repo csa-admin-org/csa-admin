@@ -4,7 +4,7 @@ require "test_helper"
 
 class Invoice::ProcessingTest < ActiveSupport::TestCase
   test "generates and sets pdf after creation" do
-    enable_invoice_pdf
+    stub_invoice_pdf
 
     invoice = create_annual_fee_invoice
     perform_enqueued_jobs
@@ -14,7 +14,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "refresh! regenerates the PDF after an amount change" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     original_blob_id = invoice.pdf_file.blob_id
     invoice.items.first.update!(amount: 25)
@@ -27,7 +27,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "refresh! is a no-op when the invoice cannot be updated" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = invoices(:annual_fee)
     invoice.attach_pdf
     original_blob_id = invoice.pdf_file.blob_id
@@ -38,7 +38,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "refresh! is a no-op when expected updated_at is stale" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     original_blob_id = invoice.pdf_file.blob_id
     stale_updated_at = invoice.updated_at.to_i - 1
@@ -63,7 +63,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "pdf_current? is false after refresh_later on an editable invoice" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     original_blob_id = invoice.pdf_file.blob_id
 
@@ -78,7 +78,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "pdf_current? ignores incidental invoice and blob touches" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     blob = invoice.pdf_file.blob
 
@@ -92,7 +92,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "attach_pdf clears pdf_stale after a delayed storage touch" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     blob = invoice.pdf_file.blob
 
@@ -112,7 +112,7 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
   end
 
   test "process! attaches the PDF before leaving the processing state" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = Invoice.create!(
       member: members(:john),
       date: Date.current,

@@ -76,14 +76,4 @@ class EmailSuppressionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
     assert suppression.reload.active?
   end
-
-  private
-
-  def login(admin)
-    session = Session.create!(
-      admin_email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
 end

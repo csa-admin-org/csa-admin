@@ -141,7 +141,7 @@ class SessionsTest < ApplicationSystemTestCase
 
   test "logout session without email" do
     admin = admins(:ultra)
-    login(admin)
+    sign_in(admin)
     admin.sessions.last.update!(email: nil)
 
     visit "/"
@@ -152,7 +152,7 @@ class SessionsTest < ApplicationSystemTestCase
 
   test "logout expired session" do
     admin = admins(:ultra)
-    login(admin)
+    sign_in(admin)
     admin.sessions.last.update!(created_at: 1.year.ago)
 
     visit "/"
@@ -191,7 +191,7 @@ class SessionsTest < ApplicationSystemTestCase
 
   test "revoke session on logout" do
     admin = admins(:ultra)
-    login(admin)
+    sign_in(admin)
     session = admin.sessions.last
 
     visit "/"

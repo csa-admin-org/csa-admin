@@ -4,12 +4,11 @@ require "application_system_test_case"
 
 class InvoicesTest < ApplicationSystemTestCase
   test "membership invoice show explains to edit the membership and uses a re-bill confirm" do
-    enable_invoice_pdf
     travel_to "2024-06-01"
     invoice = create_membership_invoice(membership_amount_fraction: 2)
     invoice.update!(sent_at: Time.current)
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit invoice_path(invoice)
 
     assert_selector ".admin-info-pane", text: "edit the membership"
@@ -21,14 +20,13 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "past fiscal year membership invoice explains Other invoice and manual payment" do
-    enable_invoice_pdf
     travel_to "2024-06-01"
     invoice = create_membership_invoice(
       entity: memberships(:john_past),
       membership_amount_fraction: 1)
     invoice.update!(sent_at: Time.current)
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit invoice_path(invoice)
 
     assert_selector ".admin-info-pane", text: "closed fiscal year"
@@ -39,10 +37,9 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "invoice show explains nightly matching next to the reference" do
-    enable_invoice_pdf
     invoice = create_other_invoice(amount: 10)
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit invoice_path(invoice)
 
     assert_text invoice.reference.formatted
@@ -51,7 +48,6 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "invoice show uses the Radis matching note when the invoice is in Radis" do
-    enable_invoice_pdf
     Current.org.update!(
       features: Current.org.features | [ :local_currency ],
       local_currency_code: "RAD",
@@ -61,7 +57,7 @@ class InvoicesTest < ApplicationSystemTestCase
     invoice = create_other_invoice(amount: 10)
     invoice.update_columns(currency_code: "RAD")
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit invoice_path(invoice)
 
     assert_text invoice.reference.formatted
@@ -70,12 +66,11 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "other invoice cancel confirm stays generic and has no membership callout" do
-    enable_invoice_pdf
     travel_to "2024-06-01"
     invoice = create_other_invoice(amount: 10)
     invoice.update!(sent_at: Time.current)
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit invoice_path(invoice)
 
     assert_no_selector ".admin-info-pane"
@@ -83,12 +78,11 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "explains why an older entity invoice cannot be canceled" do
-    enable_invoice_pdf
     travel_to "2024-01-01"
     invoice = create_membership_invoice(membership_amount_fraction: 2)
     create_membership_invoice
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit invoice_path(invoice)
 
     assert_button "Cancel", disabled: true
@@ -105,7 +99,6 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "shows manual SEPA XML export when bank connection cannot upload" do
-    enable_invoice_pdf
     BankConnection.delete_all
     german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
     BankConnection.create!(
@@ -123,7 +116,7 @@ class InvoicesTest < ApplicationSystemTestCase
     member.reload
     invoice = create_annual_fee_invoice(member: member)
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
 
     visit invoice_path(invoice)
 
@@ -138,12 +131,11 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "creates an invoice for a rejected activity participation" do
-    enable_invoice_pdf
     travel_to "2024-09-01"
     participation = activity_participations(:john_harvest)
     participation.reject!(admins(:super))
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
 
     visit activity_participation_path(participation)
     click_link "Invoice"
@@ -163,12 +155,12 @@ class InvoicesTest < ApplicationSystemTestCase
   end
 
   test "updates an unsent other invoice without waiting for the PDF" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     original_blob_id = invoice.pdf_file.blob_id
     travel 2.seconds
 
-    login admins(:ultra)
+    sign_in admins(:ultra)
     visit edit_invoice_path(invoice)
 
     fill_in "invoice_items_attributes_0_amount", with: "25"

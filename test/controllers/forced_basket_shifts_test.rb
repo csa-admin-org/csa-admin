@@ -105,23 +105,4 @@ class ForcedBasketShiftsTest < ActionDispatch::IntegrationTest
     assert_not @source.shifted?
     assert @source.forced?
   end
-
-  private
-
-  def login(owner)
-    session = case owner
-    when Admin
-      Session.create!(
-        admin_email: owner.email,
-        remote_addr: "127.0.0.1",
-        user_agent: "Test Browser")
-    when Member
-      Session.create!(
-        member: owner,
-        email: owner.emails_array.first,
-        remote_addr: "127.0.0.1",
-        user_agent: "Test Browser")
-    end
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
 end

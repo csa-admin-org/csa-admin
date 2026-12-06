@@ -141,7 +141,7 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "show embeds the linked invoice PDF" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     payment = create_payment(member: invoice.member, invoice: invoice, amount: 10)
     login admins(:ultra)
@@ -167,13 +167,5 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
         }
       }
     }
-  end
-
-  def login(admin)
-    session = Session.create!(
-      admin_email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
   end
 end

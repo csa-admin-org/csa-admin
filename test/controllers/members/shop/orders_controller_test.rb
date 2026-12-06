@@ -118,7 +118,7 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert pending_order.reload.pending?
 
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoiced_order = create_shop_order(
       state: "pending",
       delivery: shop_special_deliveries(:wednesday))
@@ -160,7 +160,7 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert cart_order.reload.cart?
 
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoiced_order = create_shop_order(
       state: "pending",
       delivery: shop_special_deliveries(:wednesday))
@@ -204,7 +204,7 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "destroy is rejected past deadline or when invoiced" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoiced_order = create_shop_order(state: "pending")
     perform_enqueued_jobs { invoiced_order.invoice! }
 
@@ -224,7 +224,7 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "update is rejected past deadline or when invoiced" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoiced_order = create_shop_order(state: "pending")
     perform_enqueued_jobs { invoiced_order.invoice! }
 
@@ -296,14 +296,5 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
         }
       }
     }
-  end
-
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
   end
 end

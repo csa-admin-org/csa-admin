@@ -5,7 +5,7 @@ require "application_system_test_case"
 class Members::ShopProductsTest < ApplicationSystemTestCase
   test "shop delivery for next delivery" do
     travel_to "2024-04-01"
-    login(members(:jane))
+    sign_in(members(:jane))
     org(
       shop_delivery_open_delay_in_days: 2,
       shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
@@ -20,7 +20,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
   test "shop delivery for next delivery of member with a shop depot" do
     travel_to "2024-04-01"
     member = members(:martha)
-    login(member)
+    sign_in(member)
 
     deliveries(:monday_1).update!(shop_open: true, shop_open_for_depot_ids: [ home_id ])
     deliveries(:thursday_1).update!(shop_open: true, shop_open_for_depot_ids: [ farm_id ])
@@ -34,7 +34,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
   test "shop delivery for next delivery of member with a shop depot (match depot / cycle)" do
     travel_to "2024-04-01"
     member = members(:martha)
-    login(member)
+    sign_in(member)
 
     delivery_cycles(:all).update!(depots: [ depots(:home) ])
     delivery_cycles(:mondays).update!(depots: [ depots(:home) ])
@@ -49,7 +49,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
   test "shop products respect unavailable_for_depot_ids for members using shop_depot" do
     travel_to "2024-04-01"
     member = members(:martha)
-    login(member)
+    sign_in(member)
 
     deliveries(:monday_1).update!(shop_open: true, shop_open_for_depot_ids: [ home_id ])
     deliveries(:thursday_1).update!(shop_open: true, shop_open_for_depot_ids: [ farm_id ])
@@ -71,7 +71,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
 
   test "shop delivery open/closed depending date" do
     travel_to "2024-04-02 12:00:00"
-    login(members(:jane))
+    sign_in(members(:jane))
     org(
       shop_delivery_open_delay_in_days: 2,
       shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
@@ -90,7 +90,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
 
   test "shop delivery open/closed depending date and depot" do
     travel_to "2024-04-01"
-    login(members(:jane))
+    sign_in(members(:jane))
     org(
       shop_delivery_open_delay_in_days: 2,
       shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
@@ -118,7 +118,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
   test "add product to cart" do
     travel_to "2024-04-01"
     member = members(:jane)
-    login(member)
+    sign_in(member)
 
     variant1 = shop_product_variants(:flour_buckwheat)
     variant1.update!(available: false)
@@ -157,7 +157,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
   test "shop special delivery" do
     travel_to "2024-04-01"
     member = members(:jane)
-    login(member)
+    sign_in(member)
 
     Delivery.update_all(shop_open: false)
 
@@ -194,7 +194,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
   test "shop special delivery with custom title" do
     travel_to "2024-04-01"
     member = members(:jane)
-    login(member)
+    sign_in(member)
 
     shop_special_deliveries(:wednesday).update!(title: "Super Special Delivery")
 

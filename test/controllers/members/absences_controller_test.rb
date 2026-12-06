@@ -55,15 +55,4 @@ class Members::AbsencesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to members_absences_path
   end
-
-  private
-
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
 end

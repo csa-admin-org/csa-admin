@@ -265,7 +265,7 @@ class InvoiceMailerTest < ActionMailer::TestCase
 
   test "created_email skips missing invoice PDF on demo tenant" do
     travel_to "2024-01-01"
-    enable_invoice_pdf
+    stub_invoice_pdf
     template = mail_templates(:invoice_created)
     invoice = create_other_invoice(amount: 10)
     blob = invoice.pdf_file.blob
@@ -284,7 +284,7 @@ class InvoiceMailerTest < ActionMailer::TestCase
 
   test "created_email raises when invoice PDF file is missing on a non-demo tenant" do
     travel_to "2024-01-01"
-    enable_invoice_pdf
+    stub_invoice_pdf
     template = mail_templates(:invoice_created)
     invoice = create_other_invoice(amount: 10)
     blob = invoice.pdf_file.blob

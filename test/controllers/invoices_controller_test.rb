@@ -7,14 +7,6 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  def login(admin)
-    session = Session.create!(
-      admin_email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   test "update redistributes, enqueues a PDF refresh, and redirects to show" do
     invoice = invoices(:other_closed)
     item = invoice_items(:other_closed_item)
@@ -42,7 +34,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "show polls the PDF preview while it is stale" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     invoice.refresh_later
     login admins(:ultra)
@@ -56,7 +48,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "show embeds the current invoice PDF" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     login admins(:ultra)
 
@@ -129,7 +121,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "pdf action stays on show while the PDF is stale" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     invoice.refresh_later
     login admins(:ultra)
@@ -140,7 +132,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "pdf action serves the current invoice PDF inline" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     invoice = create_other_invoice(amount: 10)
     login admins(:ultra)
 

@@ -83,10 +83,11 @@ class LogosControllerTest < ActionDispatch::IntegrationTest
   private
 
   def attach_logo
-    Current.org.logo.attach(
+    blob = ActiveStorage::Blob.create_and_upload!(
       io: file_fixture("logo-valid.png").open,
       filename: "logo.png",
       content_type: "image/png")
+    Current.org.logo.attach(blob)
     Current.org.save!
   end
 end

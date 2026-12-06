@@ -7,11 +7,13 @@ class DepotMailerTest < ActionMailer::TestCase
     depot = depots(:farm)
     depot.update!(emails: "respondent1@csa-admin.org, respondent2@csa-admin.org")
 
-    mail = DepotMailer.with(
-      depot: depot,
-      baskets: Basket.all,
-      delivery: deliveries(:monday_1)
-    ).delivery_list_email
+    mail = stub_pdf_delivery_render do
+      DepotMailer.with(
+        depot: depot,
+        baskets: Basket.all,
+        delivery: deliveries(:monday_1)
+      ).delivery_list_email
+    end
 
     assert_equal "Delivery list of 1 April 2024 (Farm)", mail.subject
     assert_equal [ "respondent1@csa-admin.org", "respondent2@csa-admin.org" ], mail.to
@@ -46,10 +48,12 @@ class DepotMailerTest < ActionMailer::TestCase
       city: "Neuchatel",
       deliveries: [ deliveries(:monday_1) ])
 
-    mail = DepotMailer.with(
-      depot: depot,
-      delivery: deliveries(:monday_1)
-    ).delivery_list_email
+    mail = stub_pdf_delivery_render do
+      DepotMailer.with(
+        depot: depot,
+        delivery: deliveries(:monday_1)
+      ).delivery_list_email
+    end
     body = mail.html_part.body.to_s
 
     attachments_at = body.index("See the attachments for more details, thank you.")

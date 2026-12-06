@@ -54,23 +54,27 @@ class ActivityTest < ActiveSupport::TestCase
 
   test "admin_form_collection limits past and coming activities and keeps the selected one" do
     travel_to "2024-09-11"
-    overflow = Activity::ADMIN_FORM_COLLECTION_LIMIT + 2
-    extras = insert_admin_form_activities!(
-      (0...overflow).map { |i| Date.new(2019, 1, 1) + i.days } +
-      (1..overflow).map { |i| Date.current + i.days })
-    oldest = extras.min_by(&:date)
-    dropped_past = extras.sort_by(&:date).second
-    nearest_coming = extras.select { |activity| activity.date.future? }.min_by(&:date)
-    farthest_coming = extras.max_by(&:date)
+    assert_equal 200, Activity::ADMIN_FORM_COLLECTION_LIMIT
 
-    collection = Activity.admin_form_collection(selected: oldest)
+    with_admin_form_collection_limit(5) do
+      overflow = Activity::ADMIN_FORM_COLLECTION_LIMIT + 2
+      extras = insert_admin_form_activities!(
+        (0...overflow).map { |i| Date.new(2019, 1, 1) + i.days } +
+        (1..overflow).map { |i| Date.current + i.days })
+      oldest = extras.min_by(&:date)
+      dropped_past = extras.sort_by(&:date).second
+      nearest_coming = extras.select { |activity| activity.date.future? }.min_by(&:date)
+      farthest_coming = extras.max_by(&:date)
 
-    assert_equal Activity::ADMIN_FORM_COLLECTION_LIMIT, collection[:coming].size
-    assert_equal Activity::ADMIN_FORM_COLLECTION_LIMIT + 1, collection[:past].size
-    assert_includes collection[:past].map(&:id), oldest.id
-    assert_not_includes collection[:past].map(&:id), dropped_past.id
-    assert_includes collection[:coming].map(&:id), nearest_coming.id
-    assert_not_includes collection[:coming].map(&:id), farthest_coming.id
+      collection = Activity.admin_form_collection(selected: oldest)
+
+      assert_equal Activity::ADMIN_FORM_COLLECTION_LIMIT, collection[:coming].size
+      assert_equal Activity::ADMIN_FORM_COLLECTION_LIMIT + 1, collection[:past].size
+      assert_includes collection[:past].map(&:id), oldest.id
+      assert_not_includes collection[:past].map(&:id), dropped_past.id
+      assert_includes collection[:coming].map(&:id), nearest_coming.id
+      assert_not_includes collection[:coming].map(&:id), farthest_coming.id
+    end
   end
 
   test "admin_form_collection can restrict to a relation and still keep the selected one" do

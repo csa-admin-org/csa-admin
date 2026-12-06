@@ -18,7 +18,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     @basket.update_columns(state: "absent", absence_id: nil, billable: false)
 
     travel_to @basket.delivery.date - 14.days
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     within "#basket_#{@basket.id}" do
@@ -33,7 +33,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     @basket.update_columns(state: "absent", absence_id: nil, billable: false)
 
     travel_to @basket.delivery.date - 14.days
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     assert_difference "ForcedDelivery.count", 1 do
@@ -54,7 +54,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     @basket.update_columns(state: "absent", absence_id: nil, billable: false)
 
     travel_to @basket.delivery.date - 14.days
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     within "#basket_#{@basket.id}" do
@@ -70,7 +70,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     @basket.update_columns(state: "absent", absence_id: absences(:jane_thursday_5).id, billable: false)
 
     travel_to @basket.delivery.date - 14.days
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     within "#basket_#{@basket.id}" do
@@ -82,7 +82,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     org(features: [ :absence ], absences_included_mode: "provisional_absence")
     @membership.update_column(:absences_included, 3)
 
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     # Notice should show X of Y format with call to action
@@ -94,7 +94,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
         absences_included_mode: "provisional_delivery")
     @membership.update_column(:absences_included, 2)
 
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     # Notice should show warning about unused absences being delivered
@@ -107,7 +107,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     # With absences_included = 1, remaining = 0
     @membership.update_column(:absences_included, 1)
 
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     # Notice should not show when all absences are used (remaining = 0)
@@ -128,7 +128,7 @@ class Members::ForcedDeliveriesTest < ApplicationSystemTestCase
     ForcedDelivery.create!(membership: @membership, delivery: @basket.delivery)
     @basket.reload
 
-    login(@member)
+    sign_in(@member)
     visit "/deliveries"
 
     # Notice should be hidden since all provisional baskets are now forced

@@ -192,10 +192,11 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
   test "new renders public registration form with bundled logo when screenshot=true in development even if signed in" do
     travel_to "2024-06-07"
     Current.reset
-    Current.org.logo.attach(
+    blob = ActiveStorage::Blob.create_and_upload!(
       io: file_fixture("logo-valid.png").open,
       filename: "logo.png",
       content_type: "image/png")
+    Current.org.logo.attach(blob)
     Current.org.save!
 
     with_demo_tenant do

@@ -13,6 +13,8 @@ module EbicsSchemaHelper
     signature: "ebics_signature_S002.xsd"
   }.freeze
 
+  EBICS_H005_SCHEMA_CACHE = {}
+
   def assert_valid_ebics_h005_xml(xml, schema, message = nil)
     errors = ebics_h005_schema(schema).validate(Nokogiri::XML(xml))
 
@@ -20,15 +22,18 @@ module EbicsSchemaHelper
   end
 
   def ebics_h005_schema(schema)
-    @ebics_h005_schemas ||= {}
-    @ebics_h005_schemas.fetch(schema) do
-      @ebics_h005_schemas[schema] = load_ebics_h005_schema(schema)
+    EBICS_H005_SCHEMA_CACHE.fetch(schema) do
+      EBICS_H005_SCHEMA_CACHE[schema] = load_ebics_h005_schema(schema)
     end
   end
 
   private
 
   def load_ebics_h005_schema(schema)
+    if Billing::EBICS::Btf::SchemaValidator::SCHEMAS.key?(schema)
+      return Billing::EBICS::Btf::SchemaValidator.schema_for(schema)
+    end
+
     path = EBICS_H005_SCHEMA_PATH.join(EBICS_H005_SCHEMAS.fetch(schema))
     File.open(path) { |file| Nokogiri::XML::Schema(file) }
   end

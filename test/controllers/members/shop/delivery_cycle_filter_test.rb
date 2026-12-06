@@ -13,15 +13,6 @@ class Members::Shop::DeliveryCycleFilterTest < ActionDispatch::IntegrationTest
     Delivery.update_all(shop_open: false)
   end
 
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   test "shop depot member without delivery cycle sees all open deliveries" do
     member = members(:martha)
     member.update!(shop_depot_id: farm_id)

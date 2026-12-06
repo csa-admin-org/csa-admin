@@ -7,25 +7,8 @@ class Members::NewsletterDeliveriesControllerTest < ActionDispatch::IntegrationT
     host! "members.acme.test"
   end
 
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-    session
-  end
-
   def login_as_admin_originated(member, admin: admins(:ultra))
-    session = Session.create!(
-      admin: admin,
-      member: member,
-      email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-    session
+    sign_in(member, admin: admin)
   end
 
   test "index lists the latest processed newsletter deliveries" do

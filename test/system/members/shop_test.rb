@@ -4,7 +4,7 @@ require "application_system_test_case"
 
 class Members::ShopTest < ApplicationSystemTestCase
   setup do
-    login(members(:jane))
+    sign_in(members(:jane))
   end
 
   test "no shop delivery" do

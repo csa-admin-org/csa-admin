@@ -6,10 +6,34 @@ Billing::EBICS::KeyStore.key_blob_iterations = 2
 
 module EbicsKeyStoreHelper
   CACHED_RSA_KEYS = {}
+  CACHED_PUBLIC_RSA_KEYS = {}
   SYNTHETIC_ENCRYPTED_KEYS = {}
+
+  PREWARM_RSA_KEYS = [
+    [ 2048, :bank_x ],
+    [ 2048, :bank_e ],
+    [ 2048, :a006 ],
+    [ 2048, :x002 ],
+    [ 2048, :e002 ],
+    [ 2048, :alt_bank_x ],
+    [ 2048, :onboarding ],
+    [ 2048, :bunq ],
+    [ 4096, :participant ],
+    [ 4096, :rotated ]
+  ].freeze
+
+  def self.prewarm!
+    PREWARM_RSA_KEYS.each { |bits, slot| cached_rsa_key(bits, slot) }
+    public_rsa_key(cached_rsa_key(2048, :bank_x))
+    public_rsa_key(cached_rsa_key(2048, :bank_e))
+  end
 
   def self.cached_rsa_key(bits = 2048, slot = :default)
     CACHED_RSA_KEYS[[ bits, slot ]] ||= OpenSSL::PKey::RSA.generate(bits)
+  end
+
+  def self.public_rsa_key(key)
+    CACHED_PUBLIC_RSA_KEYS[key.object_id] ||= OpenSSL::PKey::RSA.new(key.public_to_pem)
   end
 
   def cached_rsa_key(bits = 2048, slot = :default)
@@ -31,8 +55,8 @@ module EbicsKeyStoreHelper
       "A006" => a006,
       "X002" => x002,
       "E002" => e002,
-      "#{host_id.upcase}.X002" => OpenSSL::PKey::RSA.new(bank_x.public_to_pem),
-      "#{host_id.upcase}.E002" => OpenSSL::PKey::RSA.new(bank_e.public_to_pem)
+      "#{host_id.upcase}.X002" => EbicsKeyStoreHelper.public_rsa_key(bank_x),
+      "#{host_id.upcase}.E002" => EbicsKeyStoreHelper.public_rsa_key(bank_e)
     }
   end
 
@@ -65,4 +89,8 @@ module EbicsKeyStoreHelper
   def encrypted_ebics_keys(keys, secret)
     Billing::EBICS::KeyStore.encrypt_keys(keys, secret)
   end
+end
+
+ActiveSupport::Testing::Parallelization.before_fork_hook do
+  EbicsKeyStoreHelper.prewarm!
 end

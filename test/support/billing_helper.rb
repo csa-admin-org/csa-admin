@@ -21,6 +21,10 @@ module BillingHelper
     Thread.current[:skip_invoice_pdf] = true
   end
 
+  def stub_invoice_pdf
+    Thread.current[:skip_invoice_pdf] = :stub
+  end
+
   def enable_invoice_pdf
     Thread.current[:skip_invoice_pdf] = false
   end

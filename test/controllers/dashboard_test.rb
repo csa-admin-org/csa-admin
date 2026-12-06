@@ -7,14 +7,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  def login(admin)
-    session = Session.create!(
-      admin_email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   test "renders the two-week calendar with busy days" do
     travel_to "2024-04-01"
     login admins(:super)

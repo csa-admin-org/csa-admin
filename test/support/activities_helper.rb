@@ -30,6 +30,16 @@ module ActivitiesHelper
     Activity.where(date: dates).order(:date)
   end
 
+  def with_admin_form_collection_limit(limit)
+    original = Activity::ADMIN_FORM_COLLECTION_LIMIT
+    Activity.send(:remove_const, :ADMIN_FORM_COLLECTION_LIMIT)
+    Activity.const_set(:ADMIN_FORM_COLLECTION_LIMIT, limit)
+    yield
+  ensure
+    Activity.send(:remove_const, :ADMIN_FORM_COLLECTION_LIMIT)
+    Activity.const_set(:ADMIN_FORM_COLLECTION_LIMIT, original)
+  end
+
   def insert_activity_participations!(activities, member: members(:john))
     now = Time.current
     ActivityParticipation.insert_all(activities.map { |activity|

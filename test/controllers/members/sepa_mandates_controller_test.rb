@@ -8,15 +8,6 @@ class Members::SEPAMandatesControllerTest < ActionDispatch::IntegrationTest
     german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
   end
 
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   def sepa_member
     member = members(:anna)
     member.update!(language: "de", country_code: "DE")

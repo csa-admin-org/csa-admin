@@ -35,7 +35,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     travel_to "2024-04-03 13:00"
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Next"
@@ -49,7 +49,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     org(features: Current.org.features | [ :basket_content ])
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Next"
@@ -62,7 +62,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     enable_basket_content_visibility
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Next"
@@ -75,7 +75,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     enable_basket_content_visibility
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Your basket contents"
@@ -88,7 +88,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     enable_basket_content_visibility(basket_content_member_display_quantity: true)
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Carrots (1.0\u202Fkg)"
@@ -100,7 +100,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     enable_basket_content_visibility(basket_content_member_display_quantity: false)
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Carrots"
@@ -115,7 +115,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     basket_content_products(:carrots).update!(url: "https://example.com/carrots")
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_link "Carrots", href: "https://example.com/carrots"
@@ -128,7 +128,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     enable_basket_content_visibility(basket_content_member_display_product_url: true)
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_no_link "Carrots"
@@ -141,7 +141,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     basket_content_products(:carrots).update!(url: "https://example.com/carrots")
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_no_link "Carrots"
@@ -154,7 +154,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     org(basket_content_member_notes: { "en" => "No guarantee, last-minute changes are possible" })
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Your basket contents"
@@ -167,7 +167,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     org(basket_content_member_notes: { "en" => "" })
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "Your basket contents"
@@ -180,7 +180,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     org(basket_content_member_titles: { "en" => "What's in your basket" })
     create_contents_for_thursday_1
 
-    login(members(:jane))
+    sign_in(members(:jane))
     visit "/deliveries"
 
     assert_text "What's in your basket"
@@ -189,7 +189,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
   test "shows this week's delivery expanded, then collapsed in past" do
     enable_basket_content_visibility
     create_contents_for_thursday_1
-    login(members(:jane))
+    sign_in(members(:jane))
     basket = baskets(:jane_1)
     title = delivery_title(deliveries(:thursday_1))
 
@@ -228,7 +228,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
     travel_to "2024-04-04 13:00"
     enable_basket_content_visibility
     create_contents_for_thursday_1
-    login(members(:jane))
+    sign_in(members(:jane))
     basket = baskets(:jane_1)
 
     visit "/deliveries"
@@ -250,7 +250,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
       basket_size_ids_quantities: { medium_id => 1000 },
       depots: Depot.all,
       unit: "kg")
-    login(members(:john))
+    sign_in(members(:john))
 
     visit "/deliveries"
 
@@ -272,7 +272,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
   test "hides this week and past contents when member visibility is off" do
     org(features: Current.org.features | [ :basket_content ])
     create_contents_for_thursday_1
-    login(members(:jane))
+    sign_in(members(:jane))
     title = delivery_title(deliveries(:thursday_1))
 
     travel_to "2024-04-05"
@@ -317,7 +317,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
       basket_size_ids_quantities: { small_id => 2 },
       depots: Depot.all,
       unit: "pc")
-    login(members(:jane))
+    sign_in(members(:jane))
 
     visit "/deliveries"
 
@@ -337,7 +337,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
       basket_size_ids_quantities: { large_id => 1000 },
       depots: Depot.all,
       unit: "kg")
-    login(members(:jane))
+    sign_in(members(:jane))
 
     visit "/deliveries"
 
@@ -360,7 +360,7 @@ class Members::BasketContentsDeliveriesTest < ApplicationSystemTestCase
       basket_size_ids_quantities: { large_id => 1000 },
       depots: Depot.all,
       unit: "kg")
-    login(members(:jane))
+    sign_in(members(:jane))
 
     visit "/deliveries"
 

@@ -83,17 +83,4 @@ class DemoPageVisitTrackingTest < ActionDispatch::IntegrationTest
       end
     end
   end
-
-  private
-
-  def login(admin)
-    session = Session.create!(
-      admin: admin,
-      email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-
-    get session_path(session.generate_token_for(:redeem))
-    assert_redirected_to root_path
-  end
 end

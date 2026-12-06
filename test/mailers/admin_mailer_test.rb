@@ -7,10 +7,12 @@ require "ostruct"
 class AdminMailerTest < ActionMailer::TestCase
   test "delivery_list_email" do
     delivery = deliveries(:monday_1)
-    mail = AdminMailer.with(
-      admin: admins(:ultra),
-      delivery: delivery
-    ).delivery_list_email
+    mail = stub_pdf_delivery_render do
+      AdminMailer.with(
+        admin: admins(:ultra),
+        delivery: delivery
+      ).delivery_list_email
+    end
 
     assert_equal "Delivery list of 1 April 2024", mail.subject
     assert_equal [ "info@csa-admin.org" ], mail.to

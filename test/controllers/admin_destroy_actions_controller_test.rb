@@ -56,14 +56,6 @@ class AdminDestroyActionsControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def login(admin)
-    session = Session.create!(
-      admin_email: admin.email,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   def assert_icon_only_destroy_button(path, confirmation)
     label = I18n.t("active_admin.delete_model")
     buttons = css_select(

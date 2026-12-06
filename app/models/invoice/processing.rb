@@ -153,7 +153,18 @@ module Invoice::Processing
   end
 
   def attach_pdf
-    return if Rails.env.test? && Thread.current[:skip_invoice_pdf]
+    if Rails.env.test?
+      return if Thread.current[:skip_invoice_pdf] == true
+
+      if Thread.current[:skip_invoice_pdf] == :stub
+        pdf_file.attach(
+          io: StringIO.new("%PDF-1.4\n%%EOF\n"),
+          filename: pdf_filename,
+          content_type: "application/pdf")
+        update_column(:pdf_stale, false)
+        return
+      end
+    end
 
     I18n.with_locale(member.language) do
       invoice_pdf = PDF::Invoice.new(self)

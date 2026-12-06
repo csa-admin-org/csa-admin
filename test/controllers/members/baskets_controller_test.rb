@@ -12,15 +12,6 @@ class Members::BasketsControllerTest < ActionDispatch::IntegrationTest
       basket_update_limit_in_days: 5)
   end
 
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-  end
-
   test "update redirects when no complements and single depot" do
     org(
       membership_depot_update_allowed: true,

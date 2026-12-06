@@ -68,6 +68,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
     travel_to Date.new(2024, 8, 15)
     Current.reset
     with_demo_tenant do
+      clear_seed_records_for_membership_test!
       seeder = Demo::Seeder.new
       seeder.send(:create_delivery_cycles!)
       seeder.send(:create_basket_complements!)
@@ -93,6 +94,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
     travel_to Date.new(2024, 10, 15)
     Current.reset
     with_demo_tenant do
+      clear_seed_records_for_membership_test!
       seeder = Demo::Seeder.new
       seeder.send(:create_delivery_cycles!)
       seeder.send(:create_basket_complements!)
@@ -117,6 +119,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
     org(fiscal_year_start_month: 4)
     Current.reset
     with_demo_tenant do
+      clear_seed_records_for_membership_test!
       seeder = Demo::Seeder.new
       seeder.send(:create_delivery_cycles!)
       seeder.send(:create_basket_complements!)
@@ -138,14 +141,16 @@ class Demo::SeederTest < ActiveSupport::TestCase
     travel_to Date.new(2024, 8, 15)
     Current.reset
     with_demo_tenant do
-      clear_seed_records_for_membership_test!
-      seeder = Demo::Seeder.new
-      seeder.send(:seed_reference_data!)
-      seeder.send(:seed_members!)
+      with_compact_seed_counts do
+        clear_seed_records_for_membership_test!
+        seeder = compact_seeder
+        seeder.send(:seed_reference_data!)
+        seeder.send(:seed_members!)
 
-      assert_empty Delivery.during_year(2025)
-      assert_empty Membership.during_year(2025)
-      assert Membership.during_year(2024).all? { |membership| membership.renewal_state == :renewal_pending }
+        assert_empty Delivery.during_year(2025)
+        assert_empty Membership.during_year(2025)
+        assert Membership.during_year(2024).all? { |membership| membership.renewal_state == :renewal_pending }
+      end
     end
   end
 
@@ -153,108 +158,112 @@ class Demo::SeederTest < ActiveSupport::TestCase
     travel_to Date.new(2024, 10, 15)
     Current.reset
     with_demo_tenant do
-      clear_seed_records_for_membership_test!
-      seeder = Demo::Seeder.new
-      seeder.send(:seed_reference_data!)
-      seeder.send(:seed_members!)
+      with_compact_seed_counts do
+        clear_seed_records_for_membership_test!
+        seeder = compact_seeder
+        seeder.send(:seed_reference_data!)
+        seeder.send(:seed_members!)
 
-      current_memberships = Membership.during_year(2024).order(:id).to_a
-      next_memberships = Membership.during_year(2025).order(:id).to_a
-      expected_renewed = current_memberships.size -
-        Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT -
-        Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT -
-        Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT
+        current_memberships = Membership.during_year(2024).order(:id).to_a
+        next_memberships = Membership.during_year(2025).order(:id).to_a
+        expected_renewed = current_memberships.size -
+          Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT -
+          Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT -
+          Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT
 
-      renewal = MembershipsRenewal.new(2024)
-      assert renewal.future_deliveries?
-      assert renewal.actionable?
-      assert_equal expected_renewed, renewal.renewed_count
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT, renewal.canceled_count
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, renewal.opened_count
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, renewal.openable_count
+        renewal = MembershipsRenewal.new(2024)
+        assert renewal.future_deliveries?
+        assert renewal.actionable?
+        assert_equal expected_renewed, renewal.renewed_count
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT, renewal.canceled_count
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, renewal.opened_count
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, renewal.openable_count
 
-      # Renewed memberships went through real renewal domain logic
-      renewed_memberships = current_memberships.select(&:renewed?)
-      assert_equal expected_renewed, renewed_memberships.size
-      renewed_memberships.each do |membership|
-        assert_equal :renewed, membership.renewal_state
-        next_membership = membership.renewed_membership
-        assert next_membership, "expected renewed FY 2025 membership for member #{membership.member_id}"
-        assert_equal 2025, next_membership.fy_year
-        assert_equal next_membership.basket_size.price, next_membership.basket_size_price
-        assert next_membership.baskets.any?
+        # Renewed memberships went through real renewal domain logic
+        renewed_memberships = current_memberships.select(&:renewed?)
+        assert_equal expected_renewed, renewed_memberships.size
+        renewed_memberships.each do |membership|
+          assert_equal :renewed, membership.renewal_state
+          next_membership = membership.renewed_membership
+          assert next_membership, "expected renewed FY 2025 membership for member #{membership.member_id}"
+          assert_equal 2025, next_membership.fy_year
+          assert_equal next_membership.basket_size.price, next_membership.basket_size_price
+          assert next_membership.baskets.any?
+        end
+
+        # Declined renewals are canceled at year end with no next-FY membership
+        canceled_memberships = current_memberships.select(&:canceled?)
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT, canceled_memberships.size
+        canceled_memberships.each do |membership|
+          assert_equal :renewal_canceled, membership.renewal_state
+          assert_equal Current.fiscal_year.end_of_year, membership.ended_on
+          assert_nil membership.member.memberships.during_year(2025).first
+        end
+
+        # Open renewals have renewal_opened_at and renewal emails queued
+        opened_memberships = current_memberships.select(&:renewal_opened?)
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, opened_memberships.size
+        opened_memberships.each do |membership|
+          assert_equal :renewal_opened, membership.renewal_state
+          assert membership.member_can_decide_renewal?
+          assert MailDelivery.where(mailable_type: "Membership", action: "renewal", member: membership.member).exists?
+          assert_nil membership.member.memberships.during_year(2025).first
+        end
+
+        # Pending renewals stay openable
+        pending_memberships = current_memberships.select(&:renewal_pending?)
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, pending_memberships.size
+
+        # New members starting only in next FY
+        next_year_only_members = Member.joins(:memberships)
+          .merge(Membership.during_year(2025))
+          .where.not(id: Membership.during_year(2024).select(:member_id))
+          .distinct
+          .to_a
+        assert_equal Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT, next_year_only_members.size
+        next_year_only_members.each do |member|
+          assert member.active?
+          assert_equal 1, member.memberships.count
+          assert_nil member.current_membership
+          assert_equal 2025, member.first_membership.fy_year
+          assert_equal member.first_membership.basket_size.price, member.first_membership.basket_size_price
+          assert member.first_membership.baskets.any?
+        end
+
+        assert_equal expected_renewed + Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT, next_memberships.size
       end
-
-      # Declined renewals are canceled at year end with no next-FY membership
-      canceled_memberships = current_memberships.select(&:canceled?)
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT, canceled_memberships.size
-      canceled_memberships.each do |membership|
-        assert_equal :renewal_canceled, membership.renewal_state
-        assert_equal Current.fiscal_year.end_of_year, membership.ended_on
-        assert_nil membership.member.memberships.during_year(2025).first
-      end
-
-      # Open renewals have renewal_opened_at and renewal emails queued
-      opened_memberships = current_memberships.select(&:renewal_opened?)
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, opened_memberships.size
-      opened_memberships.each do |membership|
-        assert_equal :renewal_opened, membership.renewal_state
-        assert membership.member_can_decide_renewal?
-        assert MailDelivery.where(mailable_type: "Membership", action: "renewal", member: membership.member).exists?
-        assert_nil membership.member.memberships.during_year(2025).first
-      end
-
-      # Pending renewals stay openable
-      pending_memberships = current_memberships.select(&:renewal_pending?)
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, pending_memberships.size
-
-      # New members starting only in next FY
-      next_year_only_members = Member.joins(:memberships)
-        .merge(Membership.during_year(2025))
-        .where.not(id: Membership.during_year(2024).select(:member_id))
-        .distinct
-        .to_a
-      assert_equal Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT, next_year_only_members.size
-      next_year_only_members.each do |member|
-        assert member.active?
-        assert_equal 1, member.memberships.count
-        assert_nil member.current_membership
-        assert_equal 2025, member.first_membership.fy_year
-        assert_equal member.first_membership.basket_size.price, member.first_membership.basket_size_price
-        assert member.first_membership.baskets.any?
-      end
-
-      assert_equal expected_renewed + Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT, next_memberships.size
     end
   end
 
   test "seed_members! seeds next FY for a non-January FY in its last 4 months and skips in calendar October" do
     org(fiscal_year_start_month: 4)
     with_demo_tenant do
-      travel_to Date.new(2024, 10, 15) # FY 2024-25 month 7 (outside window)
-      Current.reset
-      clear_seed_records_for_membership_test!
-      seeder = Demo::Seeder.new
-      seeder.send(:seed_reference_data!)
-      seeder.send(:seed_members!)
-      assert_empty Delivery.during_year(2025)
-      assert_empty Membership.during_year(2025)
+      with_compact_seed_counts do
+        travel_to Date.new(2024, 10, 15) # FY 2024-25 month 7 (outside window)
+        Current.reset
+        clear_seed_records_for_membership_test!
+        seeder = compact_seeder
+        seeder.send(:seed_reference_data!)
+        seeder.send(:seed_members!)
+        assert_empty Delivery.during_year(2025)
+        assert_empty Membership.during_year(2025)
 
-      travel_to Date.new(2025, 1, 15) # FY 2024-25 month 10 (inside window)
-      Current.reset
-      clear_seed_records_for_membership_test!
-      seeder = Demo::Seeder.new
-      seeder.send(:seed_reference_data!)
-      seeder.send(:seed_members!)
+        travel_to Date.new(2025, 1, 15) # FY 2024-25 month 10 (inside window)
+        Current.reset
+        clear_seed_records_for_membership_test!
+        seeder = compact_seeder
+        seeder.send(:seed_reference_data!)
+        seeder.send(:seed_members!)
 
-      renewal = MembershipsRenewal.new(2024)
-      assert renewal.future_deliveries?
-      assert_operator renewal.renewed_count, :>, 0
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT, renewal.canceled_count
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, renewal.opened_count
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, renewal.openable_count
-      assert_equal renewal.renewed_count + Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT,
-        Membership.during_year(2025).count
+        renewal = MembershipsRenewal.new(2024)
+        assert renewal.future_deliveries?
+        assert_operator renewal.renewed_count, :>, 0
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_CANCELED_COUNT, renewal.canceled_count
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, renewal.opened_count
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, renewal.openable_count
+        assert_equal renewal.renewed_count + Demo::Seeder::NEXT_FY_NEW_MEMBERS_COUNT,
+          Membership.during_year(2025).count
+      end
     end
   end
 
@@ -262,30 +271,32 @@ class Demo::SeederTest < ActiveSupport::TestCase
     travel_to Date.new(2024, 12, 31)
     Current.reset
     with_demo_tenant do
-      clear_seed_records_for_membership_test!
-      german_org(
-        sepa_creditor_identifier: "DE98ZZZ09999999999",
-        features: Current.org.features | [ :sepa, :bidding_round ],
-        bidding_round_basket_size_price_min_percentage: 50,
-        bidding_round_basket_size_price_max_percentage: 50)
+      with_compact_seed_counts do
+        clear_seed_records_for_membership_test!
+        german_org(
+          sepa_creditor_identifier: "DE98ZZZ09999999999",
+          features: Current.org.features | [ :sepa, :bidding_round ],
+          bidding_round_basket_size_price_min_percentage: 50,
+          bidding_round_basket_size_price_max_percentage: 50)
 
-      seeder = Demo::Seeder.new
-      seeder.send(:seed_reference_data!)
-      seeder.send(:seed_members!)
-      seeder.send(:seed_mail_deliveries!)
-      seeder.send(:seed_basket_contents!)
-      seeder.send(:seed_bidding_rounds!)
+        seeder = compact_seeder
+        seeder.send(:seed_reference_data!)
+        seeder.send(:seed_members!)
+        seeder.send(:seed_mail_deliveries!)
+        seeder.send(:seed_basket_contents!)
+        seeder.send(:seed_bidding_rounds!)
 
-      upcoming = Delivery.where("date > ?", Date.current).order(:date).to_a
-      assert upcoming.any?, "expected upcoming 2025 deliveries at year end"
-      assert upcoming.all? { |delivery| delivery.fy_year == 2025 }
-      assert upcoming.first(Demo::Seeder::UPCOMING_BASKET_CONTENTS_COUNT).all? { |delivery|
-        delivery.basket_contents.exists?
-      }
+        upcoming = Delivery.where("date > ?", Date.current).order(:date).to_a
+        assert upcoming.any?, "expected upcoming 2025 deliveries at year end"
+        assert upcoming.all? { |delivery| delivery.fy_year == 2025 }
+        assert upcoming.first(Demo::Seeder::UPCOMING_BASKET_CONTENTS_COUNT).all? { |delivery|
+          delivery.basket_contents.exists?
+        }
 
-      renewal_deliveries = MailDelivery.where(mailable_type: "Membership", action: "renewal")
-      assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, renewal_deliveries.count
-      assert_equal 1, BiddingRound.completed.where(fy_year: 2024).count
+        renewal_deliveries = MailDelivery.where(mailable_type: "Membership", action: "renewal")
+        assert_equal Demo::Seeder::NEXT_FY_RENEWAL_OPENED_COUNT, renewal_deliveries.count
+        assert_equal 1, BiddingRound.completed.where(fy_year: 2024).count
+      end
     end
   end
 
@@ -394,7 +405,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
   end
 
   test "ensure_invoice_pdfs_uploaded! re-attaches when the blob row exists but the file does not" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     with_demo_tenant do
       invoice = create_other_invoice(amount: 10)
       blob = invoice.pdf_file.blob
@@ -418,7 +429,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
   end
 
   test "ensure_invoice_pdfs_uploaded! leaves present invoice PDFs in place" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     with_demo_tenant do
       invoice = create_other_invoice(amount: 10)
       blob_id = invoice.pdf_file.blob_id
@@ -740,6 +751,60 @@ class Demo::SeederTest < ActiveSupport::TestCase
   end
 
   private
+
+  COMPACT_SEED_COUNTS = {
+    FOUNDING_MEMBERS_COUNT: 2,
+    YEAR_MINUS_ONE_JOINERS_COUNT: 1,
+    CURRENT_YEAR_JOINERS_COUNT: 1,
+    YEAR_MINUS_TWO_CHURNED_COUNT: 1,
+    YEAR_MINUS_ONE_CHURNED_COUNT: 1,
+    EARLY_EXITS_PER_CHURN_YEAR: 1,
+    TRIAL_MEMBERS_COUNT: 1,
+    WAITING_MEMBERS_COUNT: 1,
+    SUPPORT_MEMBERS_COUNT: 1,
+    PENDING_MEMBERS_COUNT: 1,
+    NEXT_FY_RENEWAL_CANCELED_COUNT: 1,
+    NEXT_FY_RENEWAL_OPENED_COUNT: 1,
+    NEXT_FY_RENEWAL_PENDING_COUNT: 1,
+    NEXT_FY_NEW_MEMBERS_COUNT: 1,
+    PRODUCTS: Demo::Seeder::PRODUCTS.first(1)
+  }.freeze
+
+  def with_compact_seed_counts
+    originals = COMPACT_SEED_COUNTS.keys.index_with { |const| Demo::Seeder.const_get(const) }
+    COMPACT_SEED_COUNTS.each do |const, value|
+      Demo::Seeder.send(:remove_const, const)
+      Demo::Seeder.const_set(const, value)
+    end
+    yield
+  ensure
+    originals&.each do |const, value|
+      Demo::Seeder.send(:remove_const, const)
+      Demo::Seeder.const_set(const, value)
+    end
+  end
+
+  def compact_seeder
+    seeder = Demo::Seeder.new
+    seeder.define_singleton_method(:create_deliveries_for_year!) do |fiscal_year|
+      date = fiscal_year.beginning_of_year
+      date += (2 - date.wday) % 7
+      deliveries = []
+
+      while date <= fiscal_year.end_of_year
+        if fiscal_year.fy_month(date).between?(4, 12)
+          delivery = Delivery.new(date: date, shop_open: false)
+          delivery.save!(validate: date >= Date.current)
+          deliveries << delivery
+        end
+        date += 3.weeks
+      end
+
+      attach_complements_to_deliveries!(deliveries)
+      deliveries
+    end
+    seeder
+  end
 
   def create_sepa_mandate
     member = create_member(country_code: "DE", language: "de")

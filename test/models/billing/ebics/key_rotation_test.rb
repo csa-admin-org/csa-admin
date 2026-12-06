@@ -471,7 +471,7 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
       name: "HOSTID",
       active: true,
       state: "ready",
-      credentials: synthetic_ebics_credentials(secret: secret, keysize: keysize, key_material: key_material(keysize)),
+      credentials: synthetic_ebics_credentials(secret: secret, keysize: keysize),
       settings: settings,
       capabilities: capabilities)
 
@@ -483,22 +483,6 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
     end
 
     connection
-  end
-
-  def key_material(keysize)
-    return if keysize == 2048
-
-    participant_key = cached_rsa_key(keysize, :participant)
-    bank_x = cached_rsa_key(2048, :bank_x)
-    bank_e = cached_rsa_key(2048, :bank_e)
-
-    {
-      "A006" => participant_key,
-      "X002" => participant_key,
-      "E002" => participant_key,
-      "HOSTID.X002" => OpenSSL::PKey::RSA.new(bank_x.public_to_pem),
-      "HOSTID.E002" => OpenSSL::PKey::RSA.new(bank_e.public_to_pem)
-    }
   end
 
   def key_rotation(connection, btf_client: nil, **options)

@@ -8,6 +8,10 @@ class Notification::AdminDeliveryListTest < ActiveSupport::TestCase
     Admin.update_all(notifications: [])
   end
 
+  def perform_enqueued_jobs(&block)
+    stub_pdf_delivery_render { super(&block) }
+  end
+
   test "notifies admin the day before a delivery" do
     admins(:ultra).update_column(:notifications, %w[delivery_list])
 

@@ -12,7 +12,7 @@ class MailTemplatesTest < ApplicationSystemTestCase
     mail_templates(:member_shop_depot_activated)
     org(features: [])
 
-    login admins(:super)
+    sign_in admins(:super)
     visit mail_templates_path
 
     assert_no_text "Shop access activated"
@@ -22,7 +22,7 @@ class MailTemplatesTest < ApplicationSystemTestCase
     mail_templates(:member_shop_depot_activated)
     org(features: [ :shop ])
 
-    login admins(:super)
+    sign_in admins(:super)
     visit mail_templates_path
 
     assert_text "Shop access activated"
@@ -32,7 +32,7 @@ class MailTemplatesTest < ApplicationSystemTestCase
     travel_to "2024-01-01"
     mail_template = mail_templates(:member_activated)
 
-    login admins(:super)
+    sign_in admins(:super)
 
     visit mail_template_path(mail_template)
     click_link "Edit"

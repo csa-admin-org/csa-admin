@@ -7,16 +7,6 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
     host! "members.acme.test"
   end
 
-  def login(member)
-    session = Session.create!(
-      member: member,
-      email: member.emails_array.first,
-      remote_addr: "127.0.0.1",
-      user_agent: "Test Browser")
-    get "/sessions/#{session.generate_token_for(:redeem)}"
-    session
-  end
-
   def request_deletion_code(member)
     session = login(member)
     post members_account_deletion_request_path

@@ -4,7 +4,7 @@ require "application_system_test_case"
 
 class Members::ShopOrdersTest < ApplicationSystemTestCase
   setup do
-    login(members(:jane))
+    sign_in(members(:jane))
   end
 
   test "pending period order names the billing date, not an email about to arrive" do
@@ -194,7 +194,7 @@ class Members::ShopOrdersTest < ApplicationSystemTestCase
   end
 
   test "invoiced order" do
-    enable_invoice_pdf
+    stub_invoice_pdf
     travel_to "2024-04-01"
     org(
       shop_delivery_open_delay_in_days: 2,
