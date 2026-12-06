@@ -157,6 +157,68 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     assert_equal "I am very happy", membership.renewal_note
   end
 
+  test "renew! succeeds when member has two memberships in the same fiscal year" do
+    travel_to "2024-01-01"
+    org(fiscal_year_start_month: 5)
+    Current.reset
+    member = create_member
+    earlier = create_membership(
+      member: member,
+      started_on: "2024-01-01",
+      ended_on: "2024-04-15")
+    later = create_membership(
+      member: member,
+      started_on: "2024-05-01",
+      ended_on: "2024-12-31")
+    org(fiscal_year_start_month: 1)
+    Current.reset
+    later.update_column(:renew, true)
+    later.reload
+
+    assert_not earlier.renew?
+    assert_not later.valid?
+    assert_includes later.errors[:member], "has already been taken"
+
+    new_membership = nil
+    assert_difference -> { Membership.count }, 1 do
+      new_membership = later.renew!(renewal_note: "See you next year")
+    end
+
+    assert_equal Date.new(2025, 1, 1), new_membership.started_on
+    assert_equal Date.new(2025, 12, 31), new_membership.ended_on
+    assert later.reload.renewed?
+    assert_equal "See you next year", later.renewal_note
+    assert_not earlier.reload.renewed?
+  end
+
+  test "mark_renewal_as_pending! succeeds when member has two memberships in the same fiscal year" do
+    travel_to "2024-01-01"
+    org(fiscal_year_start_month: 5)
+    Current.reset
+    member = create_member
+    create_membership(
+      member: member,
+      started_on: "2024-01-01",
+      ended_on: "2024-04-15")
+    later = create_membership(
+      member: member,
+      started_on: "2024-05-01",
+      ended_on: "2024-12-31")
+    org(fiscal_year_start_month: 1)
+    Current.reset
+    later.update_columns(renew: false, renewal_annual_fee: 30)
+    later.reload
+
+    assert_not later.valid?
+    assert_includes later.errors[:member], "has already been taken"
+
+    assert_changes -> { later.reload.renew }, from: false, to: true do
+      later.mark_renewal_as_pending!
+    end
+    assert later.renewal_pending?
+    assert_nil later.reload.renewal_annual_fee
+  end
+
   test "cancel sets the membership renew to false" do
     travel_to "2024-01-01"
     membership = memberships(:jane)

@@ -147,6 +147,30 @@ class MembershipsRenewalTest < ActiveSupport::TestCase
     assert_equal 4, MembershipsRenewal.new(2024).renewed_count
   end
 
+  test "renew_all! renews a member with two memberships in the same fiscal year" do
+    org(fiscal_year_start_month: 5)
+    Current.reset
+    member = create_member
+    earlier = create_membership(
+      member: member,
+      started_on: "2024-01-01",
+      ended_on: "2024-04-15")
+    later = create_membership(
+      member: member,
+      started_on: "2024-05-01",
+      ended_on: "2024-12-31")
+    org(fiscal_year_start_month: 1)
+    Current.reset
+    later.update_column(:renew, true)
+
+    MembershipsRenewal.new(2024).renew_all!
+    perform_enqueued_jobs
+
+    assert later.reload.renewed?
+    assert_equal Date.new(2025, 1, 1), later.renewed_membership.started_on
+    assert_not earlier.reload.renewed?
+  end
+
   test "open_all! raises when no deliveries exist in next fiscal year" do
     assert_raises(MembershipRenewal::MissingDeliveriesError) do
       MembershipsRenewal.new(2025).open_all!

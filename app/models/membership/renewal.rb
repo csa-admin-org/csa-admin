@@ -75,9 +75,9 @@ module Membership::Renewal
     raise "cannot mark renewal as pending on an already renewed membership" if renewed?
     raise "renewal already pending" if renew?
 
-    self[:renew] = true
-    self[:renewal_annual_fee] = nil
-    save!
+    update_columns(
+      renew: true,
+      renewal_annual_fee: nil)
   end
 
   def open_renewal!
@@ -125,9 +125,11 @@ module Membership::Renewal
 
     transaction do
       new_membership = renewal.renew!(attrs)
-      self[:renewal_note] = attrs[:renewal_note]
-      self[:renewed_at] = Time.current
-      save!
+      # Only write renewal columns: a full save! would re-validate the old
+      # membership and fail when another membership sits in the same fiscal year.
+      update_columns(
+        renewal_note: attrs[:renewal_note],
+        renewed_at: Time.current)
       new_membership
     end
   end
