@@ -166,4 +166,115 @@ class Member::DiscardableTest < ActiveSupport::TestCase
     assert_not_empty member.discardability_reasons
     assert_not member.can_discard?
   end
+
+  # can_delete? tests
+
+  test "can_delete? returns true for pending member" do
+    member = create_member(state: "pending")
+    assert member.pending?
+    assert member.can_delete?
+  end
+
+  test "can_delete? returns true for inactive member without related billing records" do
+    member = members(:mary)
+    assert member.inactive?
+    assert member.can_delete?
+  end
+
+  test "can_delete? returns false for inactive member with payments" do
+    member = members(:mary)
+    member.payments.create!(amount: 10, date: Date.current)
+
+    assert member.can_discard?
+    assert_not member.can_delete?
+  end
+
+  test "can_delete? returns false for inactive member with closed invoices" do
+    member = members(:mary)
+    Invoice.create!(member: member, date: Date.current, entity_type: "AnnualFee", annual_fee: 30)
+    perform_enqueued_jobs
+    member.invoices.last.update_column(:state, "closed")
+
+    assert member.can_discard?
+    assert_not member.can_delete?
+  end
+
+  test "can_delete? returns false for active member" do
+    member = members(:john)
+    assert_not member.can_delete?
+  end
+
+  # can_destroy? and destroy routing tests
+
+  test "can_destroy? returns false for discarded member" do
+    member = members(:mary)
+    member.payments.create!(amount: 10, date: Date.current)
+    member.discard
+
+    assert_not member.can_destroy?
+  end
+
+  test "destroy hard-deletes member when can_delete? is true" do
+    member = create_member(state: "pending")
+
+    assert_difference "Member.count", -1 do
+      member.destroy
+    end
+    assert_raises(ActiveRecord::RecordNotFound) { member.reload }
+  end
+
+  test "destroy soft-discards member when only can_discard? is true" do
+    member = discardable_member
+    member.payments.create!(amount: 10, date: Date.current)
+
+    assert_no_difference "Member.count" do
+      assert_difference "Member.kept.count", -1 do
+        member.destroy
+      end
+    end
+    assert member.reload.discarded?
+    assert_empty member.active_emails
+  end
+
+  test "destroy raises error when neither can_delete? nor can_discard? is true" do
+    member = members(:john)
+
+    error = assert_raises(RuntimeError) { member.destroy }
+    assert_equal "Cannot destroy Member##{member.id}", error.message
+  end
+
+  # void_unapplied_promotion tests
+
+  test "discard voids unapplied promotion claims and keeps applied claims intact" do
+    travel_to "2024-01-01"
+    member = discardable_member
+    past_membership = create_membership(
+      member: member,
+      started_on: "2023-01-01",
+      ended_on: "2023-12-31")
+    member.update_columns(state: "inactive")
+
+    promo_applied = Promotion.create!(name: "Applied", amount: 15)
+    promo_unapplied = Promotion.create!(name: "Unapplied", amount: 20)
+    applied_claim = PromotionClaim.create!(
+      promotion: promo_applied,
+      member: member,
+      membership: past_membership,
+      name: promo_applied.name,
+      amount: 15)
+    unapplied_claim = PromotionClaim.create!(
+      promotion: promo_unapplied,
+      member: member,
+      name: promo_unapplied.name,
+      amount: 20)
+
+    assert member.can_discard?
+    assert_not member.can_delete?
+
+    member.destroy
+
+    assert member.reload.discarded?
+    assert unapplied_claim.reload.voided?
+    assert_not applied_claim.reload.voided?
+  end
 end

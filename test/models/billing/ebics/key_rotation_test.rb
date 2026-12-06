@@ -369,6 +369,100 @@ class Billing::EBICS::KeyRotationTest < ActiveSupport::TestCase
     assert_equal credentials_before, connection.credentials.to_h.deep_stringify_keys
   end
 
+  test "perform resumes from submitted state without re-submitting HCS" do
+    connection = create_ebics_connection(capabilities: hcs_capabilities)
+    active_keys = connection.credentials.to_h.deep_stringify_keys.fetch("keys")
+    generated_key = cached_rsa_key(4096, :rotated)
+    setup_client = FakeBtfClient.new
+
+    key_rotation(connection, key_generator: -> { generated_key }, btf_client: setup_client).prepare_pending!
+    key_rotation(connection.reload, btf_client: setup_client).submit_pending!
+
+    resume_client = FakeBtfClient.new
+    result = key_rotation(connection.reload, btf_client: resume_client).perform!
+    connection.reload
+    credentials = connection.credentials.to_h.deep_stringify_keys
+
+    assert result.fetch("promoted")
+    assert_equal "rotated", result.fetch("state")
+    assert_empty resume_client.key_change_order_types
+    assert_equal [ "HTD" ], resume_client.admin_order_types
+    assert_nil credentials["pending_key_rotation"]
+    assert_equal active_keys, credentials.dig("previous_key_rotation", "keys")
+  end
+
+  test "perform resumes from verified state without re-submitting HCS or re-verifying HTD" do
+    connection = create_ebics_connection(capabilities: hcs_capabilities)
+    active_keys = connection.credentials.to_h.deep_stringify_keys.fetch("keys")
+    generated_key = cached_rsa_key(4096, :rotated)
+    setup_client = FakeBtfClient.new
+
+    key_rotation(connection, key_generator: -> { generated_key }, btf_client: setup_client).prepare_pending!
+    key_rotation(connection.reload, btf_client: setup_client).submit_pending!
+    key_rotation(connection.reload, btf_client: setup_client).verify_pending!
+
+    resume_client = FakeBtfClient.new
+    result = key_rotation(connection.reload, btf_client: resume_client).perform!
+    connection.reload
+    credentials = connection.credentials.to_h.deep_stringify_keys
+
+    assert result.fetch("promoted")
+    assert_equal "rotated", result.fetch("state")
+    assert_empty resume_client.key_change_order_types
+    assert_empty resume_client.admin_order_types
+    assert_nil credentials["pending_key_rotation"]
+    assert_equal active_keys, credentials.dig("previous_key_rotation", "keys")
+  end
+
+  test "reclaims stale pending verification claim after 15-minute timeout" do
+    travel_to Time.zone.local(2025, 2, 1, 10, 0, 0)
+    connection = create_ebics_connection(capabilities: hcs_capabilities)
+    generated_key = cached_rsa_key(4096, :rotated)
+    key_rotation(connection, key_generator: -> { generated_key }).prepare_pending!
+    key_rotation(connection.reload, btf_client: FakeBtfClient.new).submit_pending!
+
+    fresh_competing_client = FakeBtfClient.new
+    stale_competing_client = FakeBtfClient.new
+    fresh_result = nil
+    stale_result = nil
+
+    stalled_client = FakeBtfClient.new(on_admin_order: ->(_order_type) {
+      travel_to Time.zone.local(2025, 2, 1, 10, 14, 59)
+      fresh_result = key_rotation(connection.reload, btf_client: fresh_competing_client).verify_pending!
+
+      travel_to Time.zone.local(2025, 2, 1, 10, 15, 0)
+      stale_result = key_rotation(connection.reload, btf_client: stale_competing_client).verify_pending!
+    })
+
+    stalled_result = key_rotation(connection.reload, btf_client: stalled_client).verify_pending!
+    connection.reload
+
+    assert_not fresh_result.fetch("verified")
+    assert_equal "Pending key rotation verification is already in progress", fresh_result.fetch("message")
+    assert_empty fresh_competing_client.admin_order_types
+
+    assert stale_result.fetch("verified")
+    assert_equal [ "HTD" ], stale_competing_client.admin_order_types
+
+    assert_not stalled_result.fetch("verification")
+    assert_includes stalled_result.fetch("message"), "completed or retried by another process"
+    assert_equal "verified", connection.credentials.dig("pending_key_rotation", "state")
+  ensure
+    Current.reset
+  end
+
+  test "prepare_pending raises when bank is explicitly limited to 2048-bit keys" do
+    connection = create_ebics_connection(settings: h005_settings.merge(
+      "key_rotation" => { "bank_limited_2048" => true }))
+
+    error = assert_raises(Billing::EBICS::UnsupportedOperation) do
+      key_rotation(connection, key_generator: -> { raise "must not generate keys" }).prepare_pending!
+    end
+
+    assert_includes error.message, "Bank is explicitly limited to 2048-bit participant keys"
+    assert_nil connection.reload.credentials["pending_key_rotation"]
+  end
+
   private
 
   def create_ebics_connection(keysize: 2048, settings: h005_settings, capabilities: {}, legacy_persisted: false)

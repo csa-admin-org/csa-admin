@@ -24,7 +24,7 @@ class InvoicesPDFZipper
 
   def download_and_zip_pdfs(file)
     Dir.mktmpdir do |dir|
-      Parallel.map(@invoices.map(&:pdf_file)) do |pdf|
+      Parallel.map(@invoices.map(&:pdf_file).select(&:attached?)) do |pdf|
         download(dir, pdf)
       end
       zip_pdfs(dir, file)

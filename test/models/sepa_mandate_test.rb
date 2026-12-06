@@ -37,6 +37,28 @@ class SEPAMandateTest < ActiveSupport::TestCase
     assert_includes mandate.errors[:umr], "is invalid"
   end
 
+  test "validates umr uniqueness across members while allowing reuse for same member" do
+    SEPAMandate.create!(valid_attributes(member: members(:john), umr: "SHARED-UMR-42"))
+
+    same_member_mandate = SEPAMandate.new(valid_attributes(
+      member: members(:john),
+      iban: "DE89370400440532013000",
+      umr: "SHARED-UMR-42"))
+    assert same_member_mandate.valid?
+
+    other_member_mandate = SEPAMandate.new(valid_attributes(
+      member: members(:anna),
+      umr: "SHARED-UMR-42"))
+    assert_not other_member_mandate.valid?
+    assert_includes other_member_mandate.errors[:umr], "has already been taken"
+
+    normalized_collision = SEPAMandate.new(valid_attributes(
+      member: members(:anna),
+      umr: "  SHARED-UMR-42  "))
+    assert_not normalized_collision.valid?
+    assert_includes normalized_collision.errors[:umr], "has already been taken"
+  end
+
   # umr, signed_on, and source all have defaults applied by set_defaults
   # before_validation. The meaningful constraint tests are the set_defaults
   # and inclusion tests below.

@@ -55,6 +55,7 @@ module Query
         elsif two == "/*"
           close = sql.index("*/", i + 2)
           i = close ? close + 2 : sql.length
+          out << " "
         elsif ch == "'"
           start = i
           i = skip_quoted(sql, i, "'")

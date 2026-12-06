@@ -605,6 +605,64 @@ class Invoice::SEPATest < ActiveSupport::TestCase
     assert_nil invoice.sepa_direct_debit_order_uploaded_at
   end
 
+  test "sepa_direct_debit_order_automatic_upload_scheduled_on and due? follow 3-day delay" do
+    travel_to Time.zone.local(2025, 2, 1, 10, 0, 0)
+    invoice = sepa_uploadable_invoice
+
+    assert_equal Date.parse("2025-02-04"), invoice.sepa_direct_debit_order_automatic_upload_scheduled_on
+    assert_not invoice.sepa_direct_debit_order_automatic_upload_due?
+
+    travel_to Time.zone.local(2025, 2, 3, 23, 59, 59)
+    assert_not invoice.sepa_direct_debit_order_automatic_upload_due?
+
+    travel_to Time.zone.local(2025, 2, 4, 0, 0, 0)
+    assert invoice.sepa_direct_debit_order_automatic_upload_due?
+
+    travel_to Time.zone.local(2025, 2, 5, 12, 0, 0)
+    assert invoice.sepa_direct_debit_order_automatic_upload_due?
+
+    invoice.update_columns(sent_at: nil)
+    assert_nil invoice.sepa_direct_debit_order_automatic_upload_scheduled_on
+    assert_nil invoice.sepa_direct_debit_order_automatic_upload_due?
+  ensure
+    Current.reset
+  end
+
+  test "sepa_direct_debit_order_uploadable? checks open, positive amount, sent, and submission state" do
+    invoice = sepa_uploadable_invoice
+    assert invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(sent_at: nil)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(sent_at: Time.current, sepa_direct_debit_order_uploaded_at: Time.current)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(sepa_direct_debit_order_uploaded_at: nil, sepa_direct_debit_order_id: "N042")
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(sepa_direct_debit_order_id: nil)
+    %w[submitting submitted uncertain].each do |state|
+      invoice.update_columns(sepa_direct_debit_submission_state: state)
+      assert_not invoice.sepa_direct_debit_order_uploadable?, "expected #{state} not to be uploadable"
+    end
+
+    invoice.update_columns(sepa_direct_debit_submission_state: "failed")
+    assert invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(sepa_direct_debit_submission_state: nil, amount: 0)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(amount: -10)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(amount: 30, state: Invoice::CLOSED_STATE)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(state: Invoice::CANCELED_STATE)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+  end
+
   private
 
   def h005_payment_settings

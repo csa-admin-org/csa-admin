@@ -229,6 +229,96 @@ class Billing::BunqTest < ActiveSupport::TestCase
     end
   end
 
+  test "payments_data paginates across multiple pages with older_id" do
+    dutch_org
+    stub_session_server
+    ref1 = scor_reference(member_id: 1, invoice_id: 10)
+    ref2 = scor_reference(member_id: 2, invoice_id: 20)
+    ref3 = scor_reference(member_id: 3, invoice_id: 30)
+
+    page1 = [
+      bunq_payment(id: 300, amount: "10.00", description: ref1),
+      bunq_payment(id: 299, amount: "20.00", description: ref2)
+    ]
+    page2 = [
+      bunq_payment(id: 298, amount: "30.00", description: ref3)
+    ]
+
+    stub_request(:get, bunq_payments_url)
+      .to_return(status: 200, body: { Response: page1.map { |p| { Payment: p } } }.to_json)
+    stub_request(:get, "#{bunq_payments_url}?older_id=299")
+      .to_return(status: 200, body: { Response: page2.map { |p| { Payment: p } } }.to_json)
+    stub_request(:get, "#{bunq_payments_url}?older_id=298")
+      .to_return(status: 200, body: { Response: [] }.to_json)
+
+    client = Billing::Bunq.new(@base_credentials)
+    result = client.payments_data
+
+    assert_equal [ 300, 299, 298 ], result.map(&:fingerprint)
+    assert_equal [ 10, 20, 30 ], result.map(&:invoice_id)
+  end
+
+  test "payments_data stops pagination when batch reaches cutoff date" do
+    dutch_org
+    stub_session_server
+    ref1 = scor_reference(member_id: 1, invoice_id: 10)
+    ref2 = scor_reference(member_id: 2, invoice_id: 20)
+    old_timestamp = 2.months.ago.strftime("%Y-%m-%d %H:%M:%S.%6N")
+
+    batch = [
+      bunq_payment(id: 500, amount: "10.00", description: ref1),
+      bunq_payment(id: 499, amount: "20.00", description: ref2, created: old_timestamp)
+    ]
+
+    stub_request(:get, bunq_payments_url)
+      .to_return(status: 200, body: { Response: batch.map { |p| { Payment: p } } }.to_json)
+
+    client = Billing::Bunq.new(@base_credentials)
+    result = client.payments_data
+
+    assert_equal [ 500, 499 ], result.map(&:fingerprint)
+    assert_not_requested :get, "#{bunq_payments_url}?older_id=499"
+  end
+
+  test "reached_cutoff_date? compares payment date against cutoff" do
+    client = Billing::Bunq.new(@base_credentials)
+
+    assert client.send(:reached_cutoff_date?, { "created" => 2.months.ago.strftime("%Y-%m-%d %H:%M:%S.%6N") })
+    assert_not client.send(:reached_cutoff_date?, { "created" => Date.current.strftime("%Y-%m-%d %H:%M:%S.%6N") })
+    assert_not client.send(:reached_cutoff_date?, {
+      "created" => Billing::Bunq::GET_PAYMENTS_FROM.ago.to_date.strftime("%Y-%m-%d 00:00:00.000000")
+    })
+    assert_nil client.send(:reached_cutoff_date?, { "created" => nil })
+  end
+
+  test "raises MaintenanceError on non-JSON 5xx response and payments_data returns empty array" do
+    stub_session_server
+    stub_request(:get, bunq_payments_url)
+      .to_return(status: 502, body: "<html>502 Bad Gateway</html>")
+
+    client = Billing::Bunq.new(@base_credentials)
+    client.send(:start_session!)
+
+    error = assert_raises(Billing::Bunq::MaintenanceError) do
+      client.send(:get_payments)
+    end
+    assert_equal "Invalid JSON response from bunq API", error.message
+    assert_empty client.payments_data
+  end
+
+  test "raises AuthenticationError on non-401/403 4xx response" do
+    stub_session_server
+    stub_request(:get, bunq_payments_url)
+      .to_return(status: 429, body: '{"Error": [{"error_description": "Too many requests"}]}')
+
+    client = Billing::Bunq.new(@base_credentials)
+
+    error = assert_raises(Billing::Bunq::AuthenticationError) do
+      client.payments_data
+    end
+    assert_equal "bunq API error (429): Too many requests", error.message
+  end
+
   private
 
   def bunq_payments_url

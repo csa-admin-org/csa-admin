@@ -353,6 +353,182 @@ class Billing::PaymentsProcessorTest < ActiveSupport::TestCase
     end
   end
 
+  test "notifies payment_origin_override when persisted payment origin changes" do
+    invoice = invoices(:annual_fee)
+    payment = Payment.create!(
+      invoice: invoice,
+      amount: 30,
+      date: Date.current,
+      origin: "camt.053",
+      fingerprint: "origin-override-fp")
+    data = PaymentData.new(
+      origin: "camt.054",
+      member_id: invoice.member_id,
+      invoice_id: invoice.id,
+      amount: 30,
+      date: Date.current,
+      fingerprint: "origin-override-fp")
+    event = EventRecorder.new
+
+    with_rails_event(event) do
+      assert_no_difference "Payment.count" do
+        Billing::PaymentsProcessor.new([ data ]).process!
+      end
+    end
+
+    assert_equal "camt.054", payment.reload.origin
+    name, payload = event.notifications.sole
+    assert_equal :payment_origin_override, name
+    assert_equal payment.id, payload.fetch(:payment_id)
+    assert_equal "camt.053", payload.fetch(:previous_origin)
+    assert_equal "camt.054", payload.fetch(:origin)
+  end
+
+  test "ensure_recent_payments! reports unexpected error when recent sent invoice has no recent imported payments" do
+    Payment.import.update_all(created_at: 7.weeks.ago)
+    last_payment = Payment.import.reorder(:created_at).last
+    Invoice.not_canceled.sent.update_all(created_at: 7.weeks.ago)
+    invoices(:annual_fee).update_columns(sent_at: 1.day.ago, created_at: 1.day.ago)
+
+    data = PaymentData.new(
+      origin: "camt.054",
+      member_id: nil,
+      invoice_id: invoices(:annual_fee).id,
+      amount: 30,
+      date: Date.current)
+    error = ErrorRecorder.new
+
+    with_rails_error(error) do
+      Billing::PaymentsProcessor.new([ data ]).process!
+    end
+
+    assert_equal 1, error.unexpected_errors.size
+    message, context = error.unexpected_errors.first
+    assert_equal "No recent payment error", message
+    assert_equal last_payment.id, context.fetch(:last_payment_id)
+    assert_equal last_payment.date, context.fetch(:last_payment_date)
+    assert_equal last_payment.created_at, context.fetch(:last_payment_created_at)
+  end
+
+  test "ensure_recent_payments! skips alert when a recent imported payment exists" do
+    Payment.import.update_all(created_at: 7.weeks.ago)
+    Invoice.not_canceled.sent.update_all(created_at: 7.weeks.ago)
+    invoice = invoices(:annual_fee)
+    invoice.update_columns(sent_at: 1.day.ago, created_at: 1.day.ago)
+
+    data = PaymentData.new(
+      origin: "camt.054",
+      member_id: invoice.member_id,
+      invoice_id: invoice.id,
+      amount: 30,
+      date: Date.current,
+      fingerprint: "recent-import-fp")
+    error = ErrorRecorder.new
+
+    with_rails_error(error) do
+      Billing::PaymentsProcessor.new([ data ]).process!
+    end
+
+    assert_empty error.unexpected_errors
+  end
+
+  test "ensure_recent_payments! skips alert when no recent sent invoice exists" do
+    Payment.import.update_all(created_at: 7.weeks.ago)
+    Invoice.not_canceled.sent.update_all(created_at: 7.weeks.ago)
+
+    data = PaymentData.new(
+      origin: "camt.054",
+      member_id: nil,
+      invoice_id: invoices(:annual_fee).id,
+      amount: 30,
+      date: Date.current)
+    error = ErrorRecorder.new
+
+    with_rails_error(error) do
+      Billing::PaymentsProcessor.new([ data ]).process!
+    end
+
+    assert_empty error.unexpected_errors
+  end
+
+  test "ensure_recent_payments! skips alert when no historical imported payment exists" do
+    Payment.import.delete_all
+    Invoice.not_canceled.sent.update_all(created_at: 7.weeks.ago)
+    invoices(:annual_fee).update_columns(sent_at: 1.day.ago, created_at: 1.day.ago)
+
+    data = PaymentData.new(
+      origin: "camt.054",
+      member_id: nil,
+      invoice_id: invoices(:annual_fee).id,
+      amount: 30,
+      date: Date.current)
+    error = ErrorRecorder.new
+
+    with_rails_error(error) do
+      Billing::PaymentsProcessor.new([ data ]).process!
+    end
+
+    assert_empty error.unexpected_errors
+  end
+
+  test "notifies admins on overpaid invoice and reversal payment" do
+    admins(:ultra).update!(notifications: %w[invoice_overpaid payment_reversal])
+    invoice = invoices(:annual_fee)
+
+    overpayment = PaymentData.new(
+      origin: "camt.054",
+      member_id: invoice.member_id,
+      invoice_id: invoice.id,
+      amount: 50,
+      date: Date.current,
+      fingerprint: "overpay-fp")
+    reversal = PaymentData.new(
+      origin: "camt.054",
+      member_id: invoice.member_id,
+      invoice_id: invoice.id,
+      amount: -10,
+      date: Date.current,
+      fingerprint: "reversal-fp")
+
+    assert_difference "AdminMailer.deliveries.size", 2 do
+      perform_enqueued_jobs do
+        Billing::PaymentsProcessor.new([ overpayment, reversal ]).process!
+      end
+    end
+
+    subjects = AdminMailer.deliveries.last(2).map(&:subject)
+    assert_includes subjects, "Overpaid invoice ##{invoice.id}"
+    assert_includes subjects, "Payment reversal for invoice ##{invoice.id}"
+  end
+
+  test "reports errors and continues processing when raise_on_error is false" do
+    invoice = invoices(:annual_fee)
+    invalid = PaymentData.new(
+      origin: "camt.054",
+      member_id: invoice.member_id,
+      invoice_id: invoice.id,
+      amount: 0,
+      date: Date.current)
+    valid = PaymentData.new(
+      origin: "camt.054",
+      member_id: invoice.member_id,
+      invoice_id: invoice.id,
+      amount: 15,
+      date: Date.current,
+      fingerprint: "continue-after-error")
+    error = ErrorRecorder.new
+
+    with_rails_error(error) do
+      assert_difference "Payment.count", 1 do
+        assert Billing::PaymentsProcessor.new([ invalid, valid ]).process!
+      end
+    end
+
+    assert_equal 1, error.reports.size
+    assert_instance_of ActiveRecord::RecordInvalid, error.reports.first.first
+    assert Payment.exists?(fingerprint: "continue-after-error")
+  end
+
   def with_rails_event(event)
     original = Rails.method(:event)
     Rails.define_singleton_method(:event) { event }

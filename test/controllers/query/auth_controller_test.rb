@@ -32,4 +32,39 @@ class Query::AuthControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
   end
+
+  test "wildcard token denies demo tenant on schema endpoint with 404" do
+    original_exists = Tenant.method(:exists?)
+    Tenant.stub(:exists?, ->(slug) { slug == "demo-en" || original_exists.call(slug) }) do
+      Tenant.stub(:switch, ->(*) { flunk "must not switch into demo tenant" }) do
+        query_get "/demo-en/schema"
+      end
+    end
+
+    assert_response :not_found
+    assert_equal "not_found", json_response["error"]
+  end
+
+  test "rate limits authenticated and unauthenticated requests with 429" do
+    store = ActiveSupport::Cache::MemoryStore.new
+    Query::BaseController.cache_store.stub(:increment, ->(*args, **kwargs) { store.increment(*args, **kwargs) }) do
+      60.times do
+        query_get "/"
+        assert_response :success
+      end
+
+      query_get "/"
+      assert_response :too_many_requests
+      assert_equal "rate_limited", json_response["error"]
+
+      60.times do
+        query_get "/", token: "invalid"
+        assert_response :unauthorized
+      end
+
+      query_get "/", token: "invalid"
+      assert_response :too_many_requests
+      assert_equal "rate_limited", json_response["error"]
+    end
+  end
 end

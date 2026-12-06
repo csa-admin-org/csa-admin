@@ -71,4 +71,30 @@ class Query::SqlControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, json_response["rows"].length
     assert json_response["meta"]["has_more"]
   end
+
+  test "wildcard token denies demo tenant with 404" do
+    original_exists = Tenant.method(:exists?)
+    Tenant.stub(:exists?, ->(slug) { slug == "demo-en" || original_exists.call(slug) }) do
+      Tenant.stub(:switch, ->(*) { flunk "must not switch into demo tenant" }) do
+        query_post "/demo-en/sql", params: { sql: "SELECT 1" }
+      end
+    end
+
+    assert_response :not_found
+    assert_equal "not_found", json_response["error"]
+  end
+
+  test "rate limits excessive sql requests with 429" do
+    store = ActiveSupport::Cache::MemoryStore.new
+    Query::BaseController.cache_store.stub(:increment, ->(*args, **kwargs) { store.increment(*args, **kwargs) }) do
+      60.times do
+        query_post "/acme/sql", params: { sql: "SELECT 1" }
+        assert_response :success
+      end
+
+      query_post "/acme/sql", params: { sql: "SELECT 1" }
+      assert_response :too_many_requests
+      assert_equal "rate_limited", json_response["error"]
+    end
+  end
 end

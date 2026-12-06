@@ -46,7 +46,7 @@ module Billing
           xml.NbOfTxs invoices.size
           xml.CtrlSum amount_total
           xml.InitgPty {
-            xml.Nm Current.org.creditor_name
+            xml.Nm party_name(Current.org.creditor_name)
             xml.Id {
               xml.OrgId {
                 xml.Othr {
@@ -86,7 +86,7 @@ module Billing
 
       def creditor(xml)
         xml.Cdtr {
-          xml.Nm Current.org.creditor_name
+          xml.Nm party_name(Current.org.creditor_name)
         }
         xml.CdtrAcct {
           xml.Id {
@@ -128,7 +128,7 @@ module Billing
             financial_institution(xml)
           }
           xml.Dbtr {
-            xml.Nm invoice.sepa_debtor_name
+            xml.Nm party_name(invoice.sepa_debtor_name)
           }
           xml.DbtrAcct {
             xml.Id {
@@ -136,6 +136,10 @@ module Billing
             }
           }
         }
+      end
+
+      def party_name(name)
+        name.to_s.gsub(/[[:cntrl:]]/, " ").squish.truncate(70)
       end
 
       def financial_institution(xml)

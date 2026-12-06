@@ -237,6 +237,115 @@ class Billing::SEPADirectDebitTest < ActiveSupport::TestCase
     assert_nil Billing::SEPADirectDebit.new(invoice).xml
   end
 
+  test "truncates and sanitizes party names over 70 characters" do
+    travel_to "2025-02-01"
+    german_org(
+      iban: "DE87200500001234567890",
+      sepa_creditor_identifier: "DE98ZZZ09999999999")
+    Current.org.update_columns(
+      creditor_name: "Gläubiger\nGenossenschaft  " + ("X" * 60))
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    member.reload
+
+    invoice = create_annual_fee_invoice(member: member)
+    invoice.update_columns(sepa_debtor_name: "Anna\tMaria\n&  " + ("Y" * 70))
+
+    xml = Billing::SEPADirectDebit.new(invoice, message_id: "CSAADMIN/long-names").xml
+    document = Nokogiri::XML(xml)
+    ns = { pain: "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08" }
+
+    assert_empty document.errors
+
+    initg_name = text(document, "//pain:InitgPty/pain:Nm", ns)
+    cdtr_name = text(document, "//pain:Cdtr/pain:Nm", ns)
+    dbtr_name = text(document, "//pain:Dbtr/pain:Nm", ns)
+
+    assert_equal 70, initg_name.length
+    assert_equal initg_name, cdtr_name
+    assert initg_name.start_with?("Gläubiger Genossenschaft X")
+    assert initg_name.end_with?("...")
+
+    assert_equal 70, dbtr_name.length
+    assert dbtr_name.start_with?("Anna Maria & Y")
+    assert dbtr_name.end_with?("...")
+  end
+
+  test "batches multiple debtors and excludes non-sepa or closed invoices" do
+    travel_to "2025-02-01"
+    german_org(
+      iban: "DE87200500001234567890",
+      sepa_creditor_identifier: "DE98ZZZ09999999999")
+
+    anna = members(:anna)
+    anna.update!(language: "de", country_code: "DE")
+    anna.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "UMR-ANNA",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    anna.reload
+    invoice1 = create_annual_fee_invoice(member: anna)
+
+    max = create_member(name: "Max Mustermann", language: "de", country_code: "DE")
+    max.sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "UMR-MAX",
+      signed_on: Date.parse("2024-03-15"),
+      source: "admin")
+    max.reload
+    invoice2 = create_other_invoice(member: max, amount: 14.55)
+
+    closed_invoice = create_other_invoice(member: max, amount: 50.00)
+    create_payment(invoice: closed_invoice, amount: 50.00)
+    closed_invoice.reload
+
+    non_sepa_member = create_member(language: "de", country_code: "DE")
+    non_sepa_invoice = create_other_invoice(member: non_sepa_member, amount: 99.00)
+
+    xml = Billing::SEPADirectDebit.new(
+      [ invoice1, non_sepa_invoice, closed_invoice, invoice2 ],
+      message_id: "CSAADMIN/multi-debtor").xml
+    document = Nokogiri::XML(xml)
+    ns = { pain: "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08" }
+
+    assert_empty document.errors
+    assert_equal "2", text(document, "//pain:GrpHdr/pain:NbOfTxs", ns)
+    assert_equal "44.55", text(document, "//pain:GrpHdr/pain:CtrlSum", ns)
+    assert_equal "2", text(document, "//pain:PmtInf/pain:NbOfTxs", ns)
+    assert_equal "44.55", text(document, "//pain:PmtInf/pain:CtrlSum", ns)
+
+    txs = document.xpath("//pain:DrctDbtTxInf", ns)
+    assert_equal 2, txs.size
+
+    assert_equal "#{anna.id}-#{invoice1.id}", txs[0].at_xpath("pain:PmtId/pain:InstrId", ns).text
+    assert_equal "30.00", txs[0].at_xpath("pain:InstdAmt", ns).text
+    assert_equal "UMR-ANNA", txs[0].at_xpath("pain:DrctDbtTx/pain:MndtRltdInf/pain:MndtId", ns).text
+    assert_equal "Anna Doe", txs[0].at_xpath("pain:Dbtr/pain:Nm", ns).text
+    assert_equal "DE21500500009876543210", txs[0].at_xpath("pain:DbtrAcct/pain:Id/pain:IBAN", ns).text
+
+    assert_equal "#{max.id}-#{invoice2.id}", txs[1].at_xpath("pain:PmtId/pain:InstrId", ns).text
+    assert_equal "14.55", txs[1].at_xpath("pain:InstdAmt", ns).text
+    assert_equal "UMR-MAX", txs[1].at_xpath("pain:DrctDbtTx/pain:MndtRltdInf/pain:MndtId", ns).text
+    assert_equal "Max Mustermann", txs[1].at_xpath("pain:Dbtr/pain:Nm", ns).text
+    assert_equal "DE89370400440532013000", txs[1].at_xpath("pain:DbtrAcct/pain:Id/pain:IBAN", ns).text
+  end
+
+  test "generates dated filename in current locale" do
+    travel_to "2025-02-01"
+    sdd = Billing::SEPADirectDebit.new([])
+
+    assert_equal "invoices-20250201-pain.xml", sdd.filename
+    I18n.with_locale(:fr) do
+      assert_equal "factures-20250201-pain.xml", sdd.filename
+    end
+  end
+
   private
 
   def text(document, xpath, namespaces)

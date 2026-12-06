@@ -26,7 +26,7 @@ module Billing
     def build_code
       attrs = {
         iban: @org.iban,
-        name: @org.creditor_name,
+        name: @org.creditor_name.to_s.squish.truncate(70),
         currency: @org.currency_code,
         reference: @invoice.reference.to_s
       }

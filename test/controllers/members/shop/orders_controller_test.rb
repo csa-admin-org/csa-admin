@@ -64,6 +64,218 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, order.reload.items.sole.quantity.to_d
   end
 
+  test "cannot view, update, confirm, unconfirm, or destroy another member's order" do
+    other_cart = create_shop_order(
+      member: members(:john),
+      delivery: deliveries(:thursday_1),
+      depot: depots(:bakery),
+      state: "cart")
+    other_pending = create_shop_order(
+      member: members(:bob),
+      delivery: deliveries(:thursday_1),
+      depot: depots(:bakery),
+      state: "pending")
+
+    get members_shop_order_path(other_cart)
+    assert_response :not_found
+
+    patch members_shop_order_path(other_cart), params: item_params(other_cart, "5")
+    assert_response :not_found
+    assert_equal 1, other_cart.reload.items.sole.quantity
+
+    post confirm_members_shop_order_path(other_cart)
+    assert_response :not_found
+    assert other_cart.reload.cart?
+
+    post unconfirm_members_shop_order_path(other_pending)
+    assert_response :not_found
+    assert other_pending.reload.pending?
+
+    delete members_shop_order_path(other_cart)
+    assert_response :not_found
+    assert Shop::Order.exists?(other_cart.id)
+
+    delete members_shop_order_path(other_pending)
+    assert_response :not_found
+    assert Shop::Order.exists?(other_pending.id)
+  end
+
+  test "confirm transitions cart order to pending and decrements stock" do
+    variant = shop_product_variants(:oil_500)
+    initial_stock = variant.stock
+    order = create_shop_order(state: "cart")
+
+    post confirm_members_shop_order_path(order)
+
+    assert_redirected_to members_shop_order_path(order)
+    assert order.reload.pending?
+    assert_equal initial_stock - 1, variant.reload.stock
+  end
+
+  test "confirm returns unprocessable_entity when already pending or invoiced" do
+    pending_order = create_shop_order(state: "pending")
+    post confirm_members_shop_order_path(pending_order)
+    assert_response :unprocessable_entity
+    assert pending_order.reload.pending?
+
+    enable_invoice_pdf
+    invoiced_order = create_shop_order(
+      state: "pending",
+      delivery: shop_special_deliveries(:wednesday))
+    perform_enqueued_jobs { invoiced_order.invoice! }
+    post confirm_members_shop_order_path(invoiced_order)
+    assert_response :unprocessable_entity
+    assert invoiced_order.reload.invoiced?
+  end
+
+  test "confirm redirects past shop closing deadline" do
+    org(
+      shop_delivery_open_delay_in_days: 2,
+      shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
+    order = create_shop_order(state: "cart")
+    travel_to "2024-04-02 12:00:01"
+
+    post confirm_members_shop_order_path(order)
+
+    assert_redirected_to members_shop_path
+    assert order.reload.cart?
+  end
+
+  test "unconfirm transitions pending order back to cart and restores stock" do
+    variant = shop_product_variants(:oil_500)
+    order = create_shop_order(state: "cart")
+    order.confirm!
+    stock_after_confirm = variant.reload.stock
+
+    post unconfirm_members_shop_order_path(order)
+
+    assert_redirected_to members_shop_order_path(order)
+    assert order.reload.cart?
+    assert_equal stock_after_confirm + 1, variant.reload.stock
+  end
+
+  test "unconfirm is rejected when cart, invoiced, or past deadline" do
+    cart_order = create_shop_order(state: "cart")
+    post unconfirm_members_shop_order_path(cart_order)
+    assert_response :unprocessable_entity
+    assert cart_order.reload.cart?
+
+    enable_invoice_pdf
+    invoiced_order = create_shop_order(
+      state: "pending",
+      delivery: shop_special_deliveries(:wednesday))
+    perform_enqueued_jobs { invoiced_order.invoice! }
+    post unconfirm_members_shop_order_path(invoiced_order)
+    assert_response :unprocessable_entity
+    assert invoiced_order.reload.invoiced?
+
+    pending_order = cart_order
+    pending_order.confirm!
+    variant = shop_product_variants(:oil_500)
+    stock_before = variant.reload.stock
+    org(
+      shop_delivery_open_delay_in_days: 2,
+      shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
+    travel_to "2024-04-02 12:00:01"
+
+    post unconfirm_members_shop_order_path(pending_order)
+
+    assert_response :unprocessable_entity
+    assert pending_order.reload.pending?
+    assert_equal stock_before, variant.reload.stock
+  end
+
+  test "destroy deletes cart or pending order before deadline and restores stock" do
+    cart_order = create_shop_order(state: "cart")
+    delete members_shop_order_path(cart_order)
+    assert_redirected_to members_shop_path
+    assert_not Shop::Order.exists?(cart_order.id)
+
+    variant = shop_product_variants(:oil_500)
+    pending_order = create_shop_order(state: "cart")
+    pending_order.confirm!
+    stock_after_confirm = variant.reload.stock
+
+    delete members_shop_order_path(pending_order)
+
+    assert_redirected_to members_shop_path
+    assert_not Shop::Order.exists?(pending_order.id)
+    assert_equal stock_after_confirm + 1, variant.reload.stock
+  end
+
+  test "destroy is rejected past deadline or when invoiced" do
+    enable_invoice_pdf
+    invoiced_order = create_shop_order(state: "pending")
+    perform_enqueued_jobs { invoiced_order.invoice! }
+
+    delete members_shop_order_path(invoiced_order)
+    assert_response :unprocessable_entity
+    assert Shop::Order.exists?(invoiced_order.id)
+
+    invoiced_order.cancel!
+    org(
+      shop_delivery_open_delay_in_days: 2,
+      shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
+    travel_to "2024-04-02 12:00:01"
+
+    delete members_shop_order_path(invoiced_order)
+    assert_response :unprocessable_entity
+    assert Shop::Order.exists?(invoiced_order.id)
+  end
+
+  test "update is rejected past deadline or when invoiced" do
+    enable_invoice_pdf
+    invoiced_order = create_shop_order(state: "pending")
+    perform_enqueued_jobs { invoiced_order.invoice! }
+
+    patch members_shop_order_path(invoiced_order), params: item_params(invoiced_order, "3")
+    assert_response :unprocessable_entity
+    assert_equal 1, invoiced_order.reload.items.sole.quantity
+
+    invoiced_order.cancel!
+    org(
+      shop_delivery_open_delay_in_days: 2,
+      shop_delivery_open_last_day_end_time: Tod::TimeOfDay.parse("12:00:00"))
+    travel_to "2024-04-02 12:00:01"
+
+    patch members_shop_order_path(invoiced_order), params: item_params(invoiced_order, "3")
+    assert_response :unprocessable_entity
+    assert_equal 1, invoiced_order.reload.items.sole.quantity
+  end
+
+  test "amount_percentage tampering outside org config is stripped" do
+    org(shop_member_percentages: [ 5, 10 ])
+    order = create_shop_order(state: "cart")
+
+    patch members_shop_order_path(order), params: {
+      shop_order: {
+        amount_percentage: "10",
+        items_attributes: { "0" => { id: order.items.sole.id, quantity: "1" } }
+      }
+    }
+    assert_equal 10, order.reload.amount_percentage
+
+    patch members_shop_order_path(order), params: {
+      shop_order: {
+        amount_percentage: "-50",
+        items_attributes: { "0" => { id: order.items.sole.id, quantity: "1" } }
+      }
+    }
+    assert_nil order.reload.amount_percentage
+
+    patch members_shop_order_path(order), params: {
+      shop_order: { amount_percentage: "10.5" }
+    }
+    assert_redirected_to members_shop_order_path(order)
+    assert_nil order.reload.amount_percentage
+
+    org(shop_member_percentages: [])
+    patch members_shop_order_path(order), params: {
+      shop_order: { amount_percentage: "10" }
+    }
+    assert_nil order.reload.amount_percentage
+  end
+
   private
 
   def cart_with(variant, quantity)

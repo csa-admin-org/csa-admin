@@ -4,6 +4,7 @@ class Members::Shop::OrdersController < Members::Shop::BaseController
   before_action :find_order
   before_action :ensure_order_not_empty
   before_action :ensure_order_state
+  before_action :ensure_order_can_be_updated, only: %i[update unconfirm destroy]
 
   def show
     respond_to do |format|
@@ -77,15 +78,25 @@ class Members::Shop::OrdersController < Members::Shop::BaseController
     end
   end
 
+  def ensure_order_can_be_updated
+    return if @order.can_update? && @order.can_member_update?
+
+    respond_to do |format|
+      format.html { render :show, status: :unprocessable_entity }
+      format.turbo_stream { head :unprocessable_entity }
+    end
+  end
+
   def order_params
     params
       .require(:shop_order)
       .permit(:amount_percentage, items_attributes: %i[id quantity])
       .tap do |whitelisted|
-        unless whitelisted[:amount_percentage].to_i.in?(Current.org[:shop_member_percentages])
+        percentage = Integer(whitelisted[:amount_percentage].to_s, 10, exception: false)
+        unless percentage&.in?(Current.org[:shop_member_percentages])
           whitelisted[:amount_percentage] = nil
         end
-        whitelisted[:items_attributes].each do |_, item|
+        whitelisted[:items_attributes]&.each do |_, item|
           if item[:quantity] == "0"
             item.delete(:quantity)
             item[:_destroy] = true

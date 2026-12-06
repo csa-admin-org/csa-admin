@@ -273,6 +273,73 @@ class Member::AnonymizationTest < ActiveSupport::TestCase
     assert_nil participation.reload.session_id
   end
 
+  # === Related records: MemberCard ===
+
+  test "anonymize! clears name and number on member cards" do
+    member = discardable_member
+    card_type = PriceReductionCard.create!(
+      names: { "en" => "CarteCulture" },
+      required_fields: %w[name number expires_on]
+    )
+    member_card = member.member_cards.create!(
+      price_reduction_card: card_type,
+      name: "John Doe",
+      number: "1234567890",
+      expires_on: 1.year.from_now.to_date
+    )
+    member.discard
+    member.anonymize!
+    member_card.reload
+
+    assert_nil member_card.name
+    assert_nil member_card.number
+    assert_equal card_type.id, member_card.price_reduction_card_id
+  end
+
+  # === Related records: HomeDeliveryAddress ===
+
+  test "anonymize! clears PII and nullifies session_id on home delivery addresses" do
+    member = discardable_member
+    session = member.sessions.first
+    address = HomeDeliveryAddress.create!(
+      member: member,
+      name: "John Doe",
+      street: "Main St 1",
+      zip: "1000",
+      city: "Lausanne",
+      note: "Ring bell twice",
+      session: session
+    )
+    member.discard
+    member.anonymize!
+    address.reload
+
+    assert_equal "DELETED", address.name
+    assert_nil address.street
+    assert_nil address.zip
+    assert_nil address.city
+    assert_nil address.note
+    assert_nil address.session_id
+  end
+
+  # === Related records: SEPAMandate session_id ===
+
+  test "anonymize! nullifies session_id on SEPA mandates" do
+    member = discardable_member
+    session = member.sessions.first
+    mandate = member.sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "MANDATE-SESSION-1",
+      signed_on: Date.current,
+      source: "admin",
+      session: session
+    )
+    member.discard
+    member.anonymize!
+
+    assert_nil mandate.reload.session_id
+  end
+
   # === Related records: MailDelivery ===
 
   test "anonymize! deletes mail deliveries and their emails" do

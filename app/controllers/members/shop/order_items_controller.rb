@@ -2,6 +2,7 @@
 
 class Members::Shop::OrderItemsController < Members::Shop::BaseController
   before_action :find_order
+  before_action :ensure_order_state
 
   def create
     @item = @order.items.find_or_initialize_by(product_variant_id: product_variant_id) do |i|
@@ -16,12 +17,29 @@ class Members::Shop::OrderItemsController < Members::Shop::BaseController
         format.html { redirect_to shop_path }
         format.turbo_stream
       else
+        @order.reload
         format.html { render "members/shop/products/index", status: :unprocessable_entity }
+        format.turbo_stream do
+          if @item.product_variant
+            render :create, status: :unprocessable_entity
+          else
+            head :unprocessable_entity
+          end
+        end
       end
     end
   end
 
   private
+
+  def ensure_order_state
+    return if @order.cart? && @order.shop_open?
+
+    respond_to do |format|
+      format.html { redirect_to shop_path, status: :see_other }
+      format.turbo_stream { head :unprocessable_entity }
+    end
+  end
 
   def find_order
     @order ||=

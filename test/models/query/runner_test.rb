@@ -90,4 +90,43 @@ class Query::RunnerTest < ActiveSupport::TestCase
     assert_includes names, "sessions"
     assert_includes names, "members"
   end
+
+  test "enforces PRAGMA query_only = ON during execution" do
+    runner = Query::Runner.new("SELECT 1", page: 1, per: 100)
+    connection = ActiveRecord::Base.lease_connection
+
+    runner.send(:with_readonly) do
+      assert_equal 1, connection.select_value("PRAGMA query_only")
+      assert_raises(ActiveRecord::ReadOnlyError) do
+        connection.execute("UPDATE members SET name = 'hacked' WHERE id = #{members(:john).id}")
+      end
+      assert_raises(SQLite3::ReadOnlyException) do
+        connection.raw_connection.execute("UPDATE members SET name = 'hacked' WHERE id = #{members(:john).id}")
+      end
+    end
+
+    assert_equal 0, connection.select_value("PRAGMA query_only")
+  end
+
+  test "restores PRAGMA query_only = OFF even when query raises an error" do
+    error = assert_raises(Query::Error) { Query::Runner.sql("SELECT * FROM nonexistent_table") }
+    assert_match(/no such table/, error.message)
+
+    assert_equal 0, ActiveRecord::Base.lease_connection.select_value("PRAGMA query_only")
+    assert members(:john).update!(note: "writable after query error")
+  end
+
+  test "paginates page > 1 without overlapping rows" do
+    all_ids = Member.order(:id).pluck(:id)
+    assert_operator all_ids.size, :>=, 4
+
+    page1 = Query::Runner.sql("SELECT id FROM members ORDER BY id", page: 1, per: 2)
+    page2 = Query::Runner.sql("SELECT id FROM members ORDER BY id", page: 2, per: 2)
+
+    assert_equal 1, page1[:meta][:page]
+    assert_equal 2, page2[:meta][:page]
+    assert_equal all_ids.first(2), page1[:rows].flatten
+    assert_equal all_ids[2, 2], page2[:rows].flatten
+    assert_empty(page1[:rows].flatten & page2[:rows].flatten)
+  end
 end
