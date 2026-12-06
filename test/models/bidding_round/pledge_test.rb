@@ -10,11 +10,11 @@ class BiddingRound::PledgeTest < ActiveSupport::TestCase
   test "validates basket_size_price is greater than or equal to zero" do
     pledge = BiddingRound::Pledge.new(
       bidding_round: bidding_rounds(:open_2024),
-      membership: memberships(:jane),
+      membership: nil,
       basket_size_price: -1)
 
     assert_not pledge.valid?
-    assert_includes pledge.errors[:basket_size_price], "is invalid"
+    assert_includes pledge.errors[:basket_size_price], "must be greater than or equal to 0"
   end
 
   test "validates basket_size_price is at least the minimum allowed" do

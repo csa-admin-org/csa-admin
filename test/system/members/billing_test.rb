@@ -100,7 +100,7 @@ class Members::BillingTest < ApplicationSystemTestCase
     assert_text "Mandatsreferenz MANDATE-123 (15. Januar 2024)"
   end
 
-  test "display SEPA Direct Debit section with billing name" do
+  test "display SEPA mandate debtor with billing name" do
     travel_to "2024-05-01"
     german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
     member = create_member(
@@ -119,10 +119,13 @@ class Members::BillingTest < ApplicationSystemTestCase
       billing_zip: "10115")
 
     login(member)
-    visit "/billing"
+    visit "/sepa_mandate/new"
 
-    assert_text "SEPA-Lastschriftverfahren"
-    assert_text "IBAN DE89 3704 0044 0532 0130 00"
-    assert_text "Mandatsreferenz MANDATE-456 (20. Februar 2024)"
+    within(".sepa-debtor") do
+      assert_text "Acme GmbH"
+      assert_text "Billing Street 1"
+      assert_text "10115 Berlin"
+      assert_no_text "John Doe"
+    end
   end
 end

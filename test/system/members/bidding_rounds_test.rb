@@ -60,6 +60,10 @@ class Members::BiddingRound::PledgesTest < ApplicationSystemTestCase
     assert_selector ".pledge-tick.is-default"
     assert_selector ".pledge-tick:not(.is-default)"
     assert_no_selector "input.form-amount[max]"
+
+    visit "/bidding_round/pledge?price=33"
+
+    assert_selector ".pledge-percent", exact_text: "+10%"
   end
 
   test "accepts the displayed minimum when the percentage does not land on a cent" do

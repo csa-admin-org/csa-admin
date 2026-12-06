@@ -30,6 +30,7 @@ class Members::ActivitiesControllerTest < ActionDispatch::IntegrationTest
     create_activity(date: 1.days.from_now, title: "One")
     create_activity(date: 2.days.from_now, title: "Two")
     create_activity(date: 3.days.from_now, title: "Three")
+    create_activity(date: 4.days.from_now, title: "Four")
 
     request(format: :rss, limit: 2)
 
@@ -37,7 +38,9 @@ class Members::ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "application/rss+xml", response.media_type
     assert_includes response.body, "One"
     assert_includes response.body, "Two"
-    assert_not_includes response.body, "Tnree"
+    assert_not_includes response.body, "Three"
+    assert_not_includes response.body, "Four"
+    assert_includes response.body, "... and 2 more until #{I18n.l(4.days.from_now.to_date, format: :long)}!"
   end
 
   test "returns an RSS feed with empty item when no available activities" do

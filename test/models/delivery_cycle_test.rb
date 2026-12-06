@@ -215,4 +215,18 @@ class DeliveryCycleTest < ActiveSupport::TestCase
     assert_equal 1, cycle.periods.first.from_fy_month
     assert_equal 12, cycle.periods.first.to_fy_month
   end
+
+  test "covers_cweek? handles ISO week-year boundary dates" do
+    cycle = delivery_cycles(:mondays)
+    cycle.update!(first_cweek: 10, last_cweek: 45, exclude_cweek_range: false)
+
+    # 2024-12-30 has calendar year 2024, cwyear 2025, cweek 1 (after last_cweek 45)
+    assert_not cycle.covers_cweek?(Date.new(2024, 12, 30))
+    # 2023-01-01 has calendar year 2023, cwyear 2022, cweek 52 (before first_cweek 10)
+    assert_not cycle.covers_cweek?(Date.new(2023, 1, 1))
+
+    cycle.update!(exclude_cweek_range: true)
+    assert cycle.covers_cweek?(Date.new(2024, 12, 30))
+    assert cycle.covers_cweek?(Date.new(2023, 1, 1))
+  end
 end

@@ -155,8 +155,7 @@ module Query
     end
 
     def number_string(value)
-      text = value.to_s("F")
-      text.sub(/\.0+\z/, "").sub(/(\.[0-9]*?)0+\z/, "\1")
+      value.to_s("F").sub(/\.0+\z/, "")
     end
 
     def parse_list(value)

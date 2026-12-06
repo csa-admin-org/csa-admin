@@ -25,4 +25,23 @@ class Query::OrganizationsIndexTest < ActiveSupport::TestCase
   ensure
     Tenant.connect(previous) if previous
   end
+
+  test "serializes decimal attributes without trailing zeros" do
+    org(annual_fee: 30.00, vat_membership_rate: 2.50, vat_shop_rate: 2.55)
+    token = Query::Token.new(name: "bot", secret: "s", tenants: %w[acme])
+    previous = Tenant.current
+    Tenant.disconnect
+
+    result = Query::OrganizationsIndex.run(
+      token: token,
+      attributes: "annual_fee,vat_membership_rate,vat_shop_rate",
+      tenants: "acme")
+    row = result[:organizations].sole
+
+    assert_equal "30", row["annual_fee"]
+    assert_equal "2.5", row["vat_membership_rate"]
+    assert_equal "2.55", row["vat_shop_rate"]
+  ensure
+    Tenant.connect(previous) if previous
+  end
 end

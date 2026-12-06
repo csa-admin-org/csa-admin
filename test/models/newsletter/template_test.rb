@@ -134,7 +134,7 @@ class Newsletter::TemplateTest < ActiveSupport::TestCase
     assert_includes mail, "Hello Bob Dae,"
     assert_includes mail, "Content Title</h2>"
     assert_includes mail, "Example Text Bob Dae"
-    assert_not_includes mail, "Second Title/h2>"
+    assert_not_includes mail, "Second Title</h2>"
     assert_includes mail, "Third Content</p>"
     assert_includes mail, "bla bla</p>"
   end

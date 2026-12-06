@@ -415,11 +415,39 @@ class DeliveryCycle::DeliveriesTest < ActiveSupport::TestCase
       ]
     )
 
-    # Exclude weeks 46-48, keep weeks 45, 2, 3, 4, 5
-    cycle.update!(first_cweek: 46, last_cweek: 48, exclude_cweek_range: true)
+    # Exclude weeks 46 (2024) through 3 (2025), keep weeks 45 (2024), 4 and 5 (2025)
+    cycle.update!(first_cweek: 46, last_cweek: 3, exclude_cweek_range: true)
 
-    assert_equal 5, cycle.deliveries(2024).count
-    assert_equal [ 45, 2, 3, 4, 5 ], cycle.deliveries(2024).pluck(:date).map(&:cweek)
+    assert_equal 3, cycle.deliveries(2024).count
+    assert_equal [ 45, 4, 5 ], cycle.deliveries(2024).pluck(:date).map(&:cweek)
+    assert cycle.covers_cweek?(Date.new(2024, 11, 4))
+    assert_not cycle.covers_cweek?(Date.new(2024, 11, 18))
+    assert_not cycle.covers_cweek?(Date.new(2025, 1, 6))
+    assert cycle.covers_cweek?(Date.new(2025, 1, 20))
+  end
+
+  test "cweek filtering handles ISO week-year boundary dates" do
+    # 2024-12-30 is Monday in FY 2024 with cwyear 2025, cweek 1
+    dec_30 = Delivery.create!(date: Date.new(2024, 12, 30))
+    # 2023-01-01 is Sunday in FY 2023 with cwyear 2022, cweek 52
+    jan_1 = travel_to("2023-01-01") { Delivery.create!(date: Date.new(2023, 1, 1)) }
+    Current.reset
+
+    cycle = delivery_cycles(:all)
+    cycle.update!(wdays: [ 0, 1 ], first_cweek: 10, last_cweek: 45, exclude_cweek_range: false)
+
+    assert_not_includes cycle.deliveries(2024), dec_30
+    assert_not_includes cycle.deliveries(2023), jan_1
+
+    cycle.update!(first_cweek: nil, last_cweek: 45)
+    assert_not_includes cycle.deliveries(2024), dec_30
+
+    cycle.update!(first_cweek: 10, last_cweek: nil)
+    assert_not_includes cycle.deliveries(2023), jan_1
+
+    cycle.update!(first_cweek: 10, last_cweek: 45, exclude_cweek_range: true)
+    assert_includes cycle.deliveries(2024), dec_30
+    assert_includes cycle.deliveries(2023), jan_1
   end
 
   test "only Monday, in April, odd weeks, and even results" do

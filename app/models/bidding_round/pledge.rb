@@ -16,7 +16,7 @@ class BiddingRound::Pledge < ApplicationRecord
     uniqueness: { scope: [ :bidding_round_id ] }
   validates :basket_size_price,
     presence: true,
-    numericality: { greater_or_equal_to_than: 0 }
+    numericality: { greater_than_or_equal_to: 0 }
   validate :basket_size_price_within_allowed_range
   validate :bidding_round_must_be_open
   validate :membership_must_match_bidding_round_fiscal_year

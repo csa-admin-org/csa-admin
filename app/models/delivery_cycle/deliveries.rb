@@ -85,8 +85,8 @@ module DeliveryCycle::Deliveries
       if exclude_cweek_range?
         # Exclude deliveries inside the range (keep deliveries outside)
         scoped = scoped.where(
-          "(time_get_isoyear(time_parse(date)) < :first_year OR time_get_isoweek(time_parse(date)) < :first_cweek) OR " \
-          "(time_get_isoyear(time_parse(date)) > :last_year OR time_get_isoweek(time_parse(date)) > :last_cweek)",
+          "(time_get_isoyear(time_parse(date)) < :first_year OR (time_get_isoyear(time_parse(date)) = :first_year AND time_get_isoweek(time_parse(date)) < :first_cweek)) OR " \
+          "(time_get_isoyear(time_parse(date)) > :last_year OR (time_get_isoyear(time_parse(date)) = :last_year AND time_get_isoweek(time_parse(date)) > :last_cweek))",
           first_year: first_cweek_year,
           first_cweek: first_cweek,
           last_year: last_cweek_year,
@@ -95,25 +95,25 @@ module DeliveryCycle::Deliveries
       else
         # Include deliveries inside the range (exclude deliveries outside)
         scoped = scoped.where(
-          "time_get_isoyear(time_parse(date)) > :year OR time_get_isoweek(time_parse(date)) >= :cweek",
+          "time_get_isoyear(time_parse(date)) > :year OR (time_get_isoyear(time_parse(date)) = :year AND time_get_isoweek(time_parse(date)) >= :cweek)",
           year: first_cweek_year,
           cweek: first_cweek
         )
         scoped = scoped.where(
-          "time_get_isoyear(time_parse(date)) < :year OR time_get_isoweek(time_parse(date)) <= :cweek",
+          "time_get_isoyear(time_parse(date)) < :year OR (time_get_isoyear(time_parse(date)) = :year AND time_get_isoweek(time_parse(date)) <= :cweek)",
           year: last_cweek_year,
           cweek: last_cweek
         )
       end
     elsif first_cweek.present?
       scoped = scoped.where(
-        "time_get_isoyear(time_parse(date)) > :year OR time_get_isoweek(time_parse(date)) >= :cweek",
+        "time_get_isoyear(time_parse(date)) > :year OR (time_get_isoyear(time_parse(date)) = :year AND time_get_isoweek(time_parse(date)) >= :cweek)",
         year: first_cweek_year,
         cweek: first_cweek
       )
     elsif last_cweek.present?
       scoped = scoped.where(
-        "time_get_isoyear(time_parse(date)) < :year OR time_get_isoweek(time_parse(date)) <= :cweek",
+        "time_get_isoyear(time_parse(date)) < :year OR (time_get_isoyear(time_parse(date)) = :year AND time_get_isoweek(time_parse(date)) <= :cweek)",
         year: last_cweek_year,
         cweek: last_cweek
       )

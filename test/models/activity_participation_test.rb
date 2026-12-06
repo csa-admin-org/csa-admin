@@ -154,11 +154,11 @@ class ActivityParticipationTest < ActiveSupport::TestCase
   end
 
   test "destroyable? returns true when a deletion deadline is set and creation is in the last 24h" do
-    org(activity_participation_deletion_deadline_in_days: nil)
+    org(activity_participation_deletion_deadline_in_days: 10)
     participation = activity_participations(:john_harvest)
-    participation.created_at = "2024-06-29 +02:00"
+    participation.created_at = "2024-06-29 12:00:00 +02:00"
 
-    travel_to "2024-06-30 +02:00"
+    travel_to "2024-06-30 11:00:00 +02:00"
     assert participation.destroyable?
   end
 

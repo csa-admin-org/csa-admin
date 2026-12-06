@@ -28,9 +28,9 @@ module Checker
     end
 
     def diffs(before, after)
-      before = before.values.sort
-      after = after.values.sort
-      before.zip(after).map { |b, a| (b.to_d - a.to_d).abs }
+      before = (before || {}).transform_keys(&:to_s)
+      after = (after || {}).transform_keys(&:to_s)
+      (before.keys | after.keys).map { |id| (before[id].to_d - after[id].to_d).abs }
     end
   end
 end

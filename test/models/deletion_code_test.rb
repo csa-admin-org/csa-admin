@@ -124,8 +124,10 @@ class DeletionCodeTest < ActiveSupport::TestCase
     session = create_session(member)
     code = DeletionCode.generate(session)
 
-    # The code depends on Tenant.current, so verifying with
-    # the same session in the same tenant should work
     assert DeletionCode.verify(session, code)
+
+    with_tenant("beta") do
+      assert_not DeletionCode.verify(session, code)
+    end
   end
 end

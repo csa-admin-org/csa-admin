@@ -919,14 +919,15 @@ class Delivery::ChangesTest < ActiveSupport::TestCase
     travel_to "2024-01-01"
     delivery = deliveries(:monday_2)
 
+    depots(:home).update_columns(names: { "en" => "Home <script>alert(1)</script>" })
     baskets(:john_2).update_columns(depot_id: depots(:home).id)
 
     changes = Delivery::Changes.new(delivery)
     john_entry = entries_with_change_type(changes, :depot_changed).find { |e| e.member == members(:john) }
 
-    # The description should be html_safe and properly escape content
     assert john_entry.html_description.html_safe?
     assert_not_includes john_entry.html_description, "<script>"
+    assert_includes john_entry.html_description, "&lt;script&gt;alert(1)&lt;/script&gt;"
   end
 
   private

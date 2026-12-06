@@ -111,13 +111,11 @@ class DeliveryCycle::BillableDeliveriesTest < ActiveSupport::TestCase
   test "billable_deliveries_count_for_basket_size never returns negative" do
     cycle = delivery_cycles(:mondays)
     basket_size = basket_sizes(:small)
+    cycle.update!(absences_included_annually: cycle.deliveries_count + 5)
 
-    # The method should always return >= 0 even with high absences
-    # This is enforced by the [ count, 0 ].max in the implementation
     count = cycle.billable_deliveries_count_for_basket_size(basket_size)
 
-    assert_kind_of Integer, count
-    assert count >= 0
+    assert_equal 0, count
   end
 
   test "class method deliveries_counts_for dispatches for basket_complement" do

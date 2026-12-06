@@ -97,8 +97,8 @@ class DeliveryCycle < ApplicationRecord
     week = date.cweek
     first_year = fiscal_year.beginning_of_year.year
     last_year = fiscal_year.end_of_year.year
-    after_first = first_cweek.blank? || year > first_year || week >= first_cweek
-    before_last = last_cweek.blank? || year < last_year || week <= last_cweek
+    after_first = first_cweek.blank? || year > first_year || (year == first_year && week >= first_cweek)
+    before_last = last_cweek.blank? || year < last_year || (year == last_year && week <= last_cweek)
 
     if first_cweek.present? && last_cweek.present? && exclude_cweek_range?
       !(after_first && before_last)

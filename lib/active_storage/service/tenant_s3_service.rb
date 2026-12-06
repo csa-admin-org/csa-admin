@@ -7,7 +7,8 @@ module ActiveStorage
     private
 
     def object_for(key)
-      super [ Tenant.current, key ].join("/")
+      tenant = Tenant.current.presence || raise(ArgumentError, "Cannot access tenant storage outside a tenant")
+      super [ tenant, key ].join("/")
     end
   end
 end
