@@ -347,4 +347,70 @@ class DashboardTest < ActionDispatch::IntegrationTest
       assert_select ".calendar-counts + .calendar-cweek-slot button.calendar-cweek.delivery-meta[aria-expanded='false'][aria-controls='calendar-recap-2024-04-01']", text: "W14"
     end
   end
+
+  test "billing panel renders NewMemberFee row, subtotal, and projected total matching payments" do
+    travel_to "2024-05-01"
+    create_invoice(
+      member: members(:jane),
+      date: Date.new(2024, 5, 1),
+      entity_type: "NewMemberFee",
+      items_attributes: {
+        "0" => { description: "Empty baskets", amount: 33 }
+      })
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    totals = InvoiceTotal.all(Current.fiscal_year)
+    invoiced_subtotal = totals[-3].price
+    remaining = totals[-2].price
+    projected_total = totals[-1].price
+
+    assert_equal 92, invoiced_subtotal
+    assert_equal invoiced_subtotal + remaining, projected_total
+
+    assert_select ".data-table-invoice-total" do
+      assert_select "a[href='#{invoices_path(scope: :all, q: { entity_type_in: "NewMemberFee", during_year: 2024 })}']",
+        text: I18n.t("invoices.entity_type.new_member_fee")
+      assert_select "tr", text: /New member fee.*33\.00/
+      assert_select "tr:nth-last-child(3) td.col-num", text: "92.00"
+      assert_select "tr:last-child td.col-num", text: "CHF\u00A0#{format("%.2f", projected_total)}"
+    end
+    assert_select ".data-table-total tr:last-child td.col-num", text: "CHF\u00A092.00"
+  end
+
+  test "billing panel keeps current-FY NewMemberFee row when feature is disabled and hides past-FY-only fees" do
+    travel_to "2024-05-01"
+    create_invoice(
+      member: members(:jane),
+      date: Date.new(2023, 5, 1),
+      entity_type: "NewMemberFee",
+      items_attributes: {
+        "0" => { description: "Empty baskets", amount: 33 }
+      })
+    org(features: Current.org.features - [ :new_member_fee ])
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".data-table-invoice-total a", text: I18n.t("invoices.entity_type.new_member_fee"), count: 0
+    assert_select ".data-table-invoice-total tr:nth-last-child(3) td.col-num", text: "59.00"
+
+    create_invoice(
+      member: members(:anna),
+      date: Date.new(2024, 5, 1),
+      entity_type: "NewMemberFee",
+      items_attributes: {
+        "0" => { description: "Empty baskets", amount: 33 }
+      })
+
+    get root_path
+
+    assert_response :success
+    assert_select ".data-table-invoice-total a", text: I18n.t("invoices.entity_type.new_member_fee"), count: 1
+    assert_select ".data-table-invoice-total tr:nth-last-child(3) td.col-num", text: "92.00"
+    assert_select ".data-table-total tr:last-child td.col-num", text: "CHF\u00A092.00"
+  end
 end

@@ -13,6 +13,7 @@ class InvoiceTotal
     scopes << "Share" if Current.org.feature?("shares")
     scopes << "Shop::Order" if Current.org.feature?("shop")
     scopes << "ActivityParticipation" if Current.org.feature?("activity")
+    scopes << "NewMemberFee" if Current.org.feature?("new_member_fee") || Invoice.during_year(fiscal_year).not_canceled.new_member_fee_type.any?
     scopes << "Other" if Invoice.current_year.not_canceled.other_type.any?
     all = scopes.flatten.map { |scope| new(scope, fiscal_year) }
     sum = all.sum(&:price)
