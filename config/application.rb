@@ -11,8 +11,7 @@ Bundler.require(*Rails.groups)
 module CSAAdmin
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    # Tracking rails/rails main (8.2.0.alpha) until 8.2 ships. Groups are
-    # upstream. config/ci_filter.rb adds --group/--step until rails#58333.
+    # Tracking rails/rails main (8.2.0.alpha) until 8.2 ships.
     config.load_defaults 8.2
 
     # 8.2 default. HTML compiles through Herb; every other format stays Erubi.
