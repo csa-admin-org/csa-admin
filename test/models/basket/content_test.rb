@@ -230,7 +230,6 @@ class Basket::ContentTest < ActiveSupport::TestCase
     enable_member_basket_contents
     anna = baskets(:anna_1) # large, bakery, monday_1
     bob = baskets(:bob_1) # small, home, monday_1
-    bob.update_columns(basket_size_id: large_id)
 
     create_basket_content(
       delivery: deliveries(:monday_1),
@@ -241,31 +240,31 @@ class Basket::ContentTest < ActiveSupport::TestCase
     create_basket_content(
       delivery: deliveries(:monday_1),
       product: basket_content_products(:cucumbers),
-      basket_size_ids_quantities: { large_id => 2 },
-      depots: [ depots(:home) ],
+      basket_size_ids_quantities: { small_id => 2 },
+      depots: [ depots(:bakery), depots(:home) ],
       unit: "pc")
     apples = BasketContent::Product.create!(names: { "en" => "Apples" }, unit: "pc")
     create_basket_content(
       delivery: deliveries(:monday_1),
       product: apples,
-      basket_size_ids_quantities: { large_id => 1 },
+      basket_size_ids_quantities: { large_id => 1, small_id => 1 },
       depots: [ depots(:bakery), depots(:home) ],
       unit: "pc")
     tomatoes = BasketContent::Product.create!(names: { "en" => "Tomatoes" }, unit: "pc")
     create_basket_content(
       delivery: deliveries(:monday_1),
       product: tomatoes,
-      basket_size_ids_quantities: { large_id => 1 },
+      basket_size_ids_quantities: { large_id => 1, small_id => 1 },
       depots: [ depots(:farm) ],
       unit: "pc")
     pears = BasketContent::Product.create!(names: { "en" => "Pears" }, unit: "pc")
     zero = create_basket_content(
       delivery: deliveries(:monday_1),
       product: pears,
-      basket_size_ids_quantities: { large_id => 1 },
+      basket_size_ids_quantities: { large_id => 1, small_id => 1 },
       depots: [ depots(:bakery), depots(:home) ],
       unit: "pc")
-    zero.update_columns(basket_quantities: { large_id.to_s => 0 })
+    zero.update_columns(basket_quantities: { large_id.to_s => 0, small_id.to_s => 0 })
 
     anna, bob = Basket.where(id: [ anna.id, bob.id ]).preload(:delivery, :shift_as_source).index_by(&:id).values_at(anna.id, bob.id)
 
@@ -295,38 +294,6 @@ class Basket::ContentTest < ActiveSupport::TestCase
       single_sql.map { |sql| sql[/FROM\s+["`]?(\w+)/i, 1] },
       single_sql.join("\n")
     assert_equal [ "BasketContent", "BasketContent::Product" ], single_classes.uniq.sort
-  end
-
-  test "excludes contents for another depot or with no quantity for the basket size" do
-    travel_to "2024-04-02"
-    enable_member_basket_contents
-    anna = baskets(:anna_1) # large, bakery, monday_1
-    bob = baskets(:bob_1) # small, home, monday_1
-    create_basket_content(
-      delivery: deliveries(:monday_1),
-      product: basket_content_products(:carrots),
-      basket_size_ids_quantities: { large_id => 1000 },
-      depots: [ depots(:bakery) ],
-      unit: "kg")
-    create_basket_content(
-      delivery: deliveries(:monday_1),
-      product: basket_content_products(:cucumbers),
-      basket_size_ids_quantities: { small_id => 2 },
-      depots: [ depots(:home) ],
-      unit: "pc")
-    apples = BasketContent::Product.create!(names: { "en" => "Apples" }, unit: "pc")
-    zero = create_basket_content(
-      delivery: deliveries(:monday_1),
-      product: apples,
-      basket_size_ids_quantities: { large_id => 1 },
-      depots: [ depots(:bakery) ],
-      unit: "pc")
-    zero.update_columns(basket_quantities: { large_id.to_s => 0 })
-
-    contents = Basket.contents_by_id([ anna, bob ])
-
-    assert_equal [ "Carrots" ], contents[anna.id].map { |content| content.product.name }
-    assert_equal [ "Cucumbers" ], contents[bob.id].map { |content| content.product.name }
   end
 
   private

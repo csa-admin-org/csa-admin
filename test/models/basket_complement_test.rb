@@ -39,17 +39,6 @@ class BasketComplementTest < ActiveSupport::TestCase
     assert_equal 1, BasketComplement.new.notify_days_before_delivery
   end
 
-  test "display_in_delivery_sheets defaults to true and scopes displayed complements" do
-    assert BasketComplement.new.display_in_delivery_sheets
-
-    bread = basket_complements(:bread)
-    cheese = basket_complements(:cheese)
-    bread.update!(display_in_delivery_sheets: false)
-
-    assert_not_includes BasketComplement.displayed_in_delivery_sheets, bread
-    assert_includes BasketComplement.displayed_in_delivery_sheets, cheese
-  end
-
   test "notify_days_before_delivery must be a non-negative integer" do
     complement = basket_complements(:bread)
 

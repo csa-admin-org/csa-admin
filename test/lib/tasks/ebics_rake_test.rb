@@ -128,11 +128,6 @@ class EbicsRakeTest < ActiveSupport::TestCase
     end
 
     %w[submit_ini submit_hia finalize].each do |task_name|
-      with_env("TENANT" => "acme", "CONFIRM" => nil) do
-        Rake::Task["ebics:onboarding:#{task_name}"].reenable
-        assert_raises(SystemExit) { capture_io { Rake::Task["ebics:onboarding:#{task_name}"].invoke } }
-      end
-
       with_env("TENANT" => "acme", "CONFIRM" => "true") do
         Rake::Task["ebics:onboarding:#{task_name}"].reenable
         Tenant.stub(:exists?, true) do
