@@ -219,6 +219,7 @@ module MembersHelper
   # Index collections carry includes, sort, and pagination. Keep joins so
   # association filters still apply, and reselect member_id as a subquery.
   private def member_ids_for_filter(relation)
+    relation = relation.all
     relation
       .except(:order, :limit, :offset, :includes, :preload, :eager_load)
       .unscope(where: "#{relation.klass.table_name}.member_id")

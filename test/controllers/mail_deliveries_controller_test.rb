@@ -8,6 +8,16 @@ class MailDeliveriesControllerTest < ActionDispatch::IntegrationTest
     login admins(:super)
   end
 
+  test "index without source lists deliveries and member filter" do
+    queries = collect_sql_queries { get mail_deliveries_path }
+
+    assert_response :success
+    assert_select "td a", text: members(:john).name
+    assert_select "select[name='q[member_id_eq]'] option[value=?]", members(:john).id
+    assert_select "select[name='q[member_id_eq]'] option[value=?]", members(:bob).id, count: 0
+    assert_lean_sidebar_member_plucks queries
+  end
+
   test "newsletter index member filter lists distinct members for that newsletter" do
     newsletter = newsletters(:sent)
     jane = members(:jane)

@@ -319,7 +319,7 @@ ActiveAdmin.register MailDelivery do
     end
 
     def scoped_collection
-      scope = end_of_association_chain
+      scope = end_of_association_chain.all
       case source_type
       when :newsletter then scope.newsletter_id_eq(source_record.id)
       when :mail_template then scope.mail_template_id_eq(source_record.id)

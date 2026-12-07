@@ -300,6 +300,12 @@ class MembersHelperTest < ActionView::TestCase
     assert_equal [ members(:john).id ], collection.pluck(:id)
   end
 
+  test "members_collection accepts a model class" do
+    collection = members_collection(MailDelivery)
+
+    assert_equal [ members(:john).id ], collection.pluck(:id)
+  end
+
   test "members_collection keeps association-filter joins when resolving member ids" do
     bread = basket_complements(:bread)
     relation = Membership
