@@ -229,6 +229,7 @@ ActiveAdmin.register Member do
                   end
                 end
               end
+              waiting_membership_price_estimate(self, member)
 
               attributes_table do
                 row(:basket_size) { auto_link member.waiting_basket_size }

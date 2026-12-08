@@ -43,10 +43,17 @@ module Membership::Pricing
   end
 
   def basket_sizes_price
-    rounded_price(
-      baskets
-        .billable
-        .sum("quantity * basket_size_price"))
+    if association(:baskets).loaded?
+      rounded_price(
+        baskets
+          .select(&:billable)
+          .sum { |basket| basket.quantity * basket.basket_size_price })
+    else
+      rounded_price(
+        baskets
+          .billable
+          .sum("quantity * basket_size_price"))
+    end
   end
 
   def basket_size_total_price(basket_size_id)
@@ -103,7 +110,15 @@ module Membership::Pricing
   end
 
   def depots_price
-    baskets.pluck(:depot_id).uniq.sum { |id| depot_total_price(id) }
+    if association(:baskets).loaded?
+      baskets
+        .select(&:billable)
+        .group_by(&:depot_id)
+        .values
+        .sum { |group| rounded_price(group.sum { |basket| basket.quantity * basket.depot_price }) }
+    else
+      baskets.pluck(:depot_id).uniq.sum { |id| depot_total_price(id) }
+    end
   end
 
   def depot_total_price(depot_id)
@@ -116,10 +131,17 @@ module Membership::Pricing
 
   # Follow basket quantities, like basket size and depot prices.
   def deliveries_price
-    rounded_price(
-      baskets
-        .billable
-        .sum("baskets.quantity * baskets.delivery_cycle_price"))
+    if association(:baskets).loaded?
+      rounded_price(
+        baskets
+          .select(&:billable)
+          .sum { |basket| basket.quantity * basket.delivery_cycle_price })
+    else
+      rounded_price(
+        baskets
+          .billable
+          .sum("baskets.quantity * baskets.delivery_cycle_price"))
+    end
   end
 
   def missing_invoices_amount
@@ -165,6 +187,28 @@ module Membership::Pricing
     return 0 unless redemption&.billable?
 
     redemption.compute_benefit_amount(gross).to_d
+  end
+
+  def preview_pricing!
+    set_default_prices
+    memberships_basket_complements.each { |mbc| mbc.price ||= mbc.basket_complement&.price }
+    set_absences_included_annually_default
+    set_activity_participations_demanded_annually_default
+    set_activity_participations
+
+    build_preview_baskets
+    apply_preview_absences!
+    self.baskets_count = baskets.count { |b| b.billable? && !b.empty? }
+
+    sync_price_reduction!(enforce: true)
+    apply_preview_promotion_claim!
+    self[:price] = computed_membership_price
+    self
+  end
+
+  def baskets_with_complements_loaded?
+    association(:baskets).loaded? &&
+      (baskets.empty? || baskets.first.association(:baskets_basket_complements).loaded?)
   end
 
   private
@@ -239,7 +283,10 @@ module Membership::Pricing
     return unless redemption
     return if member.salary_basket?
 
-    redemption.attach!(self) if redemption.membership_id != id
+    if redemption.membership_id != id
+      redemption.attach!(self)
+      reload_promotion_claim
+    end
     redemption.recompute_benefit_amount!
   end
 
@@ -253,8 +300,66 @@ module Membership::Pricing
     price.round_to_five_cents
   end
 
-  def baskets_with_complements_loaded?
-    association(:baskets).loaded? &&
-      (baskets.empty? || baskets.first.association(:baskets_basket_complements).loaded?)
+  def build_preview_baskets
+    deliveries = delivery_cycle.deliveries_in(period)
+    if memberships_basket_complements.any?
+      ActiveRecord::Associations::Preloader.new(records: deliveries, associations: :basket_complements).call
+    end
+
+    association(:baskets).target = deliveries.map do |delivery|
+      Basket.new(basket_attributes_for(delivery).merge(membership: self)).tap do |basket|
+        basket.basket_size = basket_size
+        basket.depot = (basket.depot_id == depot_id ? depot : alternate_depot)
+        basket.prepare_for_preview!
+      end
+    end
+    association(:baskets).loaded!
+  end
+
+  def apply_preview_absences!
+    return unless Current.org.feature?("absence")
+
+    self.absences_included = AbsencesIncluded.new(self).preview_count.to_i
+    overlapping_absences = member.absences.overlaps(period).to_a
+
+    baskets.each do |basket|
+      if (absence = overlapping_absences.find { |a| a.date_range.cover?(basket.delivery.date) })
+        basket.state = "absent"
+        basket.absence = absence
+      end
+    end
+
+    remaining = absences_included - baskets.count(&:absent?)
+    if remaining.positive?
+      baskets.select(&:normal?).last(remaining).each do |basket|
+        basket.state = "absent"
+      end
+    end
+
+    not_billable =
+      if Current.org.absences_billed?
+        baskets.select(&:absent?).first(absences_included)
+      else
+        baskets.select(&:absent?)
+      end
+    not_billable.each do |basket|
+      basket.billable = false
+      basket.recalculate_price_extra
+    end
+  end
+
+  def apply_preview_promotion_claim!
+    return if member.salary_basket?
+
+    claim = member.promotion_claims.occupying.where(membership_id: nil).first
+    return unless claim
+
+    preview_claim = claim.dup
+    preview_claim.promotion = claim.promotion
+    preview_claim.membership = self
+    gross = price_before_reduction - price_reduction_amount.to_d
+    preview_claim.benefit_amount = preview_claim.compute_benefit_amount(gross)
+    association(:promotion_claim).target = preview_claim
+    association(:promotion_claim).loaded!
   end
 end

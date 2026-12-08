@@ -611,69 +611,7 @@ ActiveAdmin.register Membership do
           elsif m.baskets_count.zero?
             div(class: "missing-data") { t(".no_baskets") }
           else
-            attributes_table do
-              if m.basket_sizes_price.nonzero?
-                row(Basket.model_name.human(count: 2), class: "tabular-nums") {
-                  display_price_description(m.basket_sizes_price, basket_sizes_price_info(m, m.baskets))
-                }
-              end
-              if m.baskets_annual_price_change.nonzero?
-                row(t(".baskets_annual_price_change"), class: "tabular-nums") {
-                  cur(m.baskets_annual_price_change, unit: false)
-                }
-              end
-              if m.basket_complements.any? && m.basket_complements_price.nonzero?
-                row(MembershipsBasketComplement.model_name.human(count: m.basket_complements.count), class: "tabular-nums") {
-                  display_price_description(
-                    m.basket_complements_price,
-                    membership_basket_complements_price_info(m))
-                }
-              end
-              if m.basket_complements_annual_price_change.nonzero?
-                row(t(".basket_complements_annual_price_change"), class: "tabular-nums") {
-                  cur(m.basket_complements_annual_price_change, unit: false)
-                }
-              end
-              if basket_price_extra_present?(m)
-                row(:basket_price_extra_title, class: "tabular-nums") {
-                  description = baskets_price_extra_info(m, m.baskets, highlight: true)
-                  display_price_description(m.baskets_price_extra, description)
-                }
-              end
-              if m.depots_price.nonzero?
-                row(Depot.model_name.human(count: m.baskets_count), class: "tabular-nums") {
-                  display_price_description(m.depots_price, depots_price_info(m.baskets))
-                }
-              end
-              if m.deliveries_price.nonzero?
-                row(Delivery.model_name.human(count: 2), class: "tabular-nums") {
-                  display_price_description(m.deliveries_price, delivery_cycle_price_info(m.baskets))
-                }
-              end
-              if feature?("activity") && m.activity_participations_annual_price_change.nonzero?
-                row(t(".activity_participations_annual_price_change"), class: "tabular-nums") {
-                  cur(m.activity_participations_annual_price_change, unit: false)
-                }
-              end
-              if m.price_reduction_amount.nonzero?
-                row(m.price_reduction.name, class: "tabular-nums") {
-                  amount = -m.price_reduction_amount
-                  if (percentage = m.membership_price_reduction.percentage)
-                    text_node display_price_description(amount, price_reduction_percentage_label(percentage))
-                  else
-                    text_node cur(amount, unit: false)
-                  end
-                }
-              end
-              if (redemption = m.promotion_claim)&.billable? && redemption.benefit_amount&.nonzero?
-                row(link_to(redemption.public_name, redemption.promotion).html_safe, class: "tabular-nums") {
-                  cur(-redemption.benefit_amount, unit: false)
-                }
-              end
-              row(:price, class: "row-rule font-bold tabular-nums") {
-                cur(m.price, format: "%u %n")
-              }
-            end
+            render "active_admin/memberships/price_breakdown", membership: m
           end
         end
 

@@ -101,6 +101,7 @@ module Membership::Activity
 
   def activity_participations_default_demanded
     copy = dup
+    copy.member = member if member
     copy.force_activity_participations_demanded_annually = false
     copy.activity_participations_demanded_annually = activity_participations_demanded_annually_by_default
     ActivityParticipationDemanded.new(copy).count

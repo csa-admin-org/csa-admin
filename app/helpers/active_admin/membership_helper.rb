@@ -61,6 +61,24 @@ module ActiveAdmin::MembershipHelper
     end
   end
 
+  def waiting_membership_price_estimate(arbre, member)
+    return unless member.validation_creates_membership? || member.can_create_membership?
+    return if member.salary_basket?
+
+    membership = member.waiting_membership_preview
+    return unless membership&.baskets_count&.positive?
+
+    arbre.details class: "arrow-details waiting-price-estimate" do
+      arbre.summary class: "waiting-price-estimate-summary" do
+        arbre.span t("active_admin.resource.show.membership_estimated_price"), class: "waiting-price-estimate-label"
+        arbre.span cur(membership.price, format: "%u %n"), class: "waiting-price-estimate-amount tabular-nums"
+      end
+      arbre.div class: "waiting-price-estimate-breakdown full-table" do
+        arbre.render "active_admin/memberships/price_breakdown", membership: membership
+      end
+    end
+  end
+
   def activation_waiting_membership_tooltip(member)
     if member.activation_waiting_membership_year_taken?
       t("active_admin.resource.show.membership_activation_year_taken_tooltip")

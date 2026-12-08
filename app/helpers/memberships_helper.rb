@@ -40,9 +40,13 @@ module MembershipsHelper
   end
 
   def basket_sizes_price_info(membership, baskets)
-    baskets
-      .billable
-      .pluck(:quantity, :basket_size_price)
+    rows =
+      if baskets_loaded?(baskets)
+        baskets.select(&:billable).map { |b| [ b.quantity, b.basket_size_price ] }
+      else
+        baskets.billable.pluck(:quantity, :basket_size_price)
+      end
+    rows
       .select { |_, p| p.positive? }
       .group_by { |_, p| p }
       .sort
@@ -559,10 +563,19 @@ module MembershipsHelper
   end
 
   def membership_basket_complements_price_info(membership)
-    membership.baskets
-      .billable
-      .joins(baskets_basket_complements: :basket_complement)
-      .pluck("baskets_basket_complements.quantity", "baskets_basket_complements.price")
+    rows =
+      if membership.baskets_with_complements_loaded?
+        membership.baskets
+          .select(&:billable)
+          .flat_map(&:baskets_basket_complements)
+          .map { |bbc| [ bbc.quantity, bbc.price ] }
+      else
+        membership.baskets
+          .billable
+          .joins(baskets_basket_complements: :basket_complement)
+          .pluck("baskets_basket_complements.quantity", "baskets_basket_complements.price")
+      end
+    rows
       .group_by { |_, price| price }
       .sort
       .map { |price, bbcs|
@@ -584,9 +597,13 @@ module MembershipsHelper
   end
 
   def depots_price_info(baskets)
-    baskets
-      .billable
-      .pluck(:quantity, :depot_price)
+    rows =
+      if baskets_loaded?(baskets)
+        baskets.select(&:billable).map { |b| [ b.quantity, b.depot_price ] }
+      else
+        baskets.billable.pluck(:quantity, :depot_price)
+      end
+    rows
       .select { |q, p| q.positive? && p.positive? }
       .group_by { |_, p| p }
       .sort
@@ -596,9 +613,13 @@ module MembershipsHelper
   end
 
   def delivery_cycle_price_info(baskets)
-    baskets
-      .countable
-      .map { |b| [ b.quantity, b.delivery_cycle_price ] }
+    rows =
+      if baskets_loaded?(baskets)
+        baskets.select(&:billable).map { |b| [ b.quantity, b.delivery_cycle_price ] }
+      else
+        baskets.countable.map { |b| [ b.quantity, b.delivery_cycle_price ] }
+      end
+    rows
       .select { |q, p| q.positive? && p.positive? }
       .group_by { |_, p| p }
       .sort
@@ -643,6 +664,10 @@ module MembershipsHelper
   end
 
   private
+
+  def baskets_loaded?(baskets)
+    !baskets.respond_to?(:loaded?) || baskets.loaded?
+  end
 
   def precise_cur(number)
     precision = number.to_s.split(".").last.size > 2 ? 3 : 2

@@ -179,6 +179,17 @@ class Basket < ApplicationRecord
     save!
   end
 
+  def prepare_for_preview!
+    set_prices
+    set_quantity_to_zero_when_basket_size_not_delivered
+    add_preview_complements
+    set_calculated_price_extra
+  end
+
+  def recalculate_price_extra
+    set_calculated_price_extra
+  end
+
   def write_calculated_price_extra!
     update_columns(
       calculated_price_extra: calculate_price_extra,
@@ -231,6 +242,22 @@ class Basket < ApplicationRecord
           price
         ]))
       end
+  end
+
+  def add_preview_complements
+    unless skip_add_complements
+      delivery_complement_ids = delivery.basket_complements.map(&:id)
+      membership.memberships_basket_complements.each do |mbc|
+        next unless delivery_complement_ids.include?(mbc.basket_complement_id)
+        next if mbc.delivery_cycle_id && !mbc.delivery_cycle.include_delivery?(delivery)
+
+        baskets_basket_complements.build(
+          basket_complement: mbc.basket_complement,
+          quantity: mbc.quantity,
+          price: mbc.price)
+      end
+    end
+    association(:baskets_basket_complements).loaded!
   end
 
   def set_prices

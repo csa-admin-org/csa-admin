@@ -325,7 +325,87 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "p", text: "Validation cannot create a membership because the selected delivery cycle has no upcoming delivery."
+    assert_select "details.waiting-price-estimate", count: 0
     assert_select "button[disabled]", text: /Validate/
+  end
+
+  test "show displays collapsed estimated membership price and breakdown for pending member" do
+    travel_to "2024-05-01"
+    org(
+      features: (Current.org.features - [ :waiting_list ]) | %i[activity basket_price_extra price_reductions],
+      recurring_billing_wday: nil,
+      activity_price: 50)
+    depots(:farm).update!(price: 2)
+    delivery_cycles(:thursdays).update!(price: 1)
+    reduction = PriceReduction.create!(names: { "en" => "Solidarity" }, percentage: 10)
+    promotion = Promotion.create!(name: "Welcome", amount: 10)
+    member = members(:aria)
+    member.update!(
+      state: "pending",
+      validated_at: nil,
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:thursdays),
+      waiting_basket_price_extra: 3,
+      waiting_activity_participations_demanded_annually: 0,
+      waiting_price_reduction: reduction,
+      waiting_promotion: promotion,
+      members_basket_complements_attributes: {
+        "0" => { basket_complement_id: bread_id, quantity: 1 }
+      })
+    expected = member.waiting_membership_preview
+
+    login admins(:super)
+    get member_path(member)
+
+    assert_response :success
+    assert_select "details.waiting-price-estimate:not([open])" do
+      assert_select "summary .waiting-price-estimate-label", text: "Estimated total"
+      assert_select "summary .waiting-price-estimate-amount",
+        text: ApplicationController.helpers.cur(expected.price, format: "%u %n")
+      assert_select ".waiting-price-estimate-breakdown.full-table .attributes-table" do
+        assert_select "tr", text: /Baskets/
+        assert_select "tr", text: /Complement/
+        assert_select "tr", text: /Depot/
+        assert_select "tr", text: /Deliveries/
+        assert_select "tr", text: /Solidarity/
+        assert_select "tr a[href='#{promotion_path(promotion)}']", text: promotion.public_name
+        assert_select "tr.row-rule", text: /Total/
+      end
+    end
+  end
+
+  test "show displays estimated membership price for waiting member" do
+    travel_to "2024-05-01"
+    member = members(:aria)
+    expected = member.waiting_membership_preview
+
+    login admins(:super)
+    get member_path(member)
+
+    assert_response :success
+    assert_select "p.waiting-notice", text: /Activation will create a membership starting on/
+    assert_select "details.waiting-price-estimate:not([open]) summary .waiting-price-estimate-amount",
+      text: ApplicationController.helpers.cur(expected.price, format: "%u %n")
+  end
+
+  test "show hides estimated membership price for salary basket member or zero deliverable baskets" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features - [ :waiting_list ])
+    member = members(:aria)
+    member.update!(state: "pending", validated_at: nil, salary_basket: true)
+
+    login admins(:super)
+    get member_path(member)
+
+    assert_response :success
+    assert_select "details.waiting-price-estimate", count: 0
+
+    member.update!(salary_basket: false)
+    member.waiting_basket_size.update!(first_cweek: 1, last_cweek: 10)
+    get member_path(member)
+
+    assert_response :success
+    assert_select "details.waiting-price-estimate", count: 0
   end
 
   test "become member creates an admin-originated member session" do
@@ -458,6 +538,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "p", text: "Validation will place this member on the waiting list."
+    assert_select "details.waiting-price-estimate", count: 0
     assert_select "button:not([disabled])", text: /Validate/
   end
 

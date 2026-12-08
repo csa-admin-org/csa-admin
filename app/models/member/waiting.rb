@@ -175,6 +175,20 @@ module Member::Waiting
       on: on)
   end
 
+  def waiting_membership_preview(started_on: waiting_membership_start_on)
+    return unless complete_membership_request?
+    return unless started_on
+    return unless (ended_on = waiting_membership_end_on(started_on))
+    return unless waiting_delivery_cycle&.deliveries_in(started_on..ended_on)&.any?
+
+    Membership.new(member: self).tap do |membership|
+      membership.populate_from_waiting_member!(self)
+      membership.started_on = started_on
+      membership.ended_on = ended_on
+      membership.preview_pricing!
+    end
+  end
+
   def create_membership_from_waiting_request!(started_on: waiting_membership_start_on)
     ensure_complete_membership_request!
     unless started_on

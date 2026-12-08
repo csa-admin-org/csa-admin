@@ -507,6 +507,116 @@ class Member::WaitingTest < ActiveSupport::TestCase
     assert_nil member.reload.waiting_promotion_id
   end
 
+  test "waiting_membership_preview matches created membership pricing without DB writes" do
+    travel_to "2024-05-01"
+    org(
+      features: Current.org.features | %w[absence activity basket_price_extra price_reductions],
+      trial_baskets_count: 2,
+      basket_price_extra_dynamic_pricing: "{{ extra | times: 1.5 }}",
+      activity_price: 50)
+    depots(:farm).update!(price: 2)
+    delivery_cycles(:thursdays).update!(price: 1.5, absences_included_annually: 2)
+    deliveries(:thursday_6).update!(basket_size_price_percentage: 50)
+    reduction = PriceReduction.create!(names: { "en" => "Solidarity" }, percentage: 10)
+    promotion = Promotion.create!(name: "Welcome", amount: 15)
+
+    member = members(:aria)
+    member.update!(
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:thursdays),
+      waiting_basket_price_extra: 2,
+      waiting_activity_participations_demanded_annually: 0,
+      waiting_price_reduction: reduction,
+      waiting_promotion: promotion,
+      members_basket_complements_attributes: {
+        "0" => { basket_complement_id: bread_id, quantity: 1 }
+      })
+
+    claim = member.promotion_claims.occupying.first
+    preview = nil
+    assert_no_difference [ "Membership.count", "Basket.count", "MembershipPriceReduction.count", "PromotionClaim.count" ] do
+      preview = member.waiting_membership_preview
+    end
+
+    assert preview.new_record?
+    assert_nil claim.reload.membership_id
+    assert_nil claim.benefit_amount
+    assert_equal 0, member.memberships.size
+
+    created = member.create_membership_from_waiting_request!.reload
+
+    assert_equal created.started_on, preview.started_on
+    assert_equal created.ended_on, preview.ended_on
+    assert_equal created.baskets_count, preview.baskets_count
+    assert_equal created.basket_sizes_price, preview.basket_sizes_price
+    assert_equal created.basket_complements_price, preview.basket_complements_price
+    assert_equal created.baskets_price_extra, preview.baskets_price_extra
+    assert_equal created.depots_price, preview.depots_price
+    assert_equal created.deliveries_price, preview.deliveries_price
+    assert_equal created.activity_participations_annual_price_change, preview.activity_participations_annual_price_change
+    assert_equal created.price_reduction_amount, preview.price_reduction_amount
+    assert_equal created.promotion_claim.benefit_amount, preview.promotion_claim.benefit_amount
+    assert_equal created.price, preview.price
+  end
+
+  test "waiting_membership_preview skips price reduction when cap is exceeded" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ "price_reductions" ])
+    reduction = PriceReduction.create!(
+      names: { "en" => "Capped" },
+      fixed_amount: 50,
+      cap_amount: 10)
+    member = members(:aria)
+    member.update!(waiting_price_reduction: reduction)
+
+    preview = member.waiting_membership_preview
+    created = member.create_membership_from_waiting_request!
+
+    assert_equal 0, preview.price_reduction_amount
+    assert_equal created.price, preview.price
+  end
+
+  test "waiting_membership_preview handles absences_billed false and overlapping absences" do
+    travel_to "2024-05-01"
+    org(
+      features: Current.org.features | [ "absence" ],
+      absences_billed: false)
+    member = members(:aria)
+    member.absences.create!(started_on: "2024-05-12", ended_on: "2024-05-14")
+
+    preview = member.waiting_membership_preview
+    created = member.create_membership_from_waiting_request!
+
+    assert_equal created.baskets_count, preview.baskets_count
+    assert_equal created.price, preview.price
+  end
+
+  test "waiting_membership_preview handles non-January fiscal year and explicit direct start date" do
+    travel_to "2024-05-01"
+    org(fiscal_year_start_month: 4)
+    Current.reset
+    member = members(:aria)
+    member.update!(waiting_membership_started_on: Date.new(2024, 5, 20))
+
+    preview = member.waiting_membership_preview
+    created = member.create_membership_from_waiting_request!
+
+    assert_equal Date.new(2024, 5, 20), preview.started_on
+    assert_equal Date.new(2025, 3, 31), preview.ended_on
+    assert_equal created.baskets_count, preview.baskets_count
+    assert_equal created.price, preview.price
+  end
+
+  test "waiting_membership_preview returns nil when request is incomplete or has no upcoming delivery" do
+    travel_to "2024-05-01"
+    incomplete = Member.new(state: "pending", waiting_depot: depots(:farm))
+    assert_nil incomplete.waiting_membership_preview
+
+    travel_to "2026-01-01"
+    Current.reset
+    assert_nil members(:aria).waiting_membership_preview
+  end
+
   private
 
   def culture_card

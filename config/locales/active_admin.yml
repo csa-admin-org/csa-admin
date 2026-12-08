@@ -2367,6 +2367,12 @@ _:
           _de: Für dieses Mitglied besteht bereits ein Abonnement für dieses Geschäftsjahr. Eine direkte Aktivierung ist daher nicht möglich, dieses Abonnement bearbeiten.
           _it: Questo socio ha già un abbonamento per questo anno fiscale. Non può quindi essere attivato direttamente, modificate quell'abbonamento.
           _nl: Dit lid heeft al een lidmaatschap voor dit boekjaar. Direct activeren is daarom niet mogelijk, dat lidmaatschap bewerken.
+        membership_estimated_price:
+          _en: Estimated total
+          _fr: Total estimé
+          _de: Geschätzter Gesamtbetrag
+          _it: Totale stimato
+          _nl: Geschat totaal
         membership_invoice_callout_html:
           _en: To change the amount, <a href="%{membership_url}">edit the membership</a>. Recurring billing will then cancel it and issue a new invoice on the next billing day.
           _fr: Pour changer le montant, <a href="%{membership_url}">modifier l'abonnement</a>. La facturation récurrente annulera et réémettra alors une nouvelle facture au prochain jour de facturation.

@@ -49,14 +49,7 @@ class Membership < ApplicationRecord
   before_validation do
     # Keep new_config_from within the membership period range
     self.new_config_from = [ [ new_config_from || Date.current, started_on ].max, ended_on ].min
-    self.basket_size_price ||= basket_size&.price
-    self.depot_price ||= depot&.price
-    self.delivery_cycle_price ||= delivery_cycle&.price
-    if alternate_depot_id?
-      self.alternate_depot_price ||= alternate_depot&.price
-    else
-      self.alternate_depot_price = nil
-    end
+    set_default_prices
   end
 
   validates :member, presence: true
@@ -279,16 +272,7 @@ class Membership < ApplicationRecord
   end
 
   def create_basket!(delivery)
-    did, dprice = depot_for(delivery)
-    baskets.create!(
-      delivery_id: delivery.id,
-      delivery_cycle_price: delivery_cycle_price,
-      basket_size_id: basket_size_id,
-      basket_size_price: basket_price_for(delivery),
-      price_extra: basket_price_extra,
-      quantity: basket_quantity,
-      depot_id: did,
-      depot_price: dprice)
+    baskets.create!(basket_attributes_for(delivery))
   end
 
   # Empty target for a shift onto a date this cycle does not already include.
@@ -431,6 +415,31 @@ class Membership < ApplicationRecord
     @tracked_memberships_basket_complements_attributes
       && @tracked_memberships_basket_complements_attributes !=
         memberships_basket_complements.map(&:attributes)
+  end
+
+  def basket_attributes_for(delivery)
+    did, dprice = depot_for(delivery)
+    {
+      delivery: delivery,
+      delivery_cycle_price: delivery_cycle_price,
+      basket_size_id: basket_size_id,
+      basket_size_price: basket_price_for(delivery),
+      price_extra: basket_price_extra,
+      quantity: basket_quantity,
+      depot_id: did,
+      depot_price: dprice
+    }
+  end
+
+  def set_default_prices
+    self.basket_size_price ||= basket_size&.price
+    self.depot_price ||= depot&.price
+    self.delivery_cycle_price ||= delivery_cycle&.price
+    if alternate_depot_id?
+      self.alternate_depot_price ||= alternate_depot&.price
+    else
+      self.alternate_depot_price = nil
+    end
   end
 
   def basket_price_for(delivery)
