@@ -67,18 +67,45 @@ module PDF
       }.compact
     end
 
-    def org_logo_data_uri(size:)
-      @org_logo_data_uris ||= {}
-      @org_logo_data_uris[size] ||=
+    def org_logo_data_uri
+      @org_logo_data_uri ||=
         if Rails.env.test? && Thread.current[:render_pdf_images] != true
           bytes_data_uri(TEST_LOGO_PNG, content_type: "image/png")
         elsif Current.org.logo.attached?
-          limit = [ size * 3, size * 3 ]
-          blob = Current.org.logo.variant(resize_to_limit: limit).processed
-          bytes_data_uri(blob.download, content_type: blob.content_type || "image/png")
+          variant_data_uri(Current.org.logo, :pdf)
         else
           asset_data_uri(Rails.root.join("app/assets/images/logo.png"), content_type: "image/png")
         end
+    end
+
+    def variant_data_uri(attachment, transformations)
+      variant = attachment.variant(transformations)
+      bytes =
+        if variant.processed?
+          variant.download
+        elsif ActiveStorage::Record.connection.current_transaction.joinable?
+          transform_variant_bytes(variant)
+        else
+          variant.processed.download
+        end
+      bytes_data_uri(bytes, content_type: variant.content_type || "image/png")
+    end
+
+    def transform_variant_bytes(variant)
+      bytes =
+        variant.blob.open do |input|
+          variant.variation.transform(input) do |output|
+            output.binmode
+            output.rewind
+            output.read
+          end
+        end
+
+      ActiveStorage::Record.connection.current_transaction.after_commit do
+        ActiveStorage::TransformJob.perform_later(variant.blob, variant.variation.transformations)
+      end
+
+      bytes
     end
 
     def asset_data_uri(path, content_type:)

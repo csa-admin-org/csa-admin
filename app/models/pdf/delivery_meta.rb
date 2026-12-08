@@ -6,7 +6,7 @@ module PDF
 
     def delivery_meta_assigns
       {
-        logo_data_uri: org_logo_data_uri(size: 110),
+        logo_data_uri: org_logo_data_uri,
         delivery_date: I18n.l(delivery.date),
         delivery_week: delivery.display_cweek,
         delivery_number: delivery.display_number,

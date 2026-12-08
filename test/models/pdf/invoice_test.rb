@@ -114,6 +114,23 @@ class PDF::InvoiceTest < ActiveSupport::TestCase
     HotCell.root = previous_root
   end
 
+  test "footer embeds invoice logo when rendered inside a transaction before variant exists" do
+    Current.org.invoice_logos.attach(
+      io: file_fixture("logo.png").open,
+      filename: "org.png",
+      content_type: "image/png")
+    invoice = invoices(:annual_fee)
+    draws = nil
+
+    ActiveRecord::Base.transaction do
+      draws = invoice_image_draws(invoice)
+    end
+
+    assert_equal 1, draws.size
+    perform_enqueued_jobs only: ActiveStorage::TransformJob
+    assert_equal Current.org.invoice_logos.first.variant(resize_to_limit: [ 135, 135 ]).download, draws.first
+  end
+
   test "simple invoice full layout" do
     invoice = invoices(:annual_fee)
     pdf_strings = save_pdf_and_return_strings(invoice)

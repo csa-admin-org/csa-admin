@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "chunky_png"
 require "tempfile"
 
 class PDF::SEPAMandateTest < ActiveSupport::TestCase
@@ -87,5 +88,123 @@ class PDF::SEPAMandateTest < ActiveSupport::TestCase
       assert bytes.start_with?("%PDF-")
       assert_equal 1, pdf_page_count(bytes)
     end
+  end
+
+  test "embeds org logo when rendering inside a transaction before the PDF variant exists" do
+    attach_valid_logo
+    assert_empty Current.org.logo.blob.variant_records
+
+    mandate = create_sepa_mandate
+    html = nil
+    pdf_bytes = nil
+
+    assert_enqueued_with(job: ActiveStorage::TransformJob) do
+      ActiveRecord::Base.transaction do
+        html = with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render_html } }
+        pdf_bytes = with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render } }
+      end
+    end
+
+    logo_bytes = extract_logo_bytes(html)
+    logo_image = ChunkyPNG::Image.from_blob(logo_bytes)
+    assert pdf_bytes.start_with?("%PDF-")
+    assert_equal 480, logo_image.width
+    assert_equal 480, logo_image.height
+    assert_not_equal File.binread(Rails.root.join("app/assets/images/logo.png")), logo_bytes
+    assert_not_equal PDF::Base::TEST_LOGO_PNG, logo_bytes
+
+    perform_enqueued_jobs only: ActiveStorage::TransformJob
+
+    variant = Current.org.logo.variant(:pdf)
+    assert variant.processed?
+    assert_equal variant.download, logo_bytes
+  end
+
+  test "creates SEPA mandate PDF with newly attached org logo inside save transaction" do
+    attach_valid_logo
+    assert_empty Current.org.logo.blob.variant_records
+
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    enable_sepa_mandate_pdf
+
+    mandate = with_pdf_images do
+      SEPAMandate.create!(
+        member: member,
+        iban: "DE21500500009876543210",
+        umr: "UMR-#{SecureRandom.hex(4)}",
+        signed_on: Date.new(2026, 8, 11),
+        source: "admin")
+    end
+
+    assert mandate.pdf.attached?
+    assert mandate.pdf_on_storage?
+    assert mandate.pdf.download.start_with?("%PDF-")
+  ensure
+    skip_sepa_mandate_pdf
+  end
+
+  test "raises FileNotFoundError instead of substituting default logo when org logo file is missing" do
+    attach_valid_logo
+    Current.org.logo.blob.service.delete(Current.org.logo.blob.key)
+
+    mandate = create_sepa_mandate
+
+    assert_raises(ActiveStorage::FileNotFoundError) do
+      ActiveRecord::Base.transaction do
+        with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render } }
+      end
+    end
+  end
+
+  test "propagates transient Hot Cell failure when transforming logo inside a transaction" do
+    attach_valid_logo
+    mandate = create_sepa_mandate
+    previous_root = HotCell.root
+
+    Dir.mktmpdir("hc-down", "/tmp") do |empty_root|
+      HotCell.root = empty_root
+      assert_raises(CSAAdmin::ConversionTemporarilyUnavailable) do
+        ActiveRecord::Base.transaction do
+          with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render } }
+        end
+      end
+    end
+  ensure
+    HotCell.root = previous_root
+  end
+
+  private
+
+  def attach_valid_logo
+    Current.org.logo.attach(
+      io: file_fixture("logo-valid.png").open,
+      filename: "logo.png",
+      content_type: "image/png")
+    Current.org.save!
+  end
+
+  def create_sepa_mandate
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    SEPAMandate.create!(
+      member: member,
+      iban: "DE21500500009876543210",
+      umr: "UMR-#{SecureRandom.hex(4)}",
+      signed_on: Date.new(2026, 8, 11),
+      source: "admin")
+  end
+
+  def with_pdf_images
+    previous = Thread.current[:render_pdf_images]
+    Thread.current[:render_pdf_images] = true
+    yield
+  ensure
+    Thread.current[:render_pdf_images] = previous
+  end
+
+  def extract_logo_bytes(html)
+    src = Nokogiri::HTML5.parse(html).at_css("img.sepa-logo")["src"]
+    Base64.decode64(src.sub(/\Adata:[^;]+;base64,/, ""))
   end
 end

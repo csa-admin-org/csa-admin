@@ -93,7 +93,9 @@ class Organization < ApplicationRecord
   encrypts :api_token
   encrypts :icalendar_auth_token
 
-  has_one_attached :logo
+  has_one_attached :logo do |attachable|
+    attachable.variant :pdf, resize_to_limit: [ 480, 480 ], process: :later
+  end
   has_many_attached :invoice_logos
 
   validates :name, presence: true

@@ -47,7 +47,7 @@ module PDF
         footnotes: build_footnotes,
         footer_logos: invoice_footer_logo_data_uris,
         footer_text: Current.org.invoice_footer,
-        org_logo_uri: org_logo_data_uri(size: 110),
+        org_logo_uri: org_logo_data_uri,
         payment_mode: mode,
         payment: build_payment_data(mode)
       }
@@ -652,8 +652,7 @@ module PDF
     def invoice_footer_logo_data_uris
       @invoice_footer_logo_data_uris ||=
         invoice_footer_logos.filter_map do |invoice_logo|
-          blob = invoice_logo.variant(resize_to_limit: [ 135, 135 ]).processed
-          bytes_data_uri(blob.download, content_type: blob.content_type || "image/png")
+          variant_data_uri(invoice_logo, resize_to_limit: [ 135, 135 ])
         rescue CSAAdmin::UnprocessableUpload => e
           Rails.logger.error "Failed to process logo ID #{invoice_logo.id}: #{e.message}"
           nil

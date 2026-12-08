@@ -27,7 +27,7 @@ module PDF
 
     def view_assigns
       {
-        logo_data_uri: org_logo_data_uri(size: 160),
+        logo_data_uri: org_logo_data_uri,
         summary_rows: build_summary_rows,
         authorisation: I18n.t("sepa_mandate.authorisation", **mandate_interpolations),
         refund_notice: I18n.t("sepa_mandate.refund_notice", **mandate_interpolations)

@@ -100,4 +100,19 @@ class Organization::LogoTest < ActiveSupport::TestCase
   test "does not validate logo when no new blob is attached" do
     assert Current.org.valid?
   end
+
+  test "pre-generates the 480px PDF variant after logo upload" do
+    perform_enqueued_jobs only: [ ActiveStorage::CreateVariantsJob, ActiveStorage::TransformJob ] do
+      Current.org.logo.attach(
+        io: file_fixture("logo-valid.png").open,
+        filename: "logo.png",
+        content_type: "image/png")
+      Current.org.save!
+    end
+
+    variant = Current.org.logo.variant(:pdf)
+    assert variant.processed?
+    assert Current.org.logo.variant(resize_to_limit: [ 480, 480 ]).processed?
+    assert variant.image.blob.service.exist?(variant.image.blob.key)
+  end
 end

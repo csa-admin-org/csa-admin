@@ -56,7 +56,7 @@ module Demo::Seeder::Cleanup
 
   def delete_transactional_records!
     purge_non_logo_attachments!
-    Current.org.logo.variant(resize_to_limit: [ 330, 330 ]).processed.download
+    Current.org.logo.variant(:pdf).processed.download
 
     ::Shop::OrderItem.delete_all
     ::Shop::Order.delete_all
