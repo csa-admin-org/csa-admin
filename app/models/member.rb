@@ -208,7 +208,7 @@ class Member < ApplicationRecord
   end
 
   def can_re_register?
-    (inactive? || support?) &&
+    (inactive? || support? || (active? && use_shop_depot? && !membership_request?)) &&
       current_or_future_membership.nil? &&
       Current.org.member_form_mode == "membership" &&
       BasketSize.visible.exists?

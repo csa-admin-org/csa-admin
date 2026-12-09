@@ -513,6 +513,61 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, member.memberships.count
   end
 
+  test "show offers reject instead of deactivate or delete for a pending shop-depot re-registration" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    member = members(:mary)
+    member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+
+    login admins(:super)
+    get member_path(member)
+
+    assert_response :success
+    assert_select "form[action=?] button", validate_member_path(member)
+    assert_select "form[action=?] button", reject_member_path(member)
+    assert_select "form[action=?]", deactivate_member_path(member), count: 0
+    assert_select "form[action=?] input[name=_method][value=delete]", member_path(member), count: 0
+
+    post reject_member_path(member)
+
+    assert_redirected_to member_path(member)
+    member.reload
+    assert member.active?
+    assert_equal depots(:farm).id, member.shop_depot_id
+    assert_equal delivery_cycles(:mondays).id, member.shop_delivery_cycle_id
+    assert_nil member.waiting_basket_size_id
+    assert_nil member.waiting_depot_id
+  end
+
+  test "show keeps delete for a brand-new pending signup" do
+    travel_to "2024-05-01"
+    member = create_member(
+      state: "pending",
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm))
+
+    login admins(:super)
+    get member_path(member)
+
+    assert_response :success
+    assert_select "form[action=?] button", validate_member_path(member)
+    assert_select "form[action=?] button", deactivate_member_path(member)
+    assert_select "form[action=?] input[name=_method][value=delete]", member_path(member)
+    assert_select "form[action=?]", reject_member_path(member), count: 0
+
+    assert_difference "Member.count", -1 do
+      delete member_path(member)
+    end
+  end
+
   test "show disables validation when a direct start would collide with the fiscal year" do
     travel_to "2024-05-01"
     member = members(:aria)

@@ -76,6 +76,21 @@ class Members::MembershipsTest < ApplicationSystemTestCase
     assert_text "Subscribe"
   end
 
+  test "active shop-depot member without membership sees subscribe link" do
+    org(features: Current.org.features | [ :shop ])
+    deliveries(:monday_1).update!(shop_open: true)
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    login(member.reload)
+
+    visit "/memberships"
+
+    assert_equal "/memberships", current_path
+    assert_text "You don't have a membership yet."
+    assert_text "Subscribe"
+    assert_selector "[data-test-shop-menu]"
+  end
+
   test "past membership offers subscribe again" do
     travel_to "2024-05-01"
     create_membership(

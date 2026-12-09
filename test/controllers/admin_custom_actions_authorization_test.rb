@@ -54,6 +54,7 @@ class AdminCustomActionsAuthorizationTest < ActionDispatch::IntegrationTest
       [ :post, cancel_keep_support_membership_path(membership) ],
       # Member
       [ :post, validate_member_path(member) ],
+      [ :post, reject_member_path(member) ],
       [ :post, deactivate_member_path(member) ],
       [ :post, create_membership_member_path(member) ],
       [ :post, disable_sepa_member_path(member) ],

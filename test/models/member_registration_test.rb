@@ -250,6 +250,136 @@ class MemberRegistrationTest < ActiveSupport::TestCase
     end
   end
 
+  test "matching active shop-depot member becomes pending and keeps shop depot on public re-registration" do
+    admin = admins(:ultra)
+    admin.update!(notifications: %w[ new_registration ])
+    org(features: Current.org.features | [ :shop ])
+    mail_templates(:member_activated).update!(active: true)
+    mail_templates(:member_shop_depot_activated).update!(active: true)
+
+    shop_member = members(:mary)
+    shop_member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    perform_enqueued_jobs
+    AdminMailer.deliveries.clear
+    MemberMailer.deliveries.clear
+
+    email = shop_member.emails_array.first
+    member = build_member(emails: email)
+
+    assert_no_difference -> { MailDelivery.where(mailable_type: "Member").count } do
+      assert_no_difference "Member.count" do
+        assert_changes -> { shop_member.reload.state }, from: "active", to: "pending" do
+          member = register(member, {
+            name: "Mary Shop",
+            waiting_basket_size_id: basket_sizes(:small).id,
+            waiting_depot_id: depots(:bakery).id,
+            shop_depot_id: nil
+          })
+        end
+      end
+    end
+
+    assert member.persisted?
+    assert_equal shop_member.id, member.id
+    assert_equal "Mary Shop", member.name
+    assert_equal basket_sizes(:small).id, member.waiting_basket_size_id
+    assert_equal depots(:bakery).id, member.waiting_depot_id
+    assert_equal depots(:farm).id, member.shop_depot_id
+    assert_equal delivery_cycles(:mondays).id, member.shop_delivery_cycle_id
+
+    perform_enqueued_jobs
+    assert_equal 1, ActionMailer::Base.deliveries.size
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal "New re-registration", mail.subject
+    assert_equal [ admin.email ], mail.to
+    assert_includes mail.body.encoded, "An existing member"
+  end
+
+  test "persisted active shop-depot member re-registers and keeps shop depot" do
+    admin = admins(:ultra)
+    admin.update!(notifications: %w[ new_registration ])
+    org(features: Current.org.features | [ :shop ])
+    mail_templates(:member_activated).update!(active: true)
+    mail_templates(:member_shop_depot_activated).update!(active: true)
+
+    member = members(:mary)
+    member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    perform_enqueued_jobs
+    AdminMailer.deliveries.clear
+    MemberMailer.deliveries.clear
+
+    member.public_create = true
+
+    assert_no_difference -> { MailDelivery.where(mailable_type: "Member").count } do
+      assert_no_difference "Member.count" do
+        assert_changes -> { member.reload.state }, from: "active", to: "pending" do
+          member = register(member, {
+            name: "Mary Shop",
+            phones: "+41 79 142 42 42",
+            waiting_basket_size_id: basket_sizes(:small).id,
+            waiting_depot_id: depots(:bakery).id,
+            terms_of_service: "1"
+          })
+        end
+      end
+    end
+
+    assert_equal depots(:farm).id, member.shop_depot_id
+    assert_equal delivery_cycles(:mondays).id, member.shop_delivery_cycle_id
+    assert_equal basket_sizes(:small).id, member.waiting_basket_size_id
+
+    perform_enqueued_jobs
+    assert_equal 1, ActionMailer::Base.deliveries.size
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal "New re-registration", mail.subject
+    assert_equal [ admin.email ], mail.to
+  end
+
+  test "active shop-depot member is not re-registered in shop form mode" do
+    org(member_form_mode: "shop")
+    shop_member = members(:mary)
+    shop_member.update!(shop_depot: depots(:farm))
+    member = build_member(emails: shop_member.emails_array.first, shop_depot_id: depots(:bakery).id)
+
+    assert_no_difference "Member.count" do
+      assert_no_changes -> { shop_member.reload.state } do
+        member = register(member, { shop_depot_id: depots(:bakery).id })
+      end
+    end
+
+    assert_includes member.errors[:emails], "has already been taken"
+  end
+
+  test "active shop-depot member already on waiting list is not re-registered" do
+    member = members(:aria)
+    member.update!(shop_depot: depots(:farm))
+    assert member.reload.active?
+
+    submitted = build_member(emails: member.emails_array.first)
+    assert_no_changes -> { member.reload.state } do
+      submitted = register(submitted, { waiting_basket_size_id: basket_sizes(:small).id })
+    end
+
+    assert_includes submitted.errors[:emails], "has already been taken"
+  end
+
+  test "active member with membership and shop depot column is not re-registered" do
+    travel_to "2024-01-01"
+    member = members(:john)
+    member.update_columns(shop_depot_id: depots(:farm).id)
+
+    submitted = build_member(emails: member.emails_array.first)
+    assert_no_changes -> { member.reload.state } do
+      submitted = register(submitted, { waiting_basket_size_id: basket_sizes(:small).id })
+    end
+
+    assert_includes submitted.errors[:emails], "has already been taken"
+  end
+
   test "persisted public_create update requires a complete membership request" do
     member = members(:mary)
     member.public_create = true

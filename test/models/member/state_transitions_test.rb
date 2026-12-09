@@ -661,6 +661,163 @@ class Member::StateTransitionsTest < ActiveSupport::TestCase
     assert_not member.can_deactivate?
   end
 
+  test "reject! restores an active shop-depot member without clearing shop depot or sending emails" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    mail_templates(:member_validated).update!(active: true)
+    mail_templates(:member_activated).update!(active: true)
+    mail_templates(:member_shop_depot_activated).update!(active: true)
+
+    member = members(:mary)
+    member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    original_activated_at = 2.months.ago.change(usec: 0)
+    member.update_columns(activated_at: original_activated_at)
+    perform_enqueued_jobs
+    MemberMailer.deliveries.clear
+
+    promotion = Promotion.create!(name: "Welcome", amount: 15)
+    registration = MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }, promotion: promotion)
+    assert registration.save
+    member.reload
+    claim = member.promotion_claims.last
+    assert_not claim.voided?
+
+    assert member.pending?
+    assert member.can_reject?
+    assert_not member.can_deactivate?
+    assert_raises(InvalidTransitionError) { member.deactivate! }
+
+    assert_no_difference -> { MailDelivery.where(mailable_type: "Member").count } do
+      assert_changes -> { member.state }, from: "pending", to: "active" do
+        member.reject!
+      end
+    end
+
+    member.reload
+    assert member.active?
+    assert_equal depots(:farm).id, member.shop_depot_id
+    assert_equal delivery_cycles(:mondays).id, member.shop_delivery_cycle_id
+    assert_equal original_activated_at, member.activated_at
+    assert_nil member.waiting_basket_size_id
+    assert_nil member.waiting_depot_id
+    assert_nil member.waiting_delivery_cycle_id
+    assert_nil member.waiting_billing_year_division
+    assert_nil member.waiting_started_at
+    assert_nil member.waiting_promotion_id
+    assert claim.reload.voided?
+    assert member.can_deactivate?
+  end
+
+  test "reject! raises for brand-new pending members" do
+    membership_signup = create_member(
+      state: "pending",
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm))
+    assert_not membership_signup.can_reject?
+    assert_raises(InvalidTransitionError) { membership_signup.reject! }
+
+    shop_signup = create_member(
+      state: "pending",
+      shop_depot: depots(:farm),
+      waiting_basket_size: nil,
+      waiting_depot: nil)
+    assert_not shop_signup.can_reject?
+    assert_raises(InvalidTransitionError) { shop_signup.reject! }
+  end
+
+  test "validate! without start date on pending shop-depot re-registration activates and keeps shop depot and waiting request without shop email" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    admin = admins(:super)
+    mail_templates(:member_validated).update!(active: true)
+    mail_templates(:member_activated).update!(active: true)
+    mail_templates(:member_shop_depot_activated).update!(active: true)
+
+    member = members(:mary)
+    member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    original_activated_at = 2.months.ago.change(usec: 0)
+    member.update_columns(activated_at: original_activated_at)
+    perform_enqueued_jobs
+
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload
+
+    assert_difference -> { member_mail_delivery_count("validated") }, 1 do
+      assert_no_difference -> { member_mail_delivery_count("shop_depot_activated") } do
+        assert_no_difference -> { member_mail_delivery_count("activated") } do
+          assert_changes -> { member.state }, from: "pending", to: "active" do
+            member.validate!(admin)
+          end
+        end
+      end
+    end
+
+    member.reload
+    assert member.active?
+    assert_equal depots(:farm).id, member.shop_depot_id
+    assert_equal delivery_cycles(:mondays).id, member.shop_delivery_cycle_id
+    assert_equal original_activated_at, member.activated_at
+    assert_equal basket_sizes(:small).id, member.waiting_basket_size_id
+    assert_equal depots(:bakery).id, member.waiting_depot_id
+    assert_equal delivery_cycles(:thursdays).id, member.waiting_delivery_cycle_id
+    assert member.waiting_started_at.present?
+    assert_equal admin, member.validator
+    assert member.validated_at.present?
+  end
+
+  test "validate! with direct membership on pending shop-depot re-registration creates membership and sends member_activated only" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    admin = admins(:super)
+    mail_templates(:member_validated).update!(active: true)
+    mail_templates(:member_activated).update!(active: true)
+    mail_templates(:member_shop_depot_activated).update!(active: true)
+
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    member.update_columns(activated_at: 2.months.ago)
+    perform_enqueued_jobs
+
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:farm).id,
+      waiting_delivery_cycle_id: delivery_cycles(:mondays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.update!(waiting_membership_started_on: Date.new(2024, 5, 6))
+    member.reload
+
+    assert_difference -> { member_mail_delivery_count("activated") }, 1 do
+      assert_no_difference -> { member_mail_delivery_count("shop_depot_activated") } do
+        assert_no_difference -> { member_mail_delivery_count("validated") } do
+          assert_difference "Membership.count", 1 do
+            member.validate!(admin)
+          end
+        end
+      end
+    end
+
+    member.reload
+    assert member.active?
+    assert_nil member.waiting_basket_size_id
+    assert_nil member.waiting_depot_id
+    assert member.current_or_future_membership.present?
+  end
+
   private
 
   def past_ended_membership!(member)

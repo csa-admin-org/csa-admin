@@ -101,6 +101,7 @@ class Ability
       writable_models += models_for(:member)
 
       can :validate, Member, pending?: true
+      can :reject, Member, can_reject?: true
       can :deactivate, Member, can_deactivate?: true
       can :disable_sepa, Member, can_disable_sepa?: true
       can :resend_welcome_email, Member

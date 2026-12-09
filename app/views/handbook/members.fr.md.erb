@@ -9,9 +9,11 @@ Un membre est créé via le [formulaire d'inscription](<%= new_members_member_ur
 
 ### À valider {#to-validate}
 
-Les personnes qui soumettent le [formulaire d'inscription](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) sont ajoutées dans [la liste des membres à valider](/members?scope=pending), qu'il s'agisse de nouveaux membres ou de membres existants inactifs ou support qui se réinscrivent. Elles doivent être validées par un administrateur afin de s'assurer que les informations soient correctes.
+Les personnes qui soumettent le [formulaire d'inscription](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) sont ajoutées dans [la liste des membres à valider](/members?scope=pending), qu'il s'agisse de nouveaux membres, de membres existants inactifs ou support qui se réinscrivent, ou de membres actifs n'ayant qu'un dépôt d'épicerie qui demandent un abonnement. Elles doivent être validées par un administrateur afin de s'assurer que les informations soient correctes.
 
-Si l'e-mail saisi correspond à un membre existant inactif ou support, sa fiche est réutilisée et repasse au statut "À valider" au lieu de créer un doublon. Voir la [page du formulaire d'inscription](/handbook/registration#validation-reregistration) pour le fonctionnement détaillé de la réinscription.
+Si l'e-mail saisi correspond à un membre existant inactif, support ou actif n'ayant qu'un dépôt d'épicerie (sans abonnement en cours ou futur ni demande d'abonnement ouverte), sa fiche est réutilisée et repasse au statut "À valider" au lieu de créer un doublon. Voir la [page du formulaire d'inscription](/handbook/registration#validation-reregistration) pour le fonctionnement détaillé de la réinscription.
+
+Sur une réinscription à valider d'un membre actif avec un dépôt d'épicerie, le bouton "Refuser" remplace "Désactiver" et "Supprimer". Cliquer sur "Refuser" refuse la demande d'abonnement, remet le membre actif, conserve son dépôt d'épicerie et son cycle de livraisons de l'épicerie, et n'envoie aucun e-mail.
 
 Une inscription sans demande d'abonnement devient un membre support lors de sa validation. Il est possible d'envoyer automatiquement un e-mail de bienvenue lors de la validation d'un membre en paramétrant [le modèle d’e-mail "Membre validé"](/mail_templates/member_validated).
 

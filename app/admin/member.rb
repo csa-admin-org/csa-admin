@@ -1152,6 +1152,10 @@ ActiveAdmin.register Member do
       data: (resource.validation_creates_membership? ? { confirm: t("active_admin.shared.action_items.activate_confirm") } : {})
   end
 
+  action_item :reject, only: :show, if: -> { authorized?(:reject, resource) } do
+    action_button t(".reject"), reject_member_path(resource), icon: "x", class: "destructive"
+  end
+
   action_item :deactivate, only: :show, if: -> { authorized?(:deactivate, resource) } do
     action_button t(".deactivate"), deactivate_member_path(resource), icon: "circle-off", class: "destructive"
   end
@@ -1239,6 +1243,11 @@ ActiveAdmin.register Member do
             billed_extra: payload[:billed_extra].to_s
           })
       }, layout: false
+  end
+
+  member_action :reject, method: :post do
+    resource.reject!
+    redirect_to member_path(resource)
   end
 
   member_action :deactivate, method: :post do

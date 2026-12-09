@@ -8,9 +8,11 @@ Ein Mitglied wird über das [Anmeldeformular](<%= new_members_member_url(subdoma
 
 ### Zu bestätigen {#to-validate}
 
-Personen, die das [Anmeldeformular](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) einreichen, werden [der Liste der zu bestätigenden Mitglieder](/members?scope=pending) hinzugefügt, egal ob sie ganz neue Mitglieder sind oder bestehende inaktive oder Support-Mitglieder, die sich erneut anmelden. Sie müssen von einem Administrator bestätigt werden, um sicherzustellen, dass alle Informationen korrekt sind.
+Personen, die das [Anmeldeformular](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) einreichen, werden [der Liste der zu bestätigenden Mitglieder](/members?scope=pending) hinzugefügt, egal ob sie ganz neue Mitglieder sind, bestehende inaktive oder Support-Mitglieder, die sich erneut anmelden, oder aktive Mitglieder mit nur einem Hofladendepot, die sich für ein Abonnement anmelden. Sie müssen von einem Administrator bestätigt werden, um sicherzustellen, dass alle Informationen korrekt sind.
 
-Wenn die eingegebene E-Mail-Adresse einem bestehenden inaktiven oder Support-Mitglied entspricht, wird der bestehende Mitgliedsdatensatz wiederverwendet und zurück in diesen Status "Zu bestätigen" verschoben, statt ein Duplikat zu erstellen. Auf der [Seite zum Anmeldeformular](/handbook/registration#validation-reregistration) findest Du den detaillierten Ablauf der erneuten Anmeldung.
+Wenn die eingegebene E-Mail-Adresse einem bestehenden inaktiven Mitglied, Support-Mitglied oder aktiven Mitglied mit nur einem Hofladendepot (ohne laufendes oder zukünftiges Abonnement und ohne offene Abonnementsanfrage) entspricht, wird der bestehende Mitgliedsdatensatz wiederverwendet und zurück in diesen Status "Zu bestätigen" verschoben, statt ein Duplikat zu erstellen. Auf der [Seite zum Anmeldeformular](/handbook/registration#validation-reregistration) findest Du den detaillierten Ablauf der erneuten Anmeldung.
+
+Bei einer zu bestätigenden erneuten Anmeldung eines aktiven Mitglieds mit nur einem Hofladendepot ersetzt die Schaltfläche "Ablehnen" die Schaltflächen "Deaktivieren" und "Löschen". Ein Klick auf "Ablehnen" lehnt die Abonnementsanfrage ab, setzt das Mitglied wieder auf aktiv, behält das Hofladendepot und den Hofladen-Lieferzyklus bei und sendet keine E-Mail.
 
 Eine Anmeldung ohne Abonnementsanfrage wird beim Bestätigen zu einem Support-Mitglied. Es ist möglich, beim Bestätigen eines Mitglieds automatisch eine Willkommens-E-Mail zu senden, indem [die E-Mail-Vorlage "Mitglied bestätigt"](/mail_templates/member_validated) konfiguriert wird.
 

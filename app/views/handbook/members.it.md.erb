@@ -8,9 +8,11 @@ Un socio viene creato tramite il [formulario d'iscrizione](<%= new_members_membe
 
 ### Da confermare {#to-validate}
 
-Le persone che presentano il [formulario d'iscrizione](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) vengono aggiunte [all'elenco dei soci da confermare](/members?scope=pending), che si tratti di nuovi soci o di soci esistenti inattivi o di supporto che si iscrivono di nuovo. Devono essere confermate da un amministratore per assicurarsi che le informazioni siano corrette.
+Le persone che presentano il [formulario d'iscrizione](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) vengono aggiunte [all'elenco dei soci da confermare](/members?scope=pending), che si tratti di nuovi soci, di soci esistenti inattivi o di supporto che si iscrivono di nuovo, o di soci attivi solo con un deposito della bottega che richiedono un abbonamento. Devono essere confermate da un amministratore per assicurarsi che le informazioni siano corrette.
 
-Se l'email inserita corrisponde a un socio esistente inattivo o di supporto, la sua scheda viene riutilizzata e riportata allo stato "Da confermare" invece di creare un duplicato. Vedi la [pagina del formulario d'iscrizione](/handbook/registration#validation-reregistration) per il funzionamento dettagliato della reiscrizione.
+Se l'email inserita corrisponde a un socio esistente inattivo, di supporto o attivo solo con un deposito della bottega (senza abbonamento in corso o futuro né richiesta di abbonamento aperta), la sua scheda viene riutilizzata e riportata allo stato "Da confermare" invece di creare un duplicato. Vedi la [pagina del formulario d'iscrizione](/handbook/registration#validation-reregistration) per il funzionamento dettagliato della reiscrizione.
+
+Per una reiscrizione da confermare di un socio attivo solo con un deposito della bottega, il pulsante "Rifiutare" sostituisce "Disattivare" e "Cancellare". Cliccare su "Rifiutare" rifiuta la richiesta di abbonamento, riporta il socio allo stato attivo, mantiene il deposito della bottega e il ciclo di consegne della bottega, e non invia alcuna email.
 
 Chi si iscrive senza richiesta di abbonamento diventa un socio di supporto al momento della conferma. Puoi inviare automaticamente un'email di benvenuto configurando [il modello di email "Socio confermato"](/mail_templates/member_validated).
 

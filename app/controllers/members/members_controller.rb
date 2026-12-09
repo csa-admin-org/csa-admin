@@ -139,6 +139,7 @@ class Members::MembersController < Members::BaseController
       permitted.delete(:waiting_price_reduction_id)
       permitted.delete(:member_cards_attributes)
     end
+    permitted.delete(:shop_depot_id) unless Current.org.member_form_mode == "shop"
     permitted.delete(:annual_fee) unless Current.org.feature?("annual_fee")
     permitted.delete(:desired_shares_number) unless Current.org.feature?("shares")
     permitted

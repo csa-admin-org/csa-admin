@@ -152,6 +152,34 @@ class MemberTest < ActiveSupport::TestCase
     assert_not members(:mary).reload.can_re_register?
   end
 
+  test "can_re_register? is true for an active member with only a shop depot" do
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    assert member.reload.active?
+
+    assert member.can_re_register?
+
+    org(member_form_mode: "shop")
+    assert_not member.can_re_register?
+  end
+
+  test "can_re_register? is false for an active shop-depot member who already has a waiting request" do
+    member = members(:aria)
+    member.update!(shop_depot: depots(:farm))
+    assert member.reload.active?
+    assert member.membership_request?
+
+    assert_not member.can_re_register?
+  end
+
+  test "can_re_register? is false for an active member with a shop depot and a current or future membership" do
+    travel_to "2024-01-01"
+    member = members(:john)
+    member.update_columns(shop_depot_id: depots(:farm).id)
+
+    assert_not member.reload.can_re_register?
+  end
+
   test "required profession mode on public create" do
     member = build_member(public_create: true, profession: nil, waiting_basket_size_id: 0)
     org(member_profession_form_mode: "visible")

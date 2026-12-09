@@ -175,6 +175,35 @@ class Member::DiscardableTest < ActiveSupport::TestCase
     assert member.can_delete?
   end
 
+  test "can_delete? returns true for brand-new pending shop-only signup" do
+    member = create_member(
+      state: "pending",
+      shop_depot: depots(:farm),
+      waiting_basket_size: nil,
+      waiting_depot: nil)
+    assert member.pending?
+    assert member.can_delete?
+
+    assert_difference "Member.count", -1 do
+      member.destroy
+    end
+  end
+
+  test "can_delete? returns false for pending shop-depot re-registration" do
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:farm).id
+    }).save
+    member.reload
+
+    assert member.pending?
+    assert_not member.can_delete?
+    assert_not member.can_destroy?
+    assert_raises(RuntimeError) { member.destroy }
+  end
+
   test "can_delete? returns true for inactive member without related billing records" do
     member = members(:mary)
     assert member.inactive?

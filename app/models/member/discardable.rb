@@ -32,11 +32,11 @@ module Member::Discardable
   end
 
   def can_delete?
-    pending? || (inactive? &&
+    ((pending? && !pending_shop_depot_re_registration? && !activated_at?) || inactive?) &&
       memberships.none? &&
       invoices.none? &&
       payments.none? &&
-      shop_orders.none?)
+      shop_orders.none?
   end
 
   def can_destroy?

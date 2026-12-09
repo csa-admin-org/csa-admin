@@ -154,6 +154,97 @@ class Members::MembersTest < ApplicationSystemTestCase
     assert_selector "nav", text: member.name
   end
 
+  test "active shop-depot member can re-register by email on public form and keeps shop depot" do
+    org(features: Current.org.features | [ :shop ])
+    admins(:super).update(notifications: [ "new_registration" ])
+    member = members(:mary)
+    member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    perform_enqueued_jobs
+    AdminMailer.deliveries.clear
+    MemberMailer.deliveries.clear
+
+    visit "/new"
+
+    fill_in "Name", with: "Mary Shop"
+    fill_in "Address", with: "Nowhere Street 47"
+    fill_in "ZIP", with: "2042"
+    fill_in "City", with: "Moon City"
+    select "Switzerland", from: "Country"
+    fill_in "Email(s)", with: "mary@doe.com"
+    fill_in "Phone(s)", with: "077 142 42 42"
+
+    choose "Small basket"
+    choose "Base price"
+    choose "Bakery"
+    choose "Thursdays"
+    choose "Annual"
+    check "I have read and agree to the rules."
+    fill_in_cap
+
+    assert_no_difference "Member.count" do
+      assert_changes -> { member.reload.state }, from: "active", to: "pending" do
+        click_button "Submit"
+      end
+    end
+
+    assert_text "Thank you for your registration!"
+    assert_equal farm_id, member.shop_depot_id
+    assert_equal mondays_id, member.shop_delivery_cycle_id
+    assert_equal small_id, member.waiting_basket_size_id
+    assert_equal bakery_id, member.waiting_depot_id
+
+    assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
+      perform_enqueued_jobs
+    end
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal "New re-registration", mail.subject
+    assert_equal [ admins(:super).email ], mail.to
+    assert_includes mail.body.encoded, "An existing member, Mary Shop, has re-registered!"
+  end
+
+  test "logged-in active shop-depot member can re-register and still access the shop while pending" do
+    org(features: Current.org.features | [ :shop ])
+    deliveries(:monday_1).update!(shop_open: true)
+    member = members(:mary)
+    member.update!(
+      shop_depot: depots(:farm),
+      shop_delivery_cycle: delivery_cycles(:mondays))
+    login(member)
+
+    visit "/memberships"
+    assert_text "You don't have a membership yet."
+    click_on "Subscribe"
+
+    assert_equal "/new", current_path
+    fill_in "Phone(s)", with: "077 142 42 42"
+    choose "Small basket"
+    choose "Base price"
+    choose "Bakery"
+    choose "Thursdays"
+    choose "Annual"
+    check "I have read and agree to the rules."
+    click_on "Submit"
+
+    assert_equal "/memberships", current_path
+    assert_text "Your request has been received and will be reviewed shortly."
+    assert_no_text "Subscribe"
+
+    member.reload
+    assert member.pending?
+    assert_equal farm_id, member.shop_depot_id
+    assert_equal mondays_id, member.shop_delivery_cycle_id
+    assert_equal small_id, member.waiting_basket_size_id
+
+    # Shop remains reachable while registration is pending
+    visit "/shop"
+    assert_equal "/shop", current_path
+    assert_text "Delivery of Monday 1 April 2024"
+    assert_text "Available products"
+    assert_selector "[data-test-shop-menu]"
+  end
+
   test "does not allow existing active member" do
     visit "/new"
 

@@ -8,9 +8,11 @@ Een lid wordt aangemaakt via het [registratieformulier](<%= new_members_member_u
 
 ### Te valideren {#to-validate}
 
-Personen die het [registratieformulier](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) indienen, worden toegevoegd aan [de lijst met te valideren leden](/members?scope=pending), of het nu gaat om nieuwe leden of bestaande inactieve of ondersteunende leden die zich opnieuw registreren. Ze moeten worden gevalideerd door een beheerder om ervoor te zorgen dat alle informatie correct is.
+Personen die het [registratieformulier](<%= new_members_member_url(subdomain: Current.org.members_subdomain) %>) indienen, worden toegevoegd aan [de lijst met te valideren leden](/members?scope=pending), of het nu gaat om nieuwe leden, bestaande inactieve of ondersteunende leden die zich opnieuw registreren, of actieve leden met alleen een winkeldepot die zich voor een lidmaatschap aanmelden. Ze moeten worden gevalideerd door een beheerder om ervoor te zorgen dat alle informatie correct is.
 
-Als het ingevoerde e-mailadres overeenkomt met een bestaand inactief of ondersteunend lid, wordt de bestaande lidfiche hergebruikt en teruggezet naar de status "Te valideren" in plaats van een duplicaat aan te maken. Zie de [pagina over het registratieformulier](/handbook/registration#validation-reregistration) voor de gedetailleerde workflow voor herregistratie.
+Als het ingevoerde e-mailadres overeenkomt met een bestaand inactief lid, ondersteunend lid of actief lid met alleen een winkeldepot (zonder huidig of toekomstig lidmaatschap en zonder openstaande lidmaatschapsaanvraag), wordt de bestaande lidfiche hergebruikt en teruggezet naar de status "Te valideren" in plaats van een duplicaat aan te maken. Zie de [pagina over het registratieformulier](/handbook/registration#validation-reregistration) voor de gedetailleerde workflow voor herregistratie.
+
+Bij een te valideren herregistratie van een actief lid met alleen een winkeldepot vervangt de knop "Afwijzen" de knoppen "Deactiveren" en "Verwijderen". Klikken op "Afwijzen" weigert de lidmaatschapsaanvraag, zet het lid terug op actief, behoudt het winkeldepot en de leveringscyclus van de winkel, en verstuurt geen e-mail.
 
 Een registratie zonder lidmaatschapsaanvraag wordt bij validatie een ondersteunend lid. Het is mogelijk om automatisch een welkomste-mail te verzenden bij het valideren van een lid door [de "Lid gevalideerd" e-mailsjabloon](/mail_templates/member_validated) te configureren.
 

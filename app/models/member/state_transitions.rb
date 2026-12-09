@@ -65,6 +65,23 @@ module Member::StateTransitions
     save!
   end
 
+  def reject!
+    invalid_transition(:reject!) unless can_reject?
+
+    clear_waiting_membership_attributes
+    self.waiting_promotion_id = nil
+    self.state = Member::ACTIVE_STATE
+    save!
+  end
+
+  def can_reject?
+    pending_shop_depot_re_registration?
+  end
+
+  def pending_shop_depot_re_registration?
+    pending? && use_shop_depot? && (membership_request? || !waiting_basket_size_id.nil?)
+  end
+
   def deactivate!
     invalid_transition(:deactivate!) unless can_deactivate?
 
@@ -86,7 +103,7 @@ module Member::StateTransitions
   end
 
   def can_deactivate?
-    !inactive? && (
+    !inactive? && !pending_shop_depot_re_registration? && (
       waiting?
       || support?
       || (!support? && !current_or_future_membership)
@@ -149,23 +166,38 @@ module Member::StateTransitions
 
   def validate_into_waiting_list!
     self.waiting_started_at ||= Time.current
-    self.state = Member::WAITING_STATE
+    if shop_depot
+      self.state = Member::ACTIVE_STATE
+      self.activated_at ||= Time.current
+    else
+      self.state = Member::WAITING_STATE
+    end
     apply_waiting_annual_fee
     save!
     true
   end
 
   def validate_with_direct_membership!
-    self.state = Member::INACTIVE_STATE
     save!
-    create_membership_from_waiting_request!
+    membership = create_membership_from_waiting_request!
+    association(:current_or_future_membership).reset
+    activate!
+    membership
   end
 
   def validate_without_membership_request!
+    restoring_shop_member = pending_shop_depot_re_registration?
     clear_waiting_membership_attributes
-    self.state = support_after_validation? ? Member::SUPPORT_STATE : Member::INACTIVE_STATE
-    save!
-    !active?
+    if restoring_shop_member
+      self.state = Member::ACTIVE_STATE
+      self.activated_at ||= Time.current
+      save!
+      true
+    else
+      self.state = support_after_validation? ? Member::SUPPORT_STATE : Member::INACTIVE_STATE
+      save!
+      !active?
+    end
   end
 
   def waiting_list_validation?
