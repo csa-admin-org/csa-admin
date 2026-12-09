@@ -43,6 +43,35 @@ class PriceReductionTest < ActiveSupport::TestCase
     assert_equal "next.png", reduction.reload.invoice_logo.filename.to_s
   end
 
+  test "pre-generates the 135px PDF variant when attaching or replacing invoice logo" do
+    reduction = price_reduction(percentage: 10)
+
+    perform_enqueued_jobs only: [ ActiveStorage::CreateVariantsJob, ActiveStorage::TransformJob ] do
+      reduction.invoice_logo.attach(
+        io: file_fixture("logo.png").open,
+        filename: "bio-1.png",
+        content_type: "image/png")
+    end
+
+    first_blob_id = reduction.invoice_logo.blob.id
+    first_variant = reduction.invoice_logo.variant(:pdf)
+    assert first_variant.processed?
+    assert reduction.invoice_logo.variant(resize_to_limit: [ 135, 135 ]).processed?
+    assert first_variant.image.blob.service.exist?(first_variant.image.blob.key)
+
+    perform_enqueued_jobs only: [ ActiveStorage::CreateVariantsJob, ActiveStorage::TransformJob ] do
+      reduction.invoice_logo.attach(
+        io: file_fixture("logo-not-square.png").open,
+        filename: "bio-2.png",
+        content_type: "image/png")
+    end
+
+    assert_not_equal first_blob_id, reduction.reload.invoice_logo.blob.id
+    second_variant = reduction.invoice_logo.variant(:pdf)
+    assert second_variant.processed?
+    assert second_variant.image.blob.service.exist?(second_variant.image.blob.key)
+  end
+
   test "percentage cut is of the gross and rounds to five cents" do
     reduction = price_reduction(percentage: 30)
 

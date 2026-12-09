@@ -115,4 +115,43 @@ class Organization::LogoTest < ActiveSupport::TestCase
     assert Current.org.logo.variant(resize_to_limit: [ 480, 480 ]).processed?
     assert variant.image.blob.service.exist?(variant.image.blob.key)
   end
+
+  test "pre-generates the 480px PDF variant when replacing the logo" do
+    perform_enqueued_jobs only: [ ActiveStorage::CreateVariantsJob, ActiveStorage::TransformJob ] do
+      Current.org.logo.attach(
+        io: file_fixture("logo-valid.png").open,
+        filename: "logo-1.png",
+        content_type: "image/png")
+      Current.org.save!
+    end
+    previous_blob_id = Current.org.logo.blob.id
+
+    perform_enqueued_jobs only: [ ActiveStorage::CreateVariantsJob, ActiveStorage::TransformJob ] do
+      Current.org.logo.attach(
+        io: file_fixture("logo-valid.png").open,
+        filename: "logo-2.png",
+        content_type: "image/png")
+      Current.org.save!
+    end
+
+    assert_not_equal previous_blob_id, Current.org.logo.blob.id
+    variant = Current.org.logo.variant(:pdf)
+    assert variant.processed?
+    assert variant.image.blob.service.exist?(variant.image.blob.key)
+  end
+
+  test "pre-generates the 135px PDF variant after invoice logo upload" do
+    perform_enqueued_jobs only: [ ActiveStorage::CreateVariantsJob, ActiveStorage::TransformJob ] do
+      Current.org.invoice_logos.attach(
+        io: file_fixture("logo.png").open,
+        filename: "footer.png",
+        content_type: "image/png")
+    end
+
+    invoice_logo = Current.org.invoice_logos.first
+    variant = invoice_logo.variant(:pdf)
+    assert variant.processed?
+    assert invoice_logo.variant(resize_to_limit: [ 135, 135 ]).processed?
+    assert variant.image.blob.service.exist?(variant.image.blob.key)
+  end
 end

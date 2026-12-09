@@ -3,6 +3,7 @@
 module PDF
   class Base
     VIEW_PATHS = [ Rails.root.join("app/views") ].freeze
+    STALE_VARIANT_AGE = 5.minutes
     TEST_LOGO_PNG = Base64.decode64(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
     ).freeze
@@ -80,50 +81,60 @@ module PDF
 
     def variant_data_uri(attachment, transformations)
       variant = attachment.variant(transformations)
-      bytes =
-        if variant.processed?
-          download_variant_bytes(variant) || regenerate_variant_bytes(attachment, transformations, variant)
-        else
-          process_variant_bytes(variant)
-        end
+      bytes = variant_bytes(variant)
       bytes_data_uri(bytes, content_type: variant.content_type || "image/png")
     end
 
-    def download_variant_bytes(variant)
-      variant.download
-    rescue ActiveStorage::FileNotFoundError
-      nil
+    def variant_bytes(variant)
+      if variant.processed?
+        download_or_transform_variant_bytes(variant)
+      elsif ActiveStorage::Record.connection.current_transaction.joinable?
+        bytes = transform_variant_bytes(variant)
+        enqueue_variant_transform(variant)
+        bytes
+      else
+        variant.processed
+        download_or_transform_variant_bytes(variant)
+      end
     end
 
-    def regenerate_variant_bytes(attachment, transformations, variant)
+    def download_or_transform_variant_bytes(variant)
+      variant.download || raise(ActiveStorage::FileNotFoundError)
+    rescue ActiveStorage::FileNotFoundError
+      bytes = transform_variant_bytes(variant)
+      regenerate_stale_variant(variant) if stale_variant?(variant)
+      bytes
+    end
+
+    def stale_variant?(variant)
+      created_at = variant.image&.blob&.created_at
+      created_at.nil? || created_at <= STALE_VARIANT_AGE.ago
+    end
+
+    def regenerate_stale_variant(variant)
       variant.destroy
       variant.blob.variant_records.reset
-      process_variant_bytes(attachment.variant(transformations))
-    end
-
-    def process_variant_bytes(variant)
-      if ActiveStorage::Record.connection.current_transaction.joinable?
-        transform_variant_bytes(variant)
-      else
-        variant.processed.download
-      end
+      enqueue_variant_transform(variant)
     end
 
     def transform_variant_bytes(variant)
-      bytes =
-        variant.blob.open do |input|
-          variant.variation.transform(input) do |output|
-            output.binmode
-            output.rewind
-            output.read
-          end
+      variant.blob.open do |input|
+        variant.variation.transform(input) do |output|
+          output.binmode
+          output.rewind
+          output.read
         end
+      end
+    end
 
-      ActiveStorage::Record.connection.current_transaction.after_commit do
+    def enqueue_variant_transform(variant)
+      if ActiveStorage::Record.connection.current_transaction.joinable?
+        ActiveStorage::Record.connection.current_transaction.after_commit do
+          ActiveStorage::TransformJob.perform_later(variant.blob, variant.variation.transformations)
+        end
+      else
         ActiveStorage::TransformJob.perform_later(variant.blob, variant.variation.transformations)
       end
-
-      bytes
     end
 
     def asset_data_uri(path, content_type:)

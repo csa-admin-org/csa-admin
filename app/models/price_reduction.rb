@@ -12,7 +12,9 @@ class PriceReduction < ApplicationRecord
 
   translated_attributes :form_detail
 
-  has_one_attached :invoice_logo
+  has_one_attached :invoice_logo do |attachable|
+    attachable.variant :pdf, resize_to_limit: [ 135, 135 ], process: :later
+  end
 
   attr_accessor :remove_invoice_logo
 

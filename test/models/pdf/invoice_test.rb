@@ -81,7 +81,7 @@ class PDF::InvoiceTest < ActiveSupport::TestCase
     draws = invoice_image_draws(invoice).map { |draw| Digest::MD5.base64digest(draw.to_s) }
     other_draws = invoice_image_draws(invoices(:annual_fee)).map { |draw| Digest::MD5.base64digest(draw.to_s) }
     reduction_logo = Digest::MD5.base64digest(
-      reduction.invoice_logo.variant(resize_to_limit: [ 135, 135 ]).processed.download)
+      reduction.invoice_logo.variant(:pdf).processed.download)
 
     assert_equal other_draws.size + 1, draws.size
     assert_includes draws, reduction_logo
@@ -128,7 +128,7 @@ class PDF::InvoiceTest < ActiveSupport::TestCase
 
     assert_equal 1, draws.size
     perform_enqueued_jobs only: ActiveStorage::TransformJob
-    assert_equal Current.org.invoice_logos.first.variant(resize_to_limit: [ 135, 135 ]).download, draws.first
+    assert_equal Current.org.invoice_logos.first.variant(:pdf).download, draws.first
   end
 
   test "simple invoice full layout" do

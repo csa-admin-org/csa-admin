@@ -127,4 +127,94 @@ namespace :storage do
 
     puts "\nSuccessfully deleted #{count} objects from '#{tenant_name}/'."
   end
+
+  desc "Ensure PDF logo variants exist in storage for all tenants (optional TENANT=name1,name2; dry-run unless CONFIRM=1)"
+  task ensure_pdf_logo_variants: :environment do
+    Tenant.require_match!
+    confirm = ENV["CONFIRM"].in?(%w[1 true yes])
+
+    puts confirm ? "Ensuring PDF logo variants..." : "Checking PDF logo variants (dry-run)..."
+
+    Tenant.switch_each do |tenant|
+      results = ensure_tenant_pdf_logo_variants(confirm: confirm)
+      print_tenant_pdf_logo_variant_summary(tenant, results)
+    end
+
+    if confirm
+      puts "Done."
+    else
+      puts "Re-run with CONFIRM=1 to create missing and repair stale PDF logo variants."
+    end
+  end
+end
+
+def ensure_tenant_pdf_logo_variants(confirm:)
+  pdf_logo_attachments.map do |label, attachment|
+    ensure_pdf_logo_variant(label, attachment, confirm: confirm)
+  end
+end
+
+def pdf_logo_attachments
+  org = Organization.first
+  return [] unless org
+
+  attachments = []
+  attachments << [ "organization#logo", org.logo ] if org.logo.attached?
+  org.invoice_logos_attachments.includes(:blob).each do |attachment|
+    attachments << [ "organization#invoice_logos", attachment ]
+  end
+  PriceReduction.joins(:invoice_logo_attachment).includes(invoice_logo_attachment: :blob).find_each do |reduction|
+    attachments << [ "price_reduction##{reduction.id}#invoice_logo", reduction.invoice_logo ]
+  end
+  attachments
+end
+
+def ensure_pdf_logo_variant(label, attachment, confirm:)
+  blob = attachment.blob
+  unless blob.service.exist?(blob.key)
+    return { label: label, blob_id: blob.id, status: :missing_original }
+  end
+
+  variant = attachment.variant(:pdf)
+  if variant.processed?
+    if variant.image.attached? && variant.image.blob.service.exist?(variant.image.blob.key)
+      { label: label, blob_id: blob.id, status: :ok }
+    elsif confirm
+      variant.destroy
+      variant.blob.variant_records.reset
+      attachment.variant(:pdf).processed
+      { label: label, blob_id: blob.id, status: :repaired }
+    else
+      { label: label, blob_id: blob.id, status: :stale }
+    end
+  elsif confirm
+    variant.processed
+    { label: label, blob_id: blob.id, status: :created }
+  else
+    { label: label, blob_id: blob.id, status: :missing }
+  end
+rescue ActiveStorage::FileNotFoundError
+  { label: label, blob_id: blob.id, status: :missing_original }
+rescue CSAAdmin::UnprocessableUpload => e
+  { label: label, blob_id: blob.id, status: :invalid, error: e.class.name }
+end
+
+def print_tenant_pdf_logo_variant_summary(tenant, results)
+  if results.empty?
+    puts "  #{tenant}: no logos"
+    return
+  end
+
+  counts = results.group_by { |r| r[:status] }.transform_values(&:size)
+  summary = %i[ok missing stale created repaired missing_original invalid]
+    .filter_map { |status| "#{status}=#{counts[status]}" if counts[status] }
+    .join(", ")
+  puts "  #{tenant}: #{summary}"
+
+  results.each do |result|
+    next if result[:status] == :ok
+
+    detail = result[:error] ? " (#{result[:error]})" : ""
+    puts "    - #{result[:label]} (blob##{result[:blob_id]}): #{result[:status]}#{detail}"
+  end
 end

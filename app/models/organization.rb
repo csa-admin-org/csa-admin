@@ -96,7 +96,9 @@ class Organization < ApplicationRecord
   has_one_attached :logo do |attachable|
     attachable.variant :pdf, resize_to_limit: [ 480, 480 ], process: :later
   end
-  has_many_attached :invoice_logos
+  has_many_attached :invoice_logos do |attachable|
+    attachable.variant :pdf, resize_to_limit: [ 135, 135 ], process: :later
+  end
 
   validates :name, presence: true
   validates :email, presence: true

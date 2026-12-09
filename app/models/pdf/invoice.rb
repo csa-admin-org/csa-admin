@@ -652,7 +652,7 @@ module PDF
     def invoice_footer_logo_data_uris
       @invoice_footer_logo_data_uris ||=
         invoice_footer_logos.filter_map do |invoice_logo|
-          variant_data_uri(invoice_logo, resize_to_limit: [ 135, 135 ])
+          variant_data_uri(invoice_logo, :pdf)
         rescue CSAAdmin::UnprocessableUpload => e
           Rails.logger.error "Failed to process logo ID #{invoice_logo.id}: #{e.message}"
           nil
