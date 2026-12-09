@@ -82,13 +82,31 @@ module PDF
       variant = attachment.variant(transformations)
       bytes =
         if variant.processed?
-          variant.download
-        elsif ActiveStorage::Record.connection.current_transaction.joinable?
-          transform_variant_bytes(variant)
+          download_variant_bytes(variant) || regenerate_variant_bytes(attachment, transformations, variant)
         else
-          variant.processed.download
+          process_variant_bytes(variant)
         end
       bytes_data_uri(bytes, content_type: variant.content_type || "image/png")
+    end
+
+    def download_variant_bytes(variant)
+      variant.download
+    rescue ActiveStorage::FileNotFoundError
+      nil
+    end
+
+    def regenerate_variant_bytes(attachment, transformations, variant)
+      variant.destroy
+      variant.blob.variant_records.reset
+      process_variant_bytes(attachment.variant(transformations))
+    end
+
+    def process_variant_bytes(variant)
+      if ActiveStorage::Record.connection.current_transaction.joinable?
+        transform_variant_bytes(variant)
+      else
+        variant.processed.download
+      end
     end
 
     def transform_variant_bytes(variant)

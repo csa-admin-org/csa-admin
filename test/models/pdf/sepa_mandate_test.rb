@@ -144,6 +144,85 @@ class PDF::SEPAMandateTest < ActiveSupport::TestCase
     skip_sepa_mandate_pdf
   end
 
+  test "recovers from a stale PDF logo variant record whose file is missing" do
+    attach_valid_logo
+    stale_variant = Current.org.logo.variant(:pdf).processed
+    stale_blob = stale_variant.image.blob
+    stale_blob.service.delete(stale_blob.key)
+    assert stale_variant.processed?
+    assert_not stale_blob.service.exist?(stale_blob.key)
+
+    mandate = create_sepa_mandate
+    html = nil
+    pdf_bytes = nil
+
+    assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+      html = with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render_html } }
+      pdf_bytes = with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render } }
+    end
+
+    logo_bytes = extract_logo_bytes(html)
+    logo_image = ChunkyPNG::Image.from_blob(logo_bytes)
+    assert pdf_bytes.start_with?("%PDF-")
+    assert_equal 480, logo_image.width
+    assert_equal 480, logo_image.height
+    assert_not_equal File.binread(Rails.root.join("app/assets/images/logo.png")), logo_bytes
+    assert_not_equal PDF::Base::TEST_LOGO_PNG, logo_bytes
+
+    regenerated_variant = Current.org.logo.variant(:pdf)
+    assert regenerated_variant.processed?
+    assert_not_equal stale_blob.id, regenerated_variant.image.blob.id
+    assert regenerated_variant.image.blob.service.exist?(regenerated_variant.image.blob.key)
+    assert_equal regenerated_variant.download, logo_bytes
+
+    perform_enqueued_jobs only: ActiveStorage::PurgeJob
+    assert_not ActiveStorage::Blob.exists?(stale_blob.id)
+  end
+
+  test "recovers from a stale PDF logo variant record inside a transaction" do
+    attach_valid_logo
+    stale_variant = Current.org.logo.variant(:pdf).processed
+    stale_blob = stale_variant.image.blob
+    stale_blob.service.delete(stale_blob.key)
+
+    mandate = create_sepa_mandate
+    html = nil
+
+    assert_enqueued_with(job: ActiveStorage::TransformJob) do
+      assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+        ActiveRecord::Base.transaction do
+          html = with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render_html } }
+        end
+      end
+    end
+
+    logo_bytes = extract_logo_bytes(html)
+    logo_image = ChunkyPNG::Image.from_blob(logo_bytes)
+    assert_equal 480, logo_image.width
+    assert_equal 480, logo_image.height
+
+    perform_enqueued_jobs only: [ ActiveStorage::PurgeJob, ActiveStorage::TransformJob ]
+
+    regenerated_variant = Current.org.logo.variant(:pdf)
+    assert regenerated_variant.processed?
+    assert_not_equal stale_blob.id, regenerated_variant.image.blob.id
+    assert_equal regenerated_variant.download, logo_bytes
+    assert_not ActiveStorage::Blob.exists?(stale_blob.id)
+  end
+
+  test "raises FileNotFoundError when both stale variant and original org logo files are missing" do
+    attach_valid_logo
+    stale_variant = Current.org.logo.variant(:pdf).processed
+    stale_variant.image.blob.service.delete(stale_variant.image.blob.key)
+    Current.org.logo.blob.service.delete(Current.org.logo.blob.key)
+
+    mandate = create_sepa_mandate
+
+    assert_raises(ActiveStorage::FileNotFoundError) do
+      with_pdf_images { I18n.with_locale(:de) { PDF::SEPAMandate.new(mandate).render } }
+    end
+  end
+
   test "raises FileNotFoundError instead of substituting default logo when org logo file is missing" do
     attach_valid_logo
     Current.org.logo.blob.service.delete(Current.org.logo.blob.key)
