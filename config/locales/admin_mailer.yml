@@ -163,6 +163,12 @@ _:
         _de: Hallo {{ admin.name }},
         _it: Ciao {{ admin.name }},
         _nl: Hallo {{ admin.name }},
+      manual_import_paragraph:
+        _en: The new connection may not give access to payments from before its activation. To fill any gap, import them manually from the <a href="{{ payments_url }}">payments page</a>. "Manual Import" remains available there for 30 days after activation.
+        _fr: La nouvelle connexion ne donne pas forcément accès aux paiements antérieurs à son activation. Pour combler un éventuel écart, importez-les manuellement depuis la <a href="{{ payments_url }}">page des paiements</a>. L'"Importation manuelle" y reste disponible pendant 30 jours après l'activation.
+        _de: Die neue Verbindung bietet nicht unbedingt Zugriff auf Zahlungen vor der Aktivierung. Um eine allfällige Lücke zu schliessen, diese manuell auf der <a href="{{ payments_url }}">Zahlungsseite</a> importieren. "Manuelle Import" bleibt dort nach der Aktivierung 30 Tage lang verfügbar.
+        _it: La nuova connessione non dà necessariamente accesso ai pagamenti precedenti all'attivazione. Per colmare un'eventuale lacuna, importateli manualmente dalla <a href="{{ payments_url }}">pagina dei pagamenti</a>. "Importazione manuale" vi rimane disponibile per 30 giorni dopo l'attivazione.
+        _nl: De nieuwe verbinding biedt mogelijk geen toegang tot betalingen van vóór de activatie. Om een eventueel gat op te vullen, kunnen deze handmatig vanaf de <a href="{{ payments_url }}">betalingenpagina</a> worden geïmporteerd. "Handmatige import" blijft daar 30 dagen na de activatie beschikbaar.
       payment_import_paragraph:
         _en: The EBICS connection is active. Payment automation health is shown in the bank connection settings.
         _fr: La connexion EBICS est active. L'état de l'automatisation des paiements est affiché dans les paramètres de connexion bancaire.

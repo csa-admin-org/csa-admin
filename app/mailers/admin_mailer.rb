@@ -62,6 +62,7 @@ class AdminMailer < ApplicationMailer
     I18n.with_locale(@admin.language) do
       content = liquid_template.render(
         "admin" => Liquid::AdminDrop.new(@admin),
+        "payments_url" => payments_url(host: Current.org.admin_url),
         "settings_url" => organization_url(anchor: "bank_connection", host: Current.org.admin_url))
       @signature = ultra_admin_signature
       content_mail(content,

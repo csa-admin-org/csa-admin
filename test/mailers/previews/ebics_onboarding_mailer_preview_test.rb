@@ -28,6 +28,8 @@ class EBICSOnboardingMailerPreviewTest < ActionMailer::TestCase
       body: [
         "Good news: the bank has activated the EBICS connection.",
         "Payment automation health is shown in the bank connection settings.",
+        "payments page",
+        "30 days after activation",
         "Review bank connection settings"
       ]
 

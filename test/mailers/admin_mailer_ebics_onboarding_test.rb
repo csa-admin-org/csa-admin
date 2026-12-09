@@ -45,6 +45,11 @@ class AdminMailerEBICSOnboardingTest < ActionMailer::TestCase
     assert_includes body, "Good news: the bank has activated the EBICS connection."
     assert_includes body, "The EBICS connection is active."
     assert_includes body, "Payment automation health is shown in the bank connection settings."
+    assert_includes body, "https://admin.acme.test/payments"
+    assert_includes body, "30 days after activation"
+    assert_includes body, '"Manual Import"'
+    assert_operator body.index("Payment automation health is shown in the bank connection settings."), :<, body.index("https://admin.acme.test/payments")
+    assert_operator body.index("https://admin.acme.test/payments"), :<, body.index("https://admin.acme.test/settings#bank_connection")
     assert_includes body, "https://admin.acme.test/settings#bank_connection"
     assert_ultra_admin_signature body
     assert_sanitized body
