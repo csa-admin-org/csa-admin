@@ -18,9 +18,7 @@ gem "sqlite3"
 gem "sqlean"
 gem "aws-sdk-s3"
 gem "cloudflare", require: false
-# Published 7.0.0 still caps Rails at < 8.2. Main allows < 8.3.
-# require: false — the Railtie is not loaded in the web process (hostname.rake only).
-gem "cloudflare-rails", github: "modosc/cloudflare-rails", require: false
+gem "cloudflare-rails", require: false
 
 # Monitoring and Security
 gem "appsignal"
@@ -51,7 +49,7 @@ gem "reactionview"
 gem "importmap-rails"
 gem "turbo-rails"
 gem "stimulus-rails"
-gem "lexxy", "~> 1.0"
+gem "lexxy"
 gem "inline_svg"
 
 # Background Processing
