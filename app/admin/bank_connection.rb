@@ -110,7 +110,11 @@ ActiveAdmin.register BankConnection do
         return
       end
 
-      build_ebics_setup
+      if retryable = retryable_ebics_setup
+        build_ebics_setup(retryable_ebics_setup_attributes(retryable))
+      else
+        build_ebics_setup
+      end
     end
 
     def create
@@ -169,13 +173,29 @@ ActiveAdmin.register BankConnection do
     end
 
     def existing_ebics_setup?
+      incomplete_ebics_connections.any? { |connection| !connection.ebics_setup_retryable? }
+    end
+
+    def incomplete_ebics_connections
       BankConnection.where(
         provider: "ebics",
         active: false,
-        state: %w[initializing waiting_for_bank errored]).exists?
+        state: %w[initializing waiting_for_bank errored])
+    end
+
+    def retryable_ebics_setup
+      incomplete_ebics_connections.find(&:ebics_setup_retryable?)
+    end
+
+    def retryable_ebics_setup_attributes(connection)
+      connection.credentials.to_h.slice("url", "host_id", "client_id", "participant_id")
     end
 
     def create_setup!
+      incomplete_ebics_connections.find_each do |connection|
+        connection.destroy! if connection.ebics_setup_retryable?
+      end
+
       settings = @ebics_setup.settings_for
       onboarding = Billing::EBICS::Onboarding.new
       onboarding.initialize_connection!(**@ebics_setup.onboarding_attributes)
@@ -209,7 +229,17 @@ ActiveAdmin.register BankConnection do
         render_new(status: :unprocessable_entity)
       else
         notify_setup_support_needed!
-        redirect_to organization_path(anchor: "bank_connection"), alert: t("active_admin.resources.bank_connection.ebics_setup.flash.alert")
+        redirect_to organization_path(anchor: "bank_connection"), alert: setup_failure_alert
+      end
+    end
+
+    def setup_failure_alert
+      if @setup_connection&.ebics_setup_failure_reason == Billing::EBICS::Onboarding::USER_OR_PARTNER_REJECTION_REASON
+        t("active_admin.resources.bank_connection.ebics_setup.flash.user_or_partner_rejected")
+      elsif @setup_connection&.ebics_setup_retryable?
+        t("active_admin.resources.bank_connection.ebics_setup.flash.ini_rejected")
+      else
+        t("active_admin.resources.bank_connection.ebics_setup.flash.alert")
       end
     end
 

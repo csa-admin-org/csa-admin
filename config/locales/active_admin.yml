@@ -3242,6 +3242,12 @@ _:
               _de: Eine EBICS-Einrichtung läuft bereits oder benötigt Support. Die Einstellungen der Bankverbindung prüfen.
               _it: Una configurazione EBICS è già in corso o richiede supporto. Consultate le impostazioni della connessione bancaria.
               _nl: Er loopt al een EBICS-instelling of er is support nodig. Bekijk de instellingen van de bankverbinding.
+            ini_rejected:
+              _en: The bank did not accept the EBICS setup. Check your EBICS access data and try again.
+              _fr: La banque n'a pas accepté la mise en place EBICS. Vérifiez vos données d'accès EBICS et réessayez.
+              _de: Die Bank hat die EBICS-Einrichtung nicht akzeptiert. Die EBICS-Zugangsdaten prüfen und erneut versuchen.
+              _it: La banca non ha accettato la configurazione EBICS. Verificate i dati di accesso EBICS e riprovate.
+              _nl: De bank heeft de EBICS-instelling niet aanvaard. De EBICS-toegangsgegevens controleren en opnieuw proberen.
             notice:
               _en: EBICS setup was started. Download the initialization letter and send it to the bank.
               _fr: La mise en place EBICS a démarré. Téléchargez la lettre d'initialisation et envoyez-la à la banque.
@@ -3254,6 +3260,12 @@ _:
               _de: Die EBICS-Selbstbedienung ist derzeit nur für Schweizer und deutsche Organisationen verfügbar.
               _it: La configurazione EBICS self-service è attualmente disponibile solo per organizzazioni svizzere e tedesche.
               _nl: EBICS-selfservice-instelling is momenteel alleen beschikbaar voor Zwitserse en Duitse organisaties.
+            user_or_partner_rejected:
+              _en: The bank did not accept the Partner ID or User ID. Check them against the EBICS access data from your bank, or ask your bank to reset your EBICS access so it can be initialized again, then try again.
+              _fr: La banque n'a pas accepté l'ID partenaire ou l'ID utilisateur. Vérifiez ces identifiants dans les données d'accès EBICS fournies par votre banque, ou demandez à votre banque de réinitialiser votre accès EBICS pour permettre une nouvelle initialisation, puis réessayez.
+              _de: Die Bank hat die Partner-ID oder Teilnehmer-ID (User-ID) nicht akzeptiert. Diese Angaben mit den EBICS-Zugangsdaten der Bank abgleichen oder die Bank bitten, den EBICS-Zugang für eine neue Initialisierung zurückzusetzen, und erneut versuchen.
+              _it: La banca non ha accettato l'ID partner o l'ID utente. Verificateli con i dati di accesso EBICS ricevuti dalla banca oppure chiedete alla banca di reimpostare l'accesso EBICS per consentire una nuova inizializzazione, poi riprovate.
+              _nl: De bank heeft de partner-ID of gebruikers-ID niet aanvaard. Deze gegevens controleren aan de hand van de EBICS-toegangsgegevens van de bank of de bank vragen om de EBICS-toegang te resetten voor een nieuwe initialisatie, en opnieuw proberen.
           form_title:
             _en: EBICS contract identifiers
             _fr: Identifiants du contrat EBICS
@@ -4040,6 +4052,25 @@ _:
               _de: Es wurden noch keine %{report}-Zahlungsdaten empfangen. Die Bank kontaktieren, um sicherzustellen, dass die tägliche Zustellung der Reports über EBICS aktiviert ist.
               _it: Non sono ancora stati ricevuti dati di pagamento in %{report}. Contattate la banca per verificare che l'invio giornaliero dei report tramite EBICS sia attivo.
               _nl: Er zijn nog geen %{report}-betalingsgegevens ontvangen. De bank contacteren om te controleren of de dagelijkse levering van rapporten via EBICS is geactiveerd.
+          retry_setup:
+            _en: Retry EBICS setup
+            _fr: Réessayer la mise en place EBICS
+            _de: EBICS-Einrichtung erneut versuchen
+            _it: Riprovare la configurazione EBICS
+            _nl: EBICS-instelling opnieuw proberen
+          setup_error_labels:
+            generic:
+              _en: Setup failed
+              _fr: Échec de la mise en place
+              _de: Einrichtung fehlgeschlagen
+              _it: Configurazione non riuscita
+              _nl: Instelling mislukt
+            user_or_partner_rejected:
+              _en: Partner ID or User ID not accepted
+              _fr: ID partenaire ou ID utilisateur refusé
+              _de: Partner-ID oder Teilnehmer-ID nicht akzeptiert
+              _it: ID partner o ID utente non accettato
+              _nl: Partner-ID of gebruikers-ID niet aanvaard
           start_setup:
             _en: Start EBICS setup
             _fr: Démarrer la mise en place EBICS
@@ -4058,6 +4089,18 @@ _:
             _de: Die EBICS-Einrichtung ist nicht wie erwartet verlaufen. Bitte <a href="%{support_url}">Kontakt aufnehmen</a>.
             _it: La configurazione EBICS non è andata come previsto. <a href="%{support_url}">Contattatemi</a>.
             _nl: De EBICS-instelling is niet verlopen zoals verwacht. Neem <a href="%{support_url}">contact op</a>.
+          support_needed_ini_rejected_html:
+            _en: The bank did not accept the EBICS setup. Check your EBICS access data and retry below. If you need help, <a href="%{support_url}">contact me</a>.
+            _fr: La banque n'a pas accepté la mise en place EBICS. Vérifiez vos données d'accès EBICS et réessayez ci-dessous. Si besoin, <a href="%{support_url}">contactez-moi</a>.
+            _de: Die Bank hat die EBICS-Einrichtung nicht akzeptiert. Die EBICS-Zugangsdaten prüfen und unten erneut versuchen. Bei Bedarf <a href="%{support_url}">Kontakt aufnehmen</a>.
+            _it: La banca non ha accettato la configurazione EBICS. Verificate i dati di accesso EBICS e riprovate qui sotto. Se serve aiuto, <a href="%{support_url}">contattatemi</a>.
+            _nl: De bank heeft de EBICS-instelling niet aanvaard. De EBICS-toegangsgegevens controleren en hieronder opnieuw proberen. Neem bij vragen <a href="%{support_url}">contact op</a>.
+          support_needed_user_or_partner_rejected_html:
+            _en: The bank did not accept the Partner ID or User ID. Check them against the EBICS access data from your bank. If they are correct, ask your bank to reset your EBICS access so it can be initialized again, then retry below. If you need help, <a href="%{support_url}">contact me</a>.
+            _fr: La banque n'a pas accepté l'ID partenaire ou l'ID utilisateur. Vérifiez ces identifiants dans les données d'accès EBICS fournies par votre banque. S'ils sont corrects, demandez à votre banque de réinitialiser votre accès EBICS pour permettre une nouvelle initialisation, puis réessayez ci-dessous. Si besoin, <a href="%{support_url}">contactez-moi</a>.
+            _de: Die Bank hat die Partner-ID oder Teilnehmer-ID (User-ID) nicht akzeptiert. Diese Angaben mit den EBICS-Zugangsdaten der Bank abgleichen. Falls sie korrekt sind, die Bank bitten, den EBICS-Zugang für eine neue Initialisierung zurückzusetzen, und danach unten erneut versuchen. Bei Bedarf <a href="%{support_url}">Kontakt aufnehmen</a>.
+            _it: La banca non ha accettato l'ID partner o l'ID utente. Verificateli con i dati di accesso EBICS ricevuti dalla banca. Se sono corretti, chiedete alla banca di reimpostare l'accesso EBICS per consentire una nuova inizializzazione, poi riprovate qui sotto. Se serve aiuto, <a href="%{support_url}">contattatemi</a>.
+            _nl: De bank heeft de partner-ID of gebruikers-ID niet aanvaard. Deze gegevens controleren aan de hand van de EBICS-toegangsgegevens van de bank. Als ze kloppen, de bank vragen om de EBICS-toegang te resetten voor een nieuwe initialisatie en daarna hieronder opnieuw proberen. Neem bij vragen <a href="%{support_url}">contact op</a>.
           waiting_for_bank_html:
             _en: Download the initialization letter, sign it, and send it to the bank as soon as possible. CSA Admin checks once per day whether the bank has activated the connection.
             _fr: Téléchargez la lettre d'initialisation, signez-la et envoyez-la à la banque dès que possible. CSA Admin vérifie une fois par jour si la banque a activé la connexion.

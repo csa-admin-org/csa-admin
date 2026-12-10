@@ -194,6 +194,49 @@ class Billing::EBICS::OnboardingTest < ActiveSupport::TestCase
     assert_nil connection.status_details.dig("onboarding", "ini_submit_claim_token")
   end
 
+  test "records user or partner rejection code and reason when INI is rejected" do
+    %w[091002 091003 091004].each do |code|
+      BankConnection.delete_all
+      connection = initialized_connection
+
+      assert_raises(Billing::EBICS::UnsupportedOperation) do
+        onboarding(connection, btf_client: RejectingInitializationClient.new(return_code: code)).submit_ini!
+      end
+      connection.reload
+
+      assert_equal "errored", connection.state
+      assert_equal "Billing::EBICS::TechnicalError", connection.last_error_class
+      assert_equal "EBICS onboarding failed during submit_ini (EBICS response #{code})", connection.last_error_message
+      assert_equal code, connection.status_details.dig("onboarding", "error_return_code")
+      assert_equal Billing::EBICS::Onboarding::USER_OR_PARTNER_REJECTION_REASON, connection.ebics_setup_failure_reason
+      assert connection.ebics_setup_retryable?
+    end
+  end
+
+  test "classifies non-identifier INI codes as generic retryable rejections and keeps HIA failures locked" do
+    connection = initialized_connection
+    assert_raises(Billing::EBICS::UnsupportedOperation) do
+      onboarding(connection, btf_client: RejectingInitializationClient.new(return_code: "091010")).submit_ini!
+    end
+    connection.reload
+
+    assert_equal "091010", connection.status_details.dig("onboarding", "error_return_code")
+    assert_nil connection.ebics_setup_failure_reason
+    assert connection.ebics_setup_retryable?
+
+    BankConnection.delete_all
+    hia_connection = initialized_connection
+    onboarding(hia_connection, btf_client: FakeSetupClient.new).submit_ini!
+    assert_raises(Billing::EBICS::UnsupportedOperation) do
+      onboarding(hia_connection.reload, btf_client: RejectingInitializationClient.new(return_code: "091002")).submit_hia!
+    end
+    hia_connection.reload
+
+    assert_equal "091002", hia_connection.status_details.dig("onboarding", "error_return_code")
+    assert_nil hia_connection.ebics_setup_failure_reason
+    assert_not hia_connection.ebics_setup_retryable?
+  end
+
   test "preserves a started HIA attempt while clearing its claim after failure" do
     connection = initialized_connection
     onboarding(connection, btf_client: FakeSetupClient.new).submit_ini!
@@ -609,6 +652,18 @@ class Billing::EBICS::OnboardingTest < ActiveSupport::TestCase
   class FailingInitializationClient < FakeSetupClient
     def submit_initialization_order(_order_type)
       raise "response lost after INI submission"
+    end
+  end
+
+  class RejectingInitializationClient < FakeSetupClient
+    def initialize(return_code:)
+      super()
+      @return_code = return_code
+    end
+
+    def submit_initialization_order(_order_type)
+      response = Struct.new(:return_code, :report_text).new(@return_code, "EBICS_INVALID_USER_OR_USER_STATE")
+      raise Billing::EBICS::TechnicalError.new(Billing::EBICS::BtfClient::ResponseError.new(response))
     end
   end
 

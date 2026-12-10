@@ -870,6 +870,98 @@ class BankConnectionTest < ActiveSupport::TestCase
     end
   end
 
+  test "ebics_setup_retryable? allows any submit_ini bank rejection and legacy submit_ini rows without locking HIA or timeouts" do
+    retryable = BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_ini",
+          "failure_reason" => "user_or_partner_rejected"
+        }
+      })
+    assert_equal "user_or_partner_rejected", retryable.ebics_setup_failure_reason
+    assert retryable.ebics_setup_retryable?
+
+    legacy_ini_errored = BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      last_error_message: "EBICS onboarding failed during submit_ini",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_ini",
+          "ini_submit_started_at" => "2026-07-05T10:00:00Z"
+        }
+      })
+    assert_nil legacy_ini_errored.ebics_setup_failure_reason
+    assert legacy_ini_errored.ebics_setup_retryable?
+
+    other_return_code = BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_ini",
+          "error_return_code" => "091010"
+        }
+      })
+    assert other_return_code.ebics_setup_retryable?
+
+    %w[Net::ReadTimeout EOFError RuntimeError].each do |error_class|
+      assert_not BankConnection.new(
+        provider: "ebics",
+        active: false,
+        state: "errored",
+        last_error_class: error_class,
+        status_details: {
+          "onboarding" => {
+            "stage" => "submit_ini",
+            "ini_submit_started_at" => "2026-07-05T10:00:00Z"
+          }
+        }).ebics_setup_retryable?
+    end
+
+    assert_not BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_ini",
+          "failure_reason" => "user_or_partner_rejected",
+          "ini_submitted_at" => "2026-07-05T10:00:00Z"
+        }
+      }).ebics_setup_retryable?
+
+    assert_not BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_hia",
+          "ini_submitted_at" => "2026-07-05T10:00:00Z"
+        }
+      }).ebics_setup_retryable?
+
+    assert_not BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "waiting_for_bank",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_ini",
+          "failure_reason" => "user_or_partner_rejected"
+        }
+      }).ebics_setup_retryable?
+  end
+
   private
 
   def h005_settings

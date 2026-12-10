@@ -235,6 +235,30 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     assert_includes organization_settings_bank_connection_error(healthy), "Not configured"
     assert_equal "Authentication error", organization_settings_bank_connection_error(errored)
     assert_not_includes organization_settings_bank_connection_error(errored), "secret"
+
+    ebics_user_rejected = BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      status_details: {
+        "onboarding" => {
+          "stage" => "submit_ini",
+          "failure_reason" => "user_or_partner_rejected"
+        }
+      })
+    ebics_generic_failure = BankConnection.new(
+      provider: "ebics",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::UnsupportedOperation")
+
+    assert_equal I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.user_or_partner_rejected"),
+      organization_settings_bank_connection_error(ebics_user_rejected)
+    assert_equal I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic"),
+      organization_settings_bank_connection_error(ebics_generic_failure)
   end
 
   test "errored import shows the failed import date instead of an old no-data date" do

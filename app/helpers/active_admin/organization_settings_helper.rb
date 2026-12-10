@@ -460,6 +460,13 @@ module ActiveAdmin::OrganizationSettingsHelper
   def organization_settings_bank_connection_error(connection)
     return organization_settings_missing_status_tag if connection.health_status == "healthy"
 
+    if organization_settings_bank_connection_setup?(connection)
+      key = connection.ebics_setup_failure_reason == Billing::EBICS::Onboarding::USER_OR_PARTNER_REJECTION_REASON ?
+        "user_or_partner_rejected" :
+        "generic"
+      return t("active_admin.resources.organization.bank_connection.setup_error_labels.#{key}")
+    end
+
     connection.last_error_class.to_s.demodulize.underscore.humanize.presence ||
       t("active_admin.resources.organization.bank_connection.onboarding_state.errored")
   end

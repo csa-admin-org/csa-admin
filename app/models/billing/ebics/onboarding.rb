@@ -16,6 +16,10 @@ module Billing
       PARTICIPANT_KEY_VERSIONS = KeyMetadata::PARTICIPANT_KEY_VERSIONS
       FINALIZATION_ORDER_TYPE = "HTD"
       REQUIRED_CREDENTIALS = KeyMetadata::REQUIRED_CREDENTIALS
+      # EBICS H005 INI rejections due to unknown/invalid subscriber or non-NEW user state
+      # (091002 EBICS_INVALID_USER_OR_USER_STATE, 091003 EBICS_USER_UNKNOWN, 091004 EBICS_INVALID_USER_STATE).
+      USER_OR_PARTNER_REJECTION_CODES = %w[091002 091003 091004].freeze
+      USER_OR_PARTNER_REJECTION_REASON = "user_or_partner_rejected"
 
       FINALIZATION_CLAIM_TIMEOUT = 15.minutes
 
@@ -419,7 +423,7 @@ module Billing
       def finalization_error_summary(error)
         return {} unless error
 
-        response = finalization_error_response(error)
+        response = error_response(error)
         report_text = response&.report_text.to_s
         summary = {
           "finalization_error_class" => error.class.name,
@@ -434,9 +438,20 @@ module Billing
         summary.compact_blank
       end
 
-      def finalization_error_response(error)
+      def error_response(error)
         original = error.respond_to?(:original_error) ? error.original_error : error
         original.response if original.respond_to?(:response)
+      end
+
+      def safe_return_code(response)
+        code = response&.return_code.to_s
+        code if code.match?(/\A\d{6}\z/)
+      end
+
+      def failure_reason_for(stage:, return_code:)
+        return USER_OR_PARTNER_REJECTION_REASON if stage == "submit_ini" && USER_OR_PARTNER_REJECTION_CODES.include?(return_code)
+
+        nil
       end
 
       def finalization_not_ready_error?(error)
@@ -772,12 +787,22 @@ module Billing
         return unless connection&.persisted?
 
         failure_error = recorded_error(error)
+        return_code = safe_return_code(error_response(error))
+        failure_reason = failure_reason_for(stage: stage, return_code: return_code)
+        error_message = if return_code.present?
+          "EBICS onboarding failed during #{stage} (EBICS response #{return_code})"
+        else
+          "EBICS onboarding failed during #{stage}"
+        end
+
         record_failure = lambda do
           status_details = merged_status_details(onboarding_status("errored").merge(
             "stage" => stage,
             "failed_at" => now.iso8601,
             "error_class" => failure_error.class.name,
-            "error_message" => "EBICS onboarding failed during #{stage}"))
+            "error_message" => error_message,
+            "error_return_code" => return_code,
+            "failure_reason" => failure_reason))
           onboarding = status_details.fetch(STATUS_DETAILS_KEY)
           onboarding.except!("finalization_claim_token", "finalize_started_at") if finalization_claim_token
           onboarding.delete("#{initialization_claim.first.downcase}_submit_claim_token") if initialization_claim
@@ -786,7 +811,7 @@ module Billing
             state: "errored",
             health_status: "errored",
             last_error_class: failure_error.class.name,
-            last_error_message: "EBICS onboarding failed during #{stage}",
+            last_error_message: error_message,
             status_details: status_details,
             updated_at: now)
         end

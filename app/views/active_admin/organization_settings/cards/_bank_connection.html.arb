@@ -49,8 +49,35 @@ context.instance_eval do
 
     div class: "panel-inset is-flush stack" do
       if bank_connection.errored?
-        para t("active_admin.resources.organization.bank_connection.support_needed_html", support_url: support_path).html_safe,
-          class: "description"
+        if bank_connection.ebics_setup_failure_reason == Billing::EBICS::Onboarding::USER_OR_PARTNER_REJECTION_REASON
+          para sanitize(
+            t("active_admin.resources.organization.bank_connection.support_needed_user_or_partner_rejected_html",
+              support_url: support_path),
+            tags: %w[a],
+            attributes: %w[href]
+          ), class: "description"
+        elsif bank_connection.ebics_setup_retryable?
+          para sanitize(
+            t("active_admin.resources.organization.bank_connection.support_needed_ini_rejected_html",
+              support_url: support_path),
+            tags: %w[a],
+            attributes: %w[href]
+          ), class: "description"
+        else
+          para t("active_admin.resources.organization.bank_connection.support_needed_html", support_url: support_path).html_safe,
+            class: "description"
+        end
+
+        if authorized?(:create, BankConnection) && bank_connection.ebics_setup_retryable?
+          div class: "cluster is-center" do
+            link_to new_bank_connection_path, class: "btn btn-sm" do
+              safe_join([
+                icon("refresh-cw", class: "icon-4"),
+                t("active_admin.resources.organization.bank_connection.retry_setup")
+              ], " ")
+            end
+          end
+        end
       else
         para t("active_admin.resources.organization.bank_connection.waiting_for_bank_html").html_safe,
           class: "description"

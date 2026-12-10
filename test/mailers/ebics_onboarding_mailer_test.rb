@@ -32,9 +32,12 @@ class EBICSOnboardingMailerTest < ActionMailer::TestCase
     connection = onboarding_connection(
       state: "errored",
       health_status: "errored",
-      last_error_class: "Billing::EBICS::UnsupportedOperation",
-      last_error_message: "EBICS onboarding failed during submit_hia",
-      onboarding_state: "errored")
+      last_error_class: "Billing::EBICS::TechnicalError",
+      last_error_message: "EBICS onboarding failed during submit_ini (EBICS response 091002)",
+      onboarding_state: "errored",
+      stage: "submit_ini",
+      error_return_code: "091002",
+      failure_reason: "user_or_partner_rejected")
 
     mail = EBICSOnboardingMailer
       .with(connection: connection)
@@ -44,7 +47,10 @@ class EBICSOnboardingMailerTest < ActionMailer::TestCase
     assert_equal "[EBICS] Setup needs support for Acme", mail.subject
     body = mail.body.decoded
     assert_includes body, "EBICS onboarding setup needs support."
-    assert_includes body, "EBICS onboarding failed during submit_hia"
+    assert_includes body, "EBICS onboarding failed during submit_ini (EBICS response 091002)"
+    assert_includes body, '"stage": "submit_ini"'
+    assert_includes body, '"error_return_code": "091002"'
+    assert_includes body, '"failure_reason": "user_or_partner_rejected"'
     assert_sanitized body
   end
 
@@ -70,7 +76,7 @@ class EBICSOnboardingMailerTest < ActionMailer::TestCase
 
   private
 
-  def onboarding_connection(active: false, state: "waiting_for_bank", health_status: "unknown", last_error_class: nil, last_error_message: nil, onboarding_state: "waiting_for_bank", finalized_at: nil)
+  def onboarding_connection(active: false, state: "waiting_for_bank", health_status: "unknown", last_error_class: nil, last_error_message: nil, onboarding_state: "waiting_for_bank", finalized_at: nil, stage: nil, error_return_code: nil, failure_reason: nil)
     connection = BankConnection.new(
       provider: "ebics",
       name: "HOSTID",
@@ -91,6 +97,9 @@ class EBICSOnboardingMailerTest < ActionMailer::TestCase
       status_details: {
         "onboarding" => {
           "state" => onboarding_state,
+          "stage" => stage,
+          "error_return_code" => error_return_code,
+          "failure_reason" => failure_reason,
           "target_bits" => 4096,
           "initiated_at" => "2026-07-07T10:00:00Z",
           "initiated_by_admin_id" => admins(:super).id,

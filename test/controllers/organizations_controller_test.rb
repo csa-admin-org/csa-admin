@@ -130,6 +130,114 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, I18n.t("active_admin.resources.organization.bank_connection.last_payment_import", locale: locale)
   end
 
+  test "settings overview shows user/partner rejection guidance and retry link for errored EBICS setup" do
+    BankConnection.delete_all
+    BankConnection.create!(
+      provider: "ebics",
+      name: "HOSTID",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      last_error_message: "EBICS onboarding failed during submit_ini (EBICS response 091002)",
+      status_details: {
+        "onboarding" => {
+          "state" => "errored",
+          "stage" => "submit_ini",
+          "error_return_code" => "091002",
+          "failure_reason" => "user_or_partner_rejected"
+        }
+      })
+    login admins(:super)
+
+    get organization_path
+
+    locale = admins(:super).language
+    expected_label = I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.user_or_partner_rejected", locale: locale)
+    expected_guidance = CGI.unescapeHTML(
+      ActionController::Base.helpers.strip_tags(
+        I18n.t("active_admin.resources.organization.bank_connection.support_needed_user_or_partner_rejected_html",
+          support_url: support_path,
+          locale: locale)))
+    assert_response :success
+    assert_select "#bank_connection td", text: expected_label
+    assert_select "#bank_connection .panel-inset", text: /#{Regexp.escape(expected_guidance)}/
+    assert_select "#bank_connection a[href='#{new_bank_connection_path}']",
+      text: I18n.t("active_admin.resources.organization.bank_connection.retry_setup", locale: locale)
+    assert_not_includes response.body, "091002"
+    assert_not_includes response.body, "TechnicalError"
+    assert_not_includes response.body, "submit_ini"
+    assert_not_includes response.body, "Support has been notified"
+  end
+
+  test "settings overview shows generic INI rejection guidance and retry link for legacy submit_ini errored setup" do
+    BankConnection.delete_all
+    BankConnection.create!(
+      provider: "ebics",
+      name: "HOSTID",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      last_error_message: "EBICS onboarding failed during submit_ini",
+      status_details: {
+        "onboarding" => {
+          "state" => "errored",
+          "stage" => "submit_ini",
+          "ini_submit_started_at" => "2026-07-05T10:00:00Z"
+        }
+      })
+    login admins(:super)
+
+    get organization_path
+
+    locale = admins(:super).language
+    expected_guidance = CGI.unescapeHTML(
+      ActionController::Base.helpers.strip_tags(
+        I18n.t("active_admin.resources.organization.bank_connection.support_needed_ini_rejected_html",
+          support_url: support_path,
+          locale: locale)))
+    assert_response :success
+    assert_select "#bank_connection td",
+      text: I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic", locale: locale)
+    assert_select "#bank_connection .panel-inset", text: /#{Regexp.escape(expected_guidance)}/
+    assert_select "#bank_connection a[href='#{new_bank_connection_path}']",
+      text: I18n.t("active_admin.resources.organization.bank_connection.retry_setup", locale: locale)
+    assert_not_includes response.body, "TechnicalError"
+    assert_not_includes response.body, "submit_ini"
+    assert_not_includes response.body, "Support has been notified"
+  end
+
+  test "settings overview hides retry link for non-retryable errored EBICS setup" do
+    BankConnection.delete_all
+    BankConnection.create!(
+      provider: "ebics",
+      name: "HOSTID",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      last_error_message: "EBICS onboarding failed during submit_hia",
+      status_details: {
+        "onboarding" => {
+          "state" => "errored",
+          "stage" => "submit_hia",
+          "ini_submitted_at" => "2026-07-05T10:00:00Z"
+        }
+      })
+    login admins(:super)
+
+    get organization_path
+
+    locale = admins(:super).language
+    assert_response :success
+    assert_select "#bank_connection td",
+      text: I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic", locale: locale)
+    assert_select "#bank_connection a[href='#{new_bank_connection_path}']", false
+    assert_not_includes response.body, "TechnicalError"
+    assert_not_includes response.body, "submit_hia"
+  end
+
   test "maps settings are listed as optional until activated" do
     login admins(:ultra)
 

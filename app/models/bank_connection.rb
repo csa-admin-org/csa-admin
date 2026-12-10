@@ -103,6 +103,27 @@ class BankConnection < ApplicationRecord
     provider == "ebics"
   end
 
+  def ebics_setup_failure_reason
+    status_details.to_h.dig("onboarding", "failure_reason").presence
+  end
+
+  # Safe to retry when INI failed at submit_ini without being accepted by the
+  # bank (and HIA was never sent), unless the outcome is uncertain (network
+  # timeout/EOF) or an unexpected internal RuntimeError occurred without an
+  # EBICS return code. Also covers pre-existing errored submit_ini rows that
+  # predate failure_reason/error_return_code tracking.
+  UNCERTAIN_OR_INTERNAL_INI_ERRORS = %w[Net::ReadTimeout EOFError RuntimeError].freeze
+
+  def ebics_setup_retryable?
+    return false unless ebics? && !active? && errored?
+
+    onboarding = status_details.to_h.dig("onboarding").to_h
+    return false unless onboarding["stage"] == "submit_ini"
+    return false unless onboarding["ini_submitted_at"].blank? && onboarding["hia_submitted_at"].blank?
+
+    onboarding["error_return_code"].present? || !last_error_class.in?(UNCERTAIN_OR_INTERNAL_INI_ERRORS)
+  end
+
   def ebics_key_summary
     return {} unless ebics?
 

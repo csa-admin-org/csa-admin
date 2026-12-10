@@ -235,6 +235,143 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
     assert_empty BankConnection.all
   end
 
+  test "create redirects with specific alert when INI is rejected due to Partner ID or User ID" do
+    login admins(:super)
+
+    assert_enqueued_emails 1 do
+      with_fake_onboarding(
+        fail_at: :submit_ini,
+        failure_class: "Billing::EBICS::TechnicalError",
+        submit_started: true,
+        failure_reason: "user_or_partner_rejected",
+        error_return_code: "091002") do
+        post bank_connections_path, params: { ebics_setup: valid_setup_params }
+      end
+    end
+
+    assert_redirected_to organization_path(anchor: "bank_connection")
+    assert_equal I18n.t("active_admin.resources.bank_connection.ebics_setup.flash.user_or_partner_rejected"), flash[:alert]
+    assert_not_includes flash[:alert], "091002"
+    assert_not_includes flash[:alert], "TechnicalError"
+    assert_not_includes flash[:alert], "submit_ini"
+    assert_not_includes flash[:alert], "Support has been notified"
+
+    connection = BankConnection.sole
+    assert_equal "errored", connection.state
+    assert_equal "user_or_partner_rejected", connection.ebics_setup_failure_reason
+    assert connection.ebics_setup_retryable?
+  end
+
+  test "create redirects with generic INI alert when INI fails with another EBICS return code" do
+    login admins(:super)
+
+    assert_enqueued_emails 1 do
+      with_fake_onboarding(
+        fail_at: :submit_ini,
+        failure_class: "Billing::EBICS::TechnicalError",
+        submit_started: true,
+        error_return_code: "091010") do
+        post bank_connections_path, params: { ebics_setup: valid_setup_params }
+      end
+    end
+
+    assert_redirected_to organization_path(anchor: "bank_connection")
+    assert_equal I18n.t("active_admin.resources.bank_connection.ebics_setup.flash.ini_rejected"), flash[:alert]
+    assert_not_includes flash[:alert], "091010"
+    assert_not_includes flash[:alert], "Support has been notified"
+    assert BankConnection.sole.ebics_setup_retryable?
+  end
+
+  test "admins can reopen and retry setup after a legacy submit_ini errored connection without failure_reason" do
+    BankConnection.create!(
+      provider: "ebics",
+      name: "HOSTID",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError",
+      last_error_message: "EBICS onboarding failed during submit_ini",
+      credentials: {
+        "url" => "https://ebics.example.test",
+        "host_id" => "HOSTID",
+        "client_id" => "OLD_CLIENT",
+        "participant_id" => "OLD_PARTICIPANT",
+        "secret" => "retry-secret",
+        "keys" => "retry-private-key"
+      },
+      status_details: {
+        "onboarding" => {
+          "state" => "errored",
+          "stage" => "submit_ini",
+          "ini_submit_started_at" => "2026-07-05T10:00:00Z"
+        }
+      })
+    login admins(:super)
+
+    get new_bank_connection_path
+
+    assert_response :success
+    assert_select "input#ebics_setup_client_id[value='OLD_CLIENT']"
+
+    assert_enqueued_emails 2 do
+      with_fake_onboarding do
+        post bank_connections_path, params: { ebics_setup: valid_setup_params }
+      end
+    end
+
+    assert_redirected_to organization_path(anchor: "bank_connection")
+    assert_equal "waiting_for_bank", BankConnection.sole.state
+  end
+
+  test "admins can reopen and retry setup after a user or partner rejection at INI" do
+    BankConnection.create!(
+      provider: "ebics",
+      name: "HOSTID",
+      active: false,
+      state: "errored",
+      health_status: "errored",
+      credentials: {
+        "url" => "https://ebics.example.test",
+        "host_id" => "HOSTID",
+        "client_id" => "OLD_CLIENT",
+        "participant_id" => "OLD_PARTICIPANT",
+        "secret" => "retry-secret",
+        "keys" => "retry-private-key"
+      },
+      status_details: {
+        "onboarding" => {
+          "state" => "errored",
+          "stage" => "submit_ini",
+          "error_return_code" => "091002",
+          "failure_reason" => "user_or_partner_rejected"
+        }
+      })
+    login admins(:super)
+
+    get new_bank_connection_path
+
+    assert_response :success
+    assert_select "input#ebics_setup_url[value='https://ebics.example.test']"
+    assert_select "input#ebics_setup_host_id[value='HOSTID']"
+    assert_select "input#ebics_setup_client_id[value='OLD_CLIENT']"
+    assert_select "input#ebics_setup_participant_id[value='OLD_PARTICIPANT']"
+    assert_not_includes response.body, "retry-secret"
+    assert_not_includes response.body, "retry-private-key"
+
+    assert_enqueued_emails 2 do
+      with_fake_onboarding do
+        post bank_connections_path, params: { ebics_setup: valid_setup_params }
+      end
+    end
+
+    assert_redirected_to organization_path(anchor: "bank_connection")
+    assert_equal I18n.t("active_admin.resources.bank_connection.ebics_setup.flash.notice"), flash[:notice]
+    connection = BankConnection.sole
+    assert_equal "waiting_for_bank", connection.state
+    assert_equal "CLIENTID", connection.credentials.fetch("client_id")
+    assert_equal "PARTICIPANTID", connection.credentials.fetch("participant_id")
+  end
+
   test "create redirects with alert when INI submission fails unexpectedly" do
     login admins(:super)
 
@@ -311,13 +448,15 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
     }
   end
 
-  def with_fake_onboarding(fail_at: nil, failure_class: nil, submit_started: false, &block)
+  def with_fake_onboarding(fail_at: nil, failure_class: nil, submit_started: false, failure_reason: nil, error_return_code: nil, &block)
     factory = ->(connection: nil, **_options) {
       FakeOnboarding.new(
         connection: connection,
         fail_at: fail_at,
         failure_class: failure_class,
-        submit_started: submit_started)
+        submit_started: submit_started,
+        failure_reason: failure_reason,
+        error_return_code: error_return_code)
     }
     Billing::EBICS::Onboarding.stub(:new, factory, &block)
   end
@@ -325,12 +464,14 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
   class FakeOnboarding
     attr_reader :connection
 
-    def initialize(connection: nil, fail_at: nil, failure_class: nil, submit_started: false)
+    def initialize(connection: nil, fail_at: nil, failure_class: nil, submit_started: false, failure_reason: nil, error_return_code: nil)
       @tenant = Tenant.current
       @connection = connection
       @fail_at = fail_at
       @failure_class = failure_class
       @submit_started = submit_started
+      @failure_reason = failure_reason
+      @error_return_code = error_return_code
       @now = Time.zone.parse("2026-07-06 10:00")
     end
 
@@ -387,7 +528,15 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
 
     def fail!(stage)
       update_onboarding!("submitting_ini", "ini_submit_started_at") if @submit_started && stage == "submit_ini"
-      update_onboarding!("errored", "#{stage}_failed_at", connection_state: "errored")
+      update_onboarding!(
+        "errored",
+        "#{stage}_failed_at",
+        connection_state: "errored",
+        extra: {
+          "stage" => stage,
+          "error_return_code" => @error_return_code,
+          "failure_reason" => @failure_reason
+        }.compact)
       connection.update_columns(
         last_error_class: failure_class_name,
         last_error_message: "EBICS onboarding failed during #{stage}")
@@ -398,12 +547,12 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
       @failure_class.is_a?(Class) ? @failure_class.name : @failure_class
     end
 
-    def update_onboarding!(state, timestamp_key, connection_state: nil)
+    def update_onboarding!(state, timestamp_key, connection_state: nil, extra: {})
       details = connection.status_details.to_h.deep_stringify_keys
       onboarding = details.fetch("onboarding") { {} }
       details["onboarding"] = onboarding.merge(
         "state" => state,
-        timestamp_key => @now.iso8601)
+        timestamp_key => @now.iso8601).merge(extra)
       attributes = { status_details: details }
       attributes[:state] = connection_state if connection_state
       connection.update!(attributes)
