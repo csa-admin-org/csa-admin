@@ -5,6 +5,7 @@ module ApplicationHelper
 
   MAIL_PREVIEW_HEIGHT_MESSAGE = "csa-admin:mail-preview-height"
   MAIL_PREVIEW_MEASURE_MESSAGE = "csa-admin:mail-preview-measure"
+  MAIL_PREVIEW_THEME_MESSAGE = "csa-admin:mail-preview-theme"
   MAIL_PREVIEW_HEIGHT_SCRIPT = <<~HTML.freeze
     <script>
     (function () {
@@ -13,7 +14,16 @@ module ApplicationHelper
         parent.postMessage({ type: #{MAIL_PREVIEW_HEIGHT_MESSAGE.to_json}, height: height }, "*");
       }
       window.addEventListener("message", function (event) {
-        if (event.data && event.data.type === #{MAIL_PREVIEW_MEASURE_MESSAGE.to_json}) post();
+        if (!event.data) return;
+        if (event.data.type === #{MAIL_PREVIEW_MEASURE_MESSAGE.to_json}) {
+          post();
+        } else if (event.data.type === #{MAIL_PREVIEW_THEME_MESSAGE.to_json}) {
+          var dark = Boolean(event.data.dark);
+          document.body.classList.toggle("dark", dark);
+          document.body.classList.toggle("light", !dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          post();
+        }
       });
       window.addEventListener("load", post);
       window.addEventListener("resize", post);

@@ -64,6 +64,7 @@ class FormsHelperTest < ActionView::TestCase
     assert_includes html, "class=\"mail_preview\""
     assert_includes html, ApplicationHelper::MAIL_PREVIEW_HEIGHT_MESSAGE
     assert_includes html, ApplicationHelper::MAIL_PREVIEW_MEASURE_MESSAGE
+    assert_includes html, ApplicationHelper::MAIL_PREVIEW_THEME_MESSAGE
   end
 
   test "mail_preview_srcdoc injects a height reporter before </body>" do

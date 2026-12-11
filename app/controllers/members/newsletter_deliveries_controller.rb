@@ -19,7 +19,7 @@ class Members::NewsletterDeliveriesController < Members::BaseController
 
   def show
     @delivery = current_member.mail_deliveries.newsletters.find(params[:id])
-    render layout: false
+    render layout: false if turbo_frame_request?
   end
 
   private

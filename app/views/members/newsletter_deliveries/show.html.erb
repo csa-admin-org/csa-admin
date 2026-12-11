@@ -1,7 +1,30 @@
-<%= turbo_frame_tag @delivery do %>
-  <div data-controller="iframe">
-    <%= mail_preview_iframe(
-      @delivery.mail_preview,
-      title: t("accessibility.members.mail_preview")) %>
+<% if turbo_frame_request? %>
+  <%= turbo_frame_tag @delivery do %>
+    <div data-controller="iframe">
+      <%= mail_preview_iframe(
+        @delivery.mail_preview,
+        title: t("accessibility.members.mail_preview")) %>
+    </div>
+  <% end %>
+<% else %>
+  <%= link_to members_newsletter_deliveries_path, class: "newsletter-show-back" do %>
+    <%= icon "arrow-left", class: "icon-sm" %>
+    <span><%= Newsletter.model_name.human(count: 2) %></span>
+  <% end %>
+
+  <h1><%= @delivery.subject %></h1>
+
+  <% if (sent_at = @delivery.source&.sent_at) %>
+    <p class="newsletter-show-date"><%= l sent_at.to_date %></p>
+  <% end %>
+
+  <div class="newsletter-body">
+    <%= turbo_frame_tag @delivery do %>
+      <div data-controller="iframe">
+        <%= mail_preview_iframe(
+          @delivery.mail_preview,
+          title: t("accessibility.members.mail_preview")) %>
+      </div>
+    <% end %>
   </div>
 <% end %>

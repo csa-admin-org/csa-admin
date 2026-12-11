@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 const HEIGHT_MESSAGE = "csa-admin:mail-preview-height"
 const MEASURE_MESSAGE = "csa-admin:mail-preview-measure"
+const THEME_MESSAGE = "csa-admin:mail-preview-theme"
 const MAX_HEIGHT = 8000
 
 export default class extends Controller {
@@ -11,10 +12,18 @@ export default class extends Controller {
 
   connect() {
     window.addEventListener("message", this._onMessage)
+    this._themeObserver = new MutationObserver(() => this._syncAllThemes())
+    this._themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    })
+    this._syncAllThemes()
   }
 
   disconnect() {
     window.removeEventListener("message", this._onMessage)
+    this._themeObserver?.disconnect()
+    this._themeObserver = null
     this.iframeTargets.forEach((iframe) => {
       iframe.removeEventListener("load", this._onIframeLoad)
     })
@@ -22,6 +31,7 @@ export default class extends Controller {
 
   iframeTargetConnected(element) {
     element.addEventListener("load", this._onIframeLoad)
+    this._syncTheme(element)
     this._requestHeight(element)
   }
 
@@ -32,11 +42,21 @@ export default class extends Controller {
   // Bound at construction. Stimulus connects targets before connect(),
   // and a loaded srcdoc iframe fires load in that window.
   _onIframeLoad = (event) => {
+    this._syncTheme(event.currentTarget)
     this._requestHeight(event.currentTarget)
   }
 
   _requestHeight(iframe) {
     iframe.contentWindow?.postMessage({ type: MEASURE_MESSAGE }, "*")
+  }
+
+  _syncTheme(iframe) {
+    const dark = document.documentElement.classList.contains("dark")
+    iframe.contentWindow?.postMessage({ type: THEME_MESSAGE, dark }, "*")
+  }
+
+  _syncAllThemes() {
+    this.iframeTargets.forEach((iframe) => this._syncTheme(iframe))
   }
 
   _onMessage = (event) => {

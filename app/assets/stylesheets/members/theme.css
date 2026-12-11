@@ -7,6 +7,7 @@
     .member-logo {
       &:where(.dark, .dark *) {
         filter: hue-rotate(180deg) invert(1);
+        mix-blend-mode: lighten;
       }
     }
 
@@ -144,7 +145,7 @@
       pre {
         font-family: ui-monospace, monospace;
         font-size: 0.9em;
-        background-color: var(--color-gray-100);
+        background-color: var(--color-fill);
       }
 
       pre {
@@ -156,13 +157,13 @@
 
       hr {
         border: 0;
-        border-top: 1px solid var(--color-gray-300);
+        border-top: 1px solid var(--color-line);
         width: 100%;
         margin: 1.5rem 0;
       }
 
       blockquote {
-        border: 0 solid var(--color-gray-300);
+        border: 0 solid var(--color-line);
         border-inline-start-width: 0.25em;
         font-style: italic;
         margin-block: 1rem;
@@ -178,7 +179,7 @@
 
       th,
       td {
-        border: 1px solid var(--color-gray-300);
+        border: 1px solid var(--color-line);
         padding: 0.5rem;
         text-align: start;
         vertical-align: top;
@@ -186,7 +187,7 @@
 
       th,
       .lexxy-content__table-cell--header {
-        background-color: var(--color-gray-100);
+        background-color: var(--color-fill);
         font-weight: 500;
       }
 
@@ -339,6 +340,10 @@
       background-color: var(--color-danger-soft);
       padding: 0.5rem 1rem;
       color: var(--color-red-500);
+
+      &:where(.dark, .dark *) {
+        color: var(--color-red-300);
+      }
     }
 
     .shop_order_items_quantity.field_with_errors {
@@ -348,7 +353,11 @@
     .shop_order_items_quantity.field_with_errors input,
     .shop_order_items_quantity.field_with_errors button {
       background-color: var(--color-danger-soft);
-      color: var(--color-gray-500);
+      color: var(--color-gray-700);
+
+      &:where(.dark, .dark *) {
+        color: var(--color-red-300);
+      }
     }
 
     input.controls-none::-webkit-outer-spin-button,
@@ -365,7 +374,7 @@
       margin-top: 1rem;
       padding-bottom: 1rem;
       text-align: center;
-      color: var(--color-gray-400);
+      color: var(--color-ink-muted);
       font-style: italic;
     }
 
@@ -389,7 +398,7 @@
       margin-top: 2rem;
       font-size: 0.875rem;
       line-height: 1.25rem;
-      color: var(--color-gray-400);
+      color: var(--color-ink-muted);
     }
 
     form {

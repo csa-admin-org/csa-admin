@@ -120,6 +120,33 @@ class Members::NewsletterDeliveriesControllerTest < ActionDispatch::IntegrationT
     assert_select ".unsub", count: 0
   end
 
+  test "show renders inside members layout on direct visit" do
+    member = members(:john)
+    delivery = member.mail_deliveries.newsletters.processed.first
+    login(member)
+
+    get members_newsletter_delivery_path(delivery)
+
+    assert_response :success
+    assert_select "body.members"
+    assert_select "a.newsletter-show-back[href='#{members_newsletter_deliveries_path}']"
+    assert_select "h1", text: delivery.subject
+    assert_select ".newsletter-body turbo-frame##{dom_id(delivery)} iframe.mail_preview"
+  end
+
+  test "show renders without layout for turbo frame requests" do
+    member = members(:john)
+    delivery = member.mail_deliveries.newsletters.processed.first
+    login(member)
+
+    get members_newsletter_delivery_path(delivery),
+      headers: { "Turbo-Frame" => dom_id(delivery) }
+
+    assert_response :success
+    assert_select "body.members", count: 0
+    assert_select "turbo-frame##{dom_id(delivery)} iframe.mail_preview"
+  end
+
   private
 
   def create_newsletter_deliveries!(member, count, start_at: Time.current)

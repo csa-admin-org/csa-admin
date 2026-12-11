@@ -3,6 +3,8 @@
    Semantic --color-* aliases flip on html.dark. */
 
 :root {
+  color-scheme: light;
+
   --lch-white: 100% 0 0;
   --lch-black: 0% 0 0;
 
@@ -274,6 +276,8 @@
    Do not switch paint to prefers-color-scheme or light-dark(). */
 html.dark,
 .dark {
+  color-scheme: dark;
+
   --color-canvas: var(--color-gray-950);
   --color-canvas-admin: var(--color-gray-950);
   --color-ink: var(--color-gray-100);

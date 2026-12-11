@@ -671,59 +671,59 @@ p {
 }
 
 @media (prefers-color-scheme: dark) {
-  body,
-  .email-body,
-  .email-body_inner,
-  .email-content,
-  .email-wrapper,
-  .email-masthead,
-  .email-footer {
+  body:not(.light),
+  body:not(.light) .email-body,
+  body:not(.light) .email-body_inner,
+  body:not(.light) .email-content,
+  body:not(.light) .email-wrapper,
+  body:not(.light) .email-masthead,
+  body:not(.light) .email-footer {
     background-color: #000000 !important;
     color: #eee !important;
   }
 
-  .email-body_inner {
+  body:not(.light) .email-body_inner {
     background-color: #333333 !important;
   }
 
-  p,
-  ul,
-  ol,
-  blockquote,
-  h1,
-  h2,
-  h3,
-  .rich-text div,
-  .rich-text pre,
-  .rich-text figure,
-  .rich-text table,
-  .rich-text th,
-  .rich-text td,
-  .rich-text hr,
-  .rich-text code {
+  body:not(.light) p,
+  body:not(.light) ul,
+  body:not(.light) ol,
+  body:not(.light) blockquote,
+  body:not(.light) h1,
+  body:not(.light) h2,
+  body:not(.light) h3,
+  body:not(.light) .rich-text div,
+  body:not(.light) .rich-text pre,
+  body:not(.light) .rich-text figure,
+  body:not(.light) .rich-text table,
+  body:not(.light) .rich-text th,
+  body:not(.light) .rich-text td,
+  body:not(.light) .rich-text hr,
+  body:not(.light) .rich-text code {
     color: #eee !important;
   }
 
-  .rich-text th,
-  .rich-text .lexxy-content__table-cell--header {
+  body:not(.light) .rich-text th,
+  body:not(.light) .rich-text .lexxy-content__table-cell--header {
     background-color: #444 !important;
   }
 
-  .rich-text code,
-  .rich-text pre {
+  body:not(.light) .rich-text code,
+  body:not(.light) .rich-text pre {
     background-color: #222 !important;
   }
 
-  .email-masthead img {
+  body:not(.light) .email-masthead img {
     filter: invert(1) hue-rotate(180deg) !important;
   }
 
-  .attributes_highlight,
-  .discount {
+  body:not(.light) .attributes_highlight,
+  body:not(.light) .discount {
     background-color: #222 !important;
   }
 
-  .email-masthead_name {
+  body:not(.light) .email-masthead_name {
     text-shadow: none !important;
   }
 }

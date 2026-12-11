@@ -361,11 +361,13 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     map = css_select("[data-controller~='depot-map']").first
     markers = JSON.parse(map["data-depot-map-markers-value"])
     assert_equal [ depots(:farm).id, depots(:bakery).id ].sort, markers.map { |m| m["id"] }.sort
+    assert_equal "https://tiles.openfreemap.org/styles/dark", map["data-depot-map-dark-style-url-value"]
 
-    org(member_form_mode: "shop", terms_of_service_urls: {})
+    org(maps_style: "fiord", member_form_mode: "shop", terms_of_service_urls: {})
     get new_members_member_path
     assert_response :success
-    assert_select "[data-controller~='depot-map']"
+    shop_map = css_select("[data-controller~='depot-map']").first
+    assert_equal "https://tiles.openfreemap.org/styles/fiord", shop_map["data-depot-map-dark-style-url-value"]
   end
 
   test "create validates required form modes" do

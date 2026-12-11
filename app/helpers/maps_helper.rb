@@ -17,6 +17,11 @@ module MapsHelper
     format(OPEN_FREE_MAP_STYLE_URL, style: style)
   end
 
+  def open_free_map_dark_style_url(style = Current.org.maps_style)
+    dark_style = style == "fiord" ? "fiord" : "dark"
+    format(OPEN_FREE_MAP_STYLE_URL, style: dark_style)
+  end
+
   def maplibre_stylesheet_url
     "#{MAPLIBRE_CDN_BASE_URL}/maplibre-gl.css"
   end

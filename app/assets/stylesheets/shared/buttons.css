@@ -431,6 +431,10 @@
 
   .actions .cancel-link {
     color: var(--color-gray-500);
+
+    &:where(.dark, .dark *) {
+      color: var(--color-gray-300);
+    }
   }
 
   .action-item-button {

@@ -21,6 +21,10 @@
     background-color: var(--color-danger-soft);
     padding: 1rem;
     color: var(--color-red-500);
+
+    &:where(.dark, .dark *) {
+      color: var(--color-red-300);
+    }
   }
 
   .form-alert-title {
@@ -160,7 +164,7 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 400;
-    color: var(--color-gray-500);
+    color: var(--color-ink-muted);
   }
 
   .form-fields-tight > .form-copy {
@@ -265,7 +269,7 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 400;
-    color: var(--color-gray-500);
+    color: var(--color-ink-muted);
   }
 
   .shop-fields {
@@ -410,11 +414,11 @@
 
   .pricing-period {
     margin-inline-start: 0.25rem;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .salary-note {
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
     font-style: italic;
   }
 
@@ -572,7 +576,7 @@
     font-size: 1.125rem;
     line-height: 1.75rem;
     white-space: nowrap;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .renewal-fields {
@@ -618,11 +622,7 @@
 
     &.is-booked {
       cursor: not-allowed;
-      color: var(--color-gray-300);
-
-      &:where(.dark, .dark *) {
-        color: var(--color-gray-700);
-      }
+      color: var(--color-gray-500);
     }
   }
 
@@ -712,7 +712,7 @@
     text-align: center;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
     font-style: italic;
   }
 
@@ -747,14 +747,10 @@
     }
 
     &.is-rejected {
-      color: var(--color-gray-300);
+      color: var(--color-gray-500);
 
       .activity-when {
         color: inherit;
-      }
-
-      &:where(.dark, .dark *) {
-        color: var(--color-gray-600);
       }
     }
   }
@@ -892,7 +888,11 @@
     margin-inline: -0.125rem;
     border-radius: 0.25rem;
     padding-inline: 0.125rem;
-    animation: pledge-highlight 0.75s ease-in-out 1;
+    animation: highlight 0.75s ease-in-out 1;
+
+    &:where(.dark, .dark *) {
+      animation-name: highlight-dark;
+    }
   }
 
   .pledge-total {
@@ -916,7 +916,7 @@
     width: 100%;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-500);
+    color: var(--color-ink-muted);
     font-variant-numeric: tabular-nums;
   }
 
@@ -945,7 +945,7 @@
     justify-content: space-between;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-600);
+    color: var(--color-ink-soft);
   }
 
   .pledge-range {
@@ -1017,7 +1017,7 @@
   .pledge-percent {
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-600);
+    color: var(--color-ink-soft);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 
@@ -1421,19 +1421,5 @@
   .terms-label {
     flex-grow: 1;
     font-weight: 400;
-  }
-}
-
-@keyframes pledge-highlight {
-  0% {
-    background-color: white;
-  }
-
-  50% {
-    background-color: var(--color-lime-100);
-  }
-
-  100% {
-    background-color: white;
   }
 }

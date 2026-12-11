@@ -21,7 +21,7 @@
         z-index: 40;
         margin-inline: calc(var(--inline-space) * -1);
         border-bottom: 1px solid var(--color-gray-100);
-        background-color: color-mix(in oklch, var(--color-white) 95%, transparent);
+        background-color: color-mix(in oklch, var(--color-canvas) 95%, transparent);
         padding-inline: var(--inline-space);
         padding-top: 0.5rem;
         padding-bottom: 1rem;
@@ -31,7 +31,6 @@
 
         &:where(.dark, .dark *) {
           border-bottom-color: var(--color-gray-800);
-          background-color: color-mix(in oklch, var(--color-black) 95%, transparent);
         }
       }
 
@@ -63,6 +62,8 @@
       --depot-map-marker-alternative: var(--color-green-300);
       --depot-map-marker-alternative-hover: var(--color-green-200);
 
+      position: relative;
+      isolation: isolate;
       height: 18rem;
       width: 100%;
       overflow: hidden;
@@ -72,6 +73,10 @@
       transition-property: opacity;
       transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
       transition-duration: 150ms;
+
+      &:where(.dark, .dark *) {
+        --depot-map-marker-default: var(--color-gray-400);
+      }
     }
 
     .member-depot-map-panel.disabled .depot-map {
@@ -100,5 +105,76 @@
     opacity: 0.65;
     border-top-left-radius: 0.35rem;
     font-size: 0.65rem;
+  }
+}
+
+/* Unlayered so MapLibre overrides beat the dynamically loaded maplibre-gl.css. */
+body.members .depot-map {
+  .maplibregl-popup-content {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+
+    &:where(.dark, .dark *) {
+      border: 1px solid var(--color-line);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+    }
+  }
+
+  .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-bottom-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-top-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-right-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-left-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-ctrl-group {
+    &:where(.dark, .dark *) {
+      background-color: var(--color-surface);
+      box-shadow: 0 0 0 1px var(--color-line);
+
+      button + button {
+        border-top-color: var(--color-line);
+      }
+
+      button:not(:disabled):hover {
+        background-color: var(--color-fill-muted);
+      }
+
+      button .maplibregl-ctrl-icon {
+        filter: invert(1);
+      }
+    }
+  }
+
+  .maplibregl-ctrl-attrib {
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in oklch, var(--color-surface) 85%, transparent);
+      color: var(--color-ink-muted);
+
+      a {
+        color: var(--color-ink-soft);
+      }
+    }
   }
 }

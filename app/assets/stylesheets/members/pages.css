@@ -32,7 +32,7 @@
     display: flex;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .footnote-mark {
@@ -103,7 +103,7 @@
     font-size: 1.125rem;
     line-height: 1.75rem;
     white-space: nowrap;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .fee-label {
@@ -205,7 +205,7 @@
     &.is-absent,
     &.is-shifted {
       background-color: var(--color-neutral-50);
-      color: var(--color-gray-400);
+      color: var(--color-ink-muted);
 
       &:where(.dark, .dark *) {
         background-color: var(--color-neutral-900);
@@ -402,7 +402,7 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-style: italic;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .basket-contents-details {
@@ -509,7 +509,7 @@
   .billing-card-label {
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .billing-card-value {
@@ -636,15 +636,21 @@
     &.is-open {
       margin-block: 0.5rem;
       background-color: var(--color-danger-soft);
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--color-red-200);
+
+          &:where(.dark, .dark *) {
+            background-color: var(--color-red-800);
+          }
+        }
+      }
     }
 
     &.is-canceled {
-      color: var(--color-gray-300);
+      color: var(--color-gray-500);
       text-decoration-line: line-through;
-
-      &:where(.dark, .dark *) {
-        color: var(--color-gray-600);
-      }
     }
   }
 
@@ -690,7 +696,7 @@
     margin-top: 3rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .sepa {
@@ -777,7 +783,7 @@
   }
 
   .sepa-signed {
-    color: var(--color-gray-400);
+    color: var(--color-ink-muted);
   }
 
   .sepa-invite {
@@ -982,10 +988,29 @@
     overflow: hidden;
     border-radius: 0.5rem;
     border: 2px dashed var(--color-gray-200);
+    background-color: var(--color-surface);
 
     &:where(.dark, .dark *) {
       border-color: var(--color-gray-700);
     }
+  }
+
+  .newsletter-show-back {
+    margin-bottom: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-ink-muted);
+  }
+
+  .newsletter-show-date {
+    margin-top: -2.25rem;
+    margin-bottom: 2rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-ink-muted);
   }
 
   .newsletter-loading {

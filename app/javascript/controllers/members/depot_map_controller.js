@@ -6,6 +6,7 @@ export default class extends Controller {
   static values = {
     markers: Array,
     styleUrl: String,
+    darkStyleUrl: String,
     locale: Object,
     scriptUrl: String,
     stylesheetUrl: String
@@ -24,6 +25,7 @@ export default class extends Controller {
         if (this.disconnected || !this.hasMapTarget) return
 
         this.initializeMap()
+        this.observeTheme()
         this.bindInputs()
         this.syncDisabledState()
       })
@@ -36,6 +38,8 @@ export default class extends Controller {
     this.abortController = null
     this.disabledStateObserver?.disconnect()
     this.disabledStateObserver = null
+    this.themeObserver?.disconnect()
+    this.themeObserver = null
     this.markerRecords?.forEach((record) => {
       record.popup?.remove()
       record.marker?.remove()
@@ -75,10 +79,11 @@ export default class extends Controller {
 
   initializeMap() {
     const position = this.initialPosition
+    this.currentStyleUrl = this.activeStyleUrl
 
     this.map = new window.maplibregl.Map({
       container: this.mapTarget,
-      style: this.styleUrlValue,
+      style: this.currentStyleUrl,
       center: position || [0, 0],
       zoom: position ? 13 : 1,
       attributionControl: false,
@@ -93,6 +98,30 @@ export default class extends Controller {
     this.map.on("load", () => this.fitBounds())
     this.addControls()
     this.updateMarkerStates()
+  }
+
+  observeTheme() {
+    this.themeObserver = new MutationObserver(() => this.syncTheme())
+    this.themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    })
+  }
+
+  syncTheme() {
+    const nextStyleUrl = this.activeStyleUrl
+    if (this.map && nextStyleUrl && nextStyleUrl !== this.currentStyleUrl) {
+      this.currentStyleUrl = nextStyleUrl
+      this.map.setStyle(nextStyleUrl)
+    }
+    this.updateMarkerStates()
+  }
+
+  get activeStyleUrl() {
+    if (document.documentElement.classList.contains("dark") && this.hasDarkStyleUrlValue) {
+      return this.darkStyleUrlValue
+    }
+    return this.styleUrlValue
   }
 
   addMarker(markerData) {

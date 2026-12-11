@@ -1,17 +1,28 @@
 @layer utilities {
   @keyframes highlight {
-    0% {
-      background-color: white;
+    0%,
+    100% {
+      background-color: transparent;
     }
     50% {
       background-color: var(--color-lime-100);
     }
+  }
+  @keyframes highlight-dark {
+    0%,
     100% {
-      background-color: white;
+      background-color: transparent;
+    }
+    50% {
+      background-color: var(--color-lime-900);
     }
   }
   .animate-highlight {
     animation: highlight 0.75s ease-in-out 1;
+
+    &:where(.dark, .dark *) {
+      animation-name: highlight-dark;
+    }
   }
 
   @keyframes anchor-highlight {
