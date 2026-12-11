@@ -338,13 +338,6 @@
       color: var(--color-gray-500);
     }
 
-    .shop_order_items_quantity.field_with_errors span.error {
-      margin-top: 0;
-      display: none;
-      width: 0;
-      padding: 0;
-    }
-
     input.controls-none::-webkit-outer-spin-button,
     input.controls-none::-webkit-inner-spin-button {
       margin: 0;

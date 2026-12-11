@@ -277,6 +277,20 @@ class Members::Shop::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_nil order.reload.amount_percentage
   end
 
+  test "update morphs the order so keyboard focus can stay on the quantity" do
+    order = create_shop_order(state: "cart")
+
+    patch members_shop_order_path(order),
+      params: item_params(order, "2"),
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :success
+    assert_includes response.body, 'action="update"'
+    assert_includes response.body, 'method="morph"'
+    assert_includes response.body, 'target="order"'
+    assert_equal 2, order.reload.items.sole.quantity.to_d
+  end
+
   test "update rejects quantity exceeding variant stock" do
     shop_product_variants(:oil_500).update!(stock: 3)
     order = cart_with(shop_product_variants(:oil_500), 2)

@@ -7,6 +7,19 @@ class Members::ShopOrdersTest < ApplicationSystemTestCase
     sign_in(members(:jane))
   end
 
+  test "order base errors are announced and quantity buttons sit outside the label" do
+    travel_to "2024-04-01"
+    org(shop_order_minimal_amount: 100)
+    order = create_shop_order(state: "cart")
+
+    visit "/shop/orders/#{order.id}"
+
+    assert_selector ".shop-errors[role=alert]"
+    assert_selector "label[for='shop_order_items_attributes_0_quantity']"
+    assert_no_selector "label[for='shop_order_items_attributes_0_quantity'] button"
+    assert_selector ".shop-qty-btn", count: 2
+  end
+
   test "pending period order names the billing date, not an email about to arrive" do
     travel_to "2024-04-01"
     members(:jane).update!(shop_invoice_period: "month")
@@ -26,9 +39,11 @@ class Members::ShopOrdersTest < ApplicationSystemTestCase
     visit "/shop/orders/#{order.id}"
     assert_equal "/shop/orders/#{order.id}", current_path
 
-    within 'label[for="shop_order_items_attributes_0_quantity"]' do
+    within ".shop-order-item" do
       assert_text "unavailable"
     end
+    assert_selector "label[for='shop_order_items_attributes_0_quantity']"
+    assert_no_selector "label[for='shop_order_items_attributes_0_quantity'] button"
 
     button = find("button[data-test-confirm-order]")
     assert button.disabled?

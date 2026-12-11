@@ -5,21 +5,12 @@
 </p>
 
 <% if @order.shop_open? %>
-  <div class="member-shop-sticky-slot">
-    <div
-      data-controller="sticky"
-      data-sticky-target="container"
-      data-sticky-offset-value="114"
-      data-sticky-desktop-offset-value="178"
-      data-sticky-sticky-class="member-shop-sticky"
-      data-action="scroll@window->sticky#update resize@window->sticky#update"
-    >
-      <div class="member-shop-sticky-shell">
-        <div class="shop-cart-frame">
-          <%= turbo_frame_tag "cart" do %>
-            <%= render partial: "members/shop/orders/cart", locals: { order: @order } %>
-          <% end %>
-        </div>
+  <div class="member-shop-sticky">
+    <div class="member-shop-sticky-shell">
+      <div class="shop-cart-frame">
+        <%= turbo_frame_tag "cart" do %>
+          <%= render partial: "members/shop/orders/cart", locals: { order: @order } %>
+        <% end %>
       </div>
     </div>
   </div>

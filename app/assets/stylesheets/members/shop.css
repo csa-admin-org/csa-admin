@@ -10,20 +10,16 @@
       margin-top: 0.5rem;
     }
 
-    .member-shop-sticky-slot {
-      margin-top: 1.5rem;
-      height: 3rem;
-      width: 100%;
-    }
-
     .member-shop-sticky {
-      position: fixed;
+      position: sticky;
       top: 1rem;
-      inset-inline: 1rem;
+      z-index: 40;
+      margin-top: 1.5rem;
+      width: 100%;
 
       @media (width >= 48rem) {
-        margin-inline-start: -2.5rem;
-        inset-inline: 50%;
+        width: 24rem;
+        margin-inline: auto;
       }
     }
 
@@ -616,6 +612,21 @@
       align-items: center;
       border-radius: 0.5rem;
       background-color: var(--color-fill-muted);
+    }
+
+    .shop-order-item:has(.shop-qty.field_with_errors) {
+      margin-bottom: 3.5rem;
+    }
+
+    .shop-qty.field_with_errors span.error {
+      position: absolute;
+      z-index: 30;
+      inset-block-start: calc(100% + 0.25rem);
+      inset-inline-end: 0;
+      width: max-content;
+      max-width: min(18rem, calc(100vw - 2rem));
+      margin-top: 0;
+      text-align: start;
     }
 
     button.shop-qty-btn {

@@ -68,6 +68,16 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
     assert_link "Delivery on Thursday 25 April 2024", href: "/shop/next"
   end
 
+  test "shop cart sticks in the column without a sticky controller" do
+    travel_to "2024-04-01"
+    sign_in(members(:jane))
+
+    visit "/shop"
+
+    assert_selector ".member-shop-sticky"
+    assert_no_selector "[data-controller='sticky']"
+  end
+
   test "add product to cart" do
     travel_to "2024-04-01"
     member = members(:jane)

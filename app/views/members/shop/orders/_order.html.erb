@@ -12,13 +12,13 @@
   <div class="shop-order-items">
     <%= f.simple_fields_for :items, order.items.sort_by { |i| [ i.product.name, i.product_variant.name ] } do |ff| %>
       <div class="shop-order-item">
-        <%= ff.label :quantity, class: "shop-order-item-label" do %>
+        <div class="shop-order-item-label">
           <div class="shop-order-item-info">
             <span class="shop-order-item-name-line">
-              <span class="shop-order-item-name">
+              <%= ff.label :quantity, class: "shop-order-item-name", required: false do %>
                 <%= ff.object.product.name %>,
                 <%= ff.object.product_variant.name %>
-              </span>
+              <% end %>
 
               <span class="shop-order-item-price">
                 <%= shop_unit_price(ff.object.item_price, ff.object.product_variant) %>
@@ -84,7 +84,7 @@
               <% end %>
             <% end %>
           </div>
-        <% end %>
+        </div>
       </div>
     <% end %>
   </div>
@@ -139,7 +139,7 @@
 <% end %>
 
 <% if order.errors[:base].any? %>
-  <div class="shop-errors">
+  <div class="shop-errors" role="alert">
     <span class="shop-error"><%= order.errors[:base].join(", ") %></span>
   </div>
 <% end %>

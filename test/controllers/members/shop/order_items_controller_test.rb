@@ -23,6 +23,7 @@ class Members::Shop::OrderItemsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "cart", response.body
+    assert_equal 2, response.body.scan('method="morph"').size
   end
 
   test "cannot add item to another member's order" do
@@ -60,6 +61,7 @@ class Members::Shop::OrderItemsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.media_type, "turbo-stream"
     assert_match "cart", response.body
     assert_match "product_variant_#{variant.id}", response.body
+    assert_equal 2, response.body.scan('method="morph"').size
   end
 
   test "create renders html with unprocessable_entity on stock error" do
