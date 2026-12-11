@@ -420,10 +420,12 @@ ActiveAdmin.register Invoice do
   member_action :pdf, method: :get do
     return redirect_to resource_path unless resource.pdf_current?
 
-    send_data resource.pdf_file.download,
-      filename: resource.pdf_file.filename.to_s,
-      type: "application/pdf",
-      disposition: "inline"
+    send_invoice_pdf
+  rescue ActiveStorage::FileNotFoundError
+    # Cancellation can delete the blob this request is still reading.
+    resource.reload
+    resource.pdf_file_attachment&.reload
+    send_invoice_pdf
   end
 
   member_action :send_email, method: :post do
@@ -650,6 +652,13 @@ ActiveAdmin.register Invoice do
 
     def apply_sorting(chain)
       super(chain).joins(:member).merge(Member.order_by_name)
+    end
+
+    def send_invoice_pdf
+      send_data resource.pdf_file.download,
+        filename: resource.pdf_file.filename.to_s,
+        type: "application/pdf",
+        disposition: "inline"
     end
 
     def regenerate_pdf!

@@ -93,6 +93,41 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal invoice.pdf_file.download, response.body
   end
 
+  test "pdf action serves the replacement PDF when the file disappears mid-download" do
+    stub_invoice_pdf
+    invoice = create_other_invoice(amount: 10)
+    replacement = "%PDF-1.4\nreplacement\n%%EOF\n"
+    login admins(:ultra)
+
+    with_missing_invoice_pdf_on_first_download(invoice, replacement:) do |downloads|
+      get pdf_invoice_path(invoice)
+
+      assert_response :success
+      assert_equal "application/pdf", response.media_type
+      assert_includes response.headers["Content-Disposition"], "inline"
+      assert_equal replacement, response.body
+      assert_equal 2, downloads.size
+      assert_not_equal downloads.first, downloads.last
+    end
+
+    assert_equal replacement, invoice.reload.pdf_file.download
+  end
+
+  test "pdf action raises when the invoice PDF file stays missing" do
+    stub_invoice_pdf
+    invoice = create_other_invoice(amount: 10)
+    login admins(:ultra)
+
+    with_missing_invoice_pdf_on_first_download(invoice) do |downloads|
+      assert_raises(ActiveStorage::FileNotFoundError) do
+        get pdf_invoice_path(invoice)
+      end
+
+      assert_equal 2, downloads.size
+      assert_equal downloads.first, downloads.last
+    end
+  end
+
   test "shop order filter includes a group invoice and does not add a second object" do
     travel_to "2024-04-10"
     members(:jane).update!(shop_invoice_period: "month")
@@ -336,5 +371,33 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
 
   def assert_cancel_confirm(invoice, expected)
     assert_select "form[action='#{cancel_invoice_path(invoice)}'] button[data-confirm=?]", expected
+  end
+
+  def with_missing_invoice_pdf_on_first_download(invoice, replacement: nil)
+    blob = invoice.pdf_file.blob
+    service = blob.service
+    old_key = blob.key
+    downloads = []
+    handled = false
+    download_pdf = service.class.instance_method(:download)
+
+    service.stub(:download, ->(key, &block) {
+      downloads << key
+      if key == old_key && !handled
+        handled = true
+        attach_replacement_invoice_pdf(invoice, replacement) if replacement
+        service.delete(old_key)
+      end
+      download_pdf.bind_call(service, key, &block)
+    }) do
+      yield downloads
+    end
+  end
+
+  def attach_replacement_invoice_pdf(invoice, replacement)
+    invoice.pdf_file.attach(
+      io: StringIO.new(replacement),
+      filename: invoice.pdf_filename,
+      content_type: "application/pdf")
   end
 end
