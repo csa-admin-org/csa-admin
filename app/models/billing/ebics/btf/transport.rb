@@ -10,11 +10,16 @@ module Billing
         MAX_RESPONSE_BYTES = 40 * 1024 * 1024
 
         class HTTPError < StandardError
-          attr_reader :body
+          attr_reader :body, :code
 
           def initialize(response, body: nil)
             @body = body || response.body.to_s
+            @code = response.code.to_i
             super("HTTP #{response.code}")
+          end
+
+          def server_error?
+            (500..599).cover?(code)
           end
         end
 

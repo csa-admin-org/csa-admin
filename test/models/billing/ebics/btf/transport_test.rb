@@ -30,6 +30,8 @@ class Billing::EBICS::Btf::TransportTest < ActiveSupport::TestCase
     end
 
     assert_equal "HTTP 500", error.message
+    assert_equal 500, error.code
+    assert error.server_error?
     assert_equal "EBICS error", error.body
   end
 

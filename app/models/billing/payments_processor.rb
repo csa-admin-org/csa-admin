@@ -4,13 +4,15 @@ module Billing
   class PaymentsProcessor
     NO_RECENT_PAYMENTS_SINCE = 6.weeks
 
-    def self.retrieve_and_process!
+    def self.retrieve_and_process!(download_attempt: nil)
       return if Rails.env.development?
 
       connection = Current.org.active_bank_connection
       return if connection.nil?
+      return connection.runtime_adapter.process_payments! if download_attempt.nil?
+      return connection.runtime_adapter.process_payments! unless connection.respond_to?(:ebics?) && connection.ebics?
 
-      connection.runtime_adapter.process_payments!
+      connection.runtime_adapter.process_payments!(download_attempt:)
     end
 
     def initialize(payments_data, raise_on_error: false)

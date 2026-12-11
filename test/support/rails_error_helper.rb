@@ -24,5 +24,9 @@ module RailsErrorHelper
     def unexpected(error, context: {})
       unexpected_errors << [ error, context ]
     end
+
+    # Tenant.switch tags the reporter. Ignore it so job tests can record reports.
+    def set_context(...)
+    end
   end
 end
