@@ -24,6 +24,7 @@
             <%= hidden_field_tag :tag_id, params[:tag_id] %>
           <% end %>
 
+          <%= label_tag :producer_id, Producer.model_name.human, class: "sr-only" %>
           <%= select_tag :producer_id, options_from_collection_for_select(available_producers, :id, :name, params[:producer_id]), include_blank: t(".all_producers"), class: "shop-producer-select #{'is-filtered' if params[:producer_id].present?}", data: { action: "form-submitter#submit" } %>
         <% end %>
       </div>
@@ -48,7 +49,7 @@
           <% end %>
 
           <% if producer.website_url? %>
-            <%= link_to producer.website_url, producer.website_url, target: :blank, class: "shop-producer-site" %>
+            <%= link_to producer.website_url, producer.website_url, target: "_blank", rel: "noopener noreferrer", class: "shop-producer-site" %>
           <% end %>
         </div>
       <% end %>

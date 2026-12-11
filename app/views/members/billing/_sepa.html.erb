@@ -11,20 +11,25 @@
           <div class="sepa-actions">
             <%= button_to members_sepa_mandate_path, method: :delete,
               title: t("members.sepa_mandates.disable.link"),
+              aria: { label: t("members.sepa_mandates.disable.link") },
               form: { data: { turbo: false }, class: "sepa-disable" },
               class: "sepa-disable-btn",
               data: { confirm: t("members.sepa_mandates.disable.confirm"), disable: true } do %>
-              <%= icon "circle-off", class: "sepa-off-icon" %>
+              <%= icon "circle-off", class: "sepa-off-icon", aria_hidden: true %>
             <% end %>
 
             <% if mandate&.pdf&.attached? %>
-              <%= link_to rails_blob_path(mandate.pdf, disposition: "attachment"), title: t("members.sepa_mandates.new.download_pdf") do %>
-                <%= icon "file-down", class: "icon-inline" %>
+              <%= link_to rails_blob_path(mandate.pdf, disposition: "attachment"),
+                title: t("members.sepa_mandates.new.download_pdf"),
+                aria: { label: t("members.sepa_mandates.new.download_pdf") } do %>
+                <%= icon "file-down", class: "icon-inline", aria_hidden: true %>
               <% end %>
             <% end %>
 
-            <%= link_to new_members_sepa_mandate_path, title: t("members.sepa_mandates.new.edit_link") do %>
-              <%= icon "square-pen", class: "icon-inline" %>
+            <%= link_to new_members_sepa_mandate_path,
+              title: t("members.sepa_mandates.new.edit_link"),
+              aria: { label: t("members.sepa_mandates.new.edit_link") } do %>
+              <%= icon "square-pen", class: "icon-inline", aria_hidden: true %>
             <% end %>
           </div>
         </div>

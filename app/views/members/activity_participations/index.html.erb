@@ -15,16 +15,19 @@
       data-calendar-dates-value="<%= @activities.map(&:date).uniq.as_json %>"
       data-calendar-non-full-dates-value="<%= @activities.select(&:missing_participants?).map(&:date).uniq.as_json %>"
       data-calendar-default-date-value="<%= @activity_participation.date %>"
+      data-calendar-selected-date-template-value="<%= t("accessibility.members.selected_date", date: "%{date}") %>"
     >
       <%= simple_form_for @activity_participation, url: [ :members, @activity_participation ] do |f| %>
         <% if @activities.map(&:title).uniq.many? %>
           <div class="activity-filter">
+            <%= label_tag :activity_title, Activity.model_name.human(count: 2), class: "sr-only" %>
             <%= select_tag :activity_title, activities_titles_options(@activities), class: "select-sm activity-title-select", data: { action: "calendar#filterDates" } %>
           </div>
         <% end %>
 
         <div class="activity-calendar">
           <div data-calendar-target="calendar"></div>
+          <p class="sr-only" data-calendar-target="status" aria-live="polite"></p>
         </div>
 
         <div class="activity-fields">
@@ -43,8 +46,8 @@
             <%= f.input :carpooling, as: :boolean, label: t(".carpooling_checkbox"), input_html: { data: { form_checkbox_toggler_target: "checkbox", action: "form-checkbox-toggler#toggleInput" } } %>
 
             <div>
-              <%= f.input :carpooling_phone, label: false, input_html: { placeholder: t(".carpooling_phone"), data: { form_checkbox_toggler_target: "input" } } %>
-              <%= f.input :carpooling_city, label: false, input_html: { placeholder: t(".carpooling_city"), data: { form_checkbox_toggler_target: "input" } } %>
+              <%= f.input :carpooling_phone, label: t(".carpooling_phone"), label_html: { class: "sr-only" }, input_html: { placeholder: t(".carpooling_phone"), data: { form_checkbox_toggler_target: "input" } } %>
+              <%= f.input :carpooling_city, label: t(".carpooling_city"), label_html: { class: "sr-only" }, input_html: { placeholder: t(".carpooling_city"), data: { form_checkbox_toggler_target: "input" } } %>
             </div>
           </div>
 

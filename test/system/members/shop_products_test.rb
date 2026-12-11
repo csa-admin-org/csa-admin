@@ -56,14 +56,14 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
     travel_to "2024-04-09 12:00:00"
     visit "/shop"
     assert_equal "/shop", current_path
-    assert_text "Shop\n⤷ 11 April 2024"
+    assert_text "Shop ⤷ 11 April 2024"
     assert_text "Delivery of Thursday 11 April 2024"
     assert_text "Your order can be placed or modified until Tuesday 9 April 2024, 12:00"
 
     travel_to "2024-04-09 12:00:01"
     visit "/shop"
     assert_equal "/shop", current_path
-    assert_text "Shop\n⤷ 11 April 2024"
+    assert_text "Shop ⤷ 11 April 2024"
     assert_text "It is no longer possible to place an order for this delivery."
     assert_link "Delivery on Thursday 25 April 2024", href: "/shop/next"
   end
@@ -133,7 +133,7 @@ class Members::ShopProductsTest < ApplicationSystemTestCase
     visit "/shop"
     assert_not_equal "/shop", current_path
 
-    assert_text "Shop\n⤷ 5 April 2024"
+    assert_text "Shop ⤷ 5 April 2024"
     click_link "⤷ 5 April 2024"
 
     assert_equal "/shop/special/2024-04-05", current_path

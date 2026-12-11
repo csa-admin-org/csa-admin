@@ -13,7 +13,7 @@ class Members::BiddingRound::PledgesTest < ApplicationSystemTestCase
 
     login(member)
 
-    assert_includes menu_nav, "Membership\n" + "⤷ Pledge your amount!"
+    assert_includes menu_nav, "Membership ⤷ Pledge your amount!"
 
     click_on "Pledge your amount!"
 

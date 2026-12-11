@@ -163,7 +163,7 @@
             </legend>
 
             <% if show_depot_filter %>
-              <%= render "members/members/form_modes/depot_filter", disabled: support_checked %>
+              <%= render "members/members/form_modes/depot_filter", disabled: support_checked, id: "depot-filter" %>
             <% end %>
 
             <% if show_depot_map %>
@@ -196,6 +196,7 @@
               <p
                 data-form-depot-filter-target="noResults"
                 class="depot-filter-empty is-hidden"
+                aria-live="polite"
               >
                 <%= t(".depot_filter_no_results") %>
               </p>
@@ -223,9 +224,7 @@
           <div
             class="alt-depots <%= " is-offset" if all_visible_depots.any? || DeliveryCycle.visible? %> <%= " disabled" if support_checked %>"
             data-form-disabler-target="label"
-            <% if show_depot_filter %>
-              data-controller="form-depot-filter"
-            <% end %>
+            data-controller="<%= [ "disclosure", ("form-depot-filter" if show_depot_filter) ].compact.join(" ") %>"
           >
             <legend class="form-label">
               <%= Member.human_attribute_name(:waiting_alternative_depot_ids) %>
@@ -242,7 +241,9 @@
                 <button
                   type="button"
                   class="btn btn-sm"
-                  onclick="document.getElementById('alternative-depots').classList.toggle('is-hidden'); this.classList.toggle('is-hidden');"
+                  aria-expanded="false"
+                  aria-controls="alternative-depots"
+                  data-action="disclosure#open"
                 >
                   <%= t(".alternative_depots_show_all") %>
                 </button>
@@ -252,9 +253,10 @@
             <div
               id="alternative-depots"
               class="<%= "is-hidden" unless selected %>"
+              data-disclosure-target="panel"
             >
               <% if show_depot_filter %>
-                <%= render "members/members/form_modes/depot_filter", disabled: support_checked %>
+                <%= render "members/members/form_modes/depot_filter", disabled: support_checked, id: "alternative-depot-filter" %>
               <% end %>
 
               <div data-form-depot-filter-target="group">
@@ -266,6 +268,7 @@
                 <p
                   data-form-depot-filter-target="noResults"
                   class="depot-filter-empty is-hidden"
+                  aria-live="polite"
                 >
                   <%= t(".depot_filter_no_results") %>
                 </p>

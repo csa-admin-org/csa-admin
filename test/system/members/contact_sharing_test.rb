@@ -10,7 +10,7 @@ class Members::ContactSharingTest < ApplicationSystemTestCase
 
     login(member)
 
-    assert_includes menu_nav, "Contact sharing\n" + "⤷ Our farm"
+    assert_includes menu_nav, "Contact sharing ⤷ Our farm"
 
     click_on "Contact sharing"
 

@@ -21,8 +21,12 @@
         <% end %>
 
         <% if product.producer.website_url? %>
-          <%= link_to product.producer.website_url, target: :blank, class: "shop-product-site" do %>
-            <%= icon "link", class: "shop-icon-sm" %>
+          <%= link_to product.producer.website_url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            class: "shop-product-site",
+            aria: { label: t("accessibility.members.producer_website", producer: product.producer.name) } do %>
+            <%= icon "link", class: "shop-icon-sm", aria_hidden: true %>
           <% end %>
         <% end %>
       </span>

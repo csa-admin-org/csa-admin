@@ -1,13 +1,13 @@
 <% flash.each do |type, msg| %>
   <% case type %>
   <% when "alert" %>
-    <div class="member-flash member-flash--alert">
-      <%= icon "triangle-alert", class: "member-flash-icon" %>
+    <div class="member-flash member-flash--alert" role="alert">
+      <%= icon "triangle-alert", class: "member-flash-icon", aria_hidden: true %>
       <span class="member-flash-text"><%= msg %></span>
     </div>
   <% when "notice" %>
-    <div class="member-flash member-flash--notice">
-      <%= icon "info", class: "member-flash-icon" %>
+    <div class="member-flash member-flash--notice" role="status">
+      <%= icon "info", class: "member-flash-icon", aria_hidden: true %>
       <span class="member-flash-text"><%= msg %></span>
     </div>
   <% end %>

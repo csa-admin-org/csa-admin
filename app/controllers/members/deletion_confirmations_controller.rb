@@ -14,7 +14,8 @@ class Members::DeletionConfirmationsController < Members::BaseController
       redirect_to members_public_page_path("goodbye")
     else
       current_session.touch(:updated_at)
-      redirect_to new_members_account_deletion_request_path, alert: t(".flash.invalid_code")
+      @invalid_code = t(".flash.invalid_code")
+      render :new, status: :unprocessable_entity
     end
   end
 

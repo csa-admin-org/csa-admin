@@ -1,7 +1,10 @@
-<%# locals: (disabled: false) %>
+<%# locals: (disabled: false, id:) %>
 <div class="print-hidden depot-filter">
+  <%= label_tag id, Depot.model_name.human(count: 2), class: "sr-only" %>
+
   <input
     type="text"
+    id="<%= id %>"
     data-form-depot-filter-target="input"
     data-form-disabler-target="input"
     data-action="input->form-depot-filter#filter keydown.esc->form-depot-filter#clear"
@@ -22,8 +25,8 @@
       disabled
     <% end %>
     class="depot-filter-clear is-hidden"
-    tabindex="-1"
+    aria-label="<%= t("accessibility.members.clear_filter") %>"
   >
-    <%= icon "x" %>
+    <%= icon "x", aria_hidden: true %>
   </button>
 </div>

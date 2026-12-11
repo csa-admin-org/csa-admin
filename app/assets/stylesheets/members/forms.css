@@ -1373,9 +1373,28 @@
     line-height: 1.25rem;
   }
 
+  .radio:has(> .choice-icon),
+  .checkbox:has(> .choice-icon) {
+    position: relative;
+
+    > label {
+      padding-inline-end: 2.75rem;
+    }
+  }
+
   .choice-icon {
     flex: none;
     margin-inline-start: 0.5rem;
+
+    .radio > &,
+    .checkbox > & {
+      position: absolute;
+      inset-inline-end: 0.75rem;
+      top: 50%;
+      z-index: 1;
+      margin-inline-start: 0;
+      transform: translateY(-50%);
+    }
 
     @media print {
       display: none;

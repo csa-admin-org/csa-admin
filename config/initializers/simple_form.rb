@@ -175,3 +175,50 @@ SimpleForm.setup do |config|
   # config.input_field_valid_class = 'is-valid'
   # config.input_field_error_class = 'is-invalid'
 end
+
+# Point aria-describedby at the error and hint before the input is rendered.
+# html5 already sets aria-invalid.
+module SimpleFormAriaDescribedby
+  def html5(wrapper_options = nil)
+    super
+
+    describedby = []
+    base_id = input_html_options[:id].presence || template.field_id(object_name, attribute_name)
+
+    if has_errors?
+      error_id = "#{base_id}-error"
+      options[:error_html] = { id: error_id }.merge(options[:error_html] || {})
+      describedby << error_id
+    end
+
+    if has_hint?
+      hint_id = "#{base_id}-hint"
+      options[:hint_html] = { id: hint_id }.merge(options[:hint_html] || {})
+      describedby << hint_id
+    end
+
+    if describedby.any?
+      existing = input_html_options[:"aria-describedby"]
+      input_html_options[:"aria-describedby"] = [ existing, *describedby ].compact.join(" ")
+    end
+
+    nil
+  end
+end
+
+SimpleForm::Components::HTML5.prepend(SimpleFormAriaDescribedby)
+
+# Map links are part of the choice HTML, which Simple Form nests inside the
+# radio or checkbox label. Move the icon out so the link is a sibling.
+require "simple_form/tags"
+
+module SimpleFormChoiceIconOutsideLabel
+  def render_collection
+    html = super.to_s
+    return html.html_safe unless html.include?("choice-icon")
+
+    html.gsub(%r{(<div class='choice-icon'>.*?</div>)\s*</label>}m, "</label>\\1").html_safe
+  end
+end
+
+SimpleForm::Tags::CollectionExtensions.prepend(SimpleFormChoiceIconOutsideLabel)

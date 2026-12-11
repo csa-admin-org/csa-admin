@@ -197,8 +197,10 @@ export default class extends Controller {
     this.#links.forEach((link, index) => {
       if (index === activeIndex) {
         link.className = this.#linkActiveClasses()
+        link.setAttribute("aria-current", "true")
       } else {
         link.className = this.#linkBaseClasses()
+        link.removeAttribute("aria-current")
       }
     })
   }

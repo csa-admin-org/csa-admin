@@ -9,7 +9,7 @@ class Members::BillingTest < ApplicationSystemTestCase
 
     visit "/billing"
 
-    assert_text "Billing\n⤷ 1 open invoice"
+    assert_text "Billing ⤷ 1 open invoice"
 
     assert_text "To pay CHF 30.00"
     assert_text "Annual fee CHF 30.00"
@@ -33,7 +33,7 @@ class Members::BillingTest < ApplicationSystemTestCase
 
     visit "/billing"
 
-    assert_text "Billing\n⤷ View history"
+    assert_text "Billing ⤷ View history"
 
     assert_text "Credit CHF 42.00"
     assert_text "Annual fee CHF 30.00"

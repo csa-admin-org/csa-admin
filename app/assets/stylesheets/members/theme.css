@@ -271,7 +271,8 @@
     }
 
     header {
-      h2 {
+      .member-nav-title {
+        display: block;
         margin-top: 0;
         font-size: 1rem;
         line-height: 1.5rem;
@@ -290,6 +291,18 @@
       li.active span,
       span.active {
         cursor: default;
+        color: var(--color-green-500);
+      }
+
+      .member-nav-title,
+      li.active .member-nav-title,
+      li a:hover .member-nav-title {
+        color: var(--color-ink-secondary);
+      }
+
+      li.member-nav-account.active .member-account-link,
+      li.member-nav-account.active .member-nav-title,
+      li.member-nav-account a:hover .member-nav-title {
         color: var(--color-green-500);
       }
 

@@ -6,9 +6,11 @@
     <div class="pricing-inner">
       <div class="pricing-card">
         <div class="pricing-row">
-          <%= icon "banknotes", class: "pricing-icon" %>
+          <%= icon "banknotes", class: "pricing-icon", aria_hidden: true %>
 
           <span class="pricing-amount">
+            <span class="sr-only"><%= t("accessibility.members.annual_price") %></span>
+
             <% if current_member&.salary_basket? %>
               <span class="salary-note"><%= t(".salary_basket") %></span>
             <% else %>

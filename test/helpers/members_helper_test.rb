@@ -379,6 +379,15 @@ class MembersHelperTest < ActionView::TestCase
     assert_equal "42 Nowhere, 1234 Unknown", depot_map_title(farm)
   end
 
+  test "map icon opens in a new tab with an accessible name" do
+    farm = depots(:farm)
+    html = map_icon(farm)
+
+    assert_includes html, 'target="_blank"'
+    assert_includes html, 'rel="noopener noreferrer"'
+    assert_includes html, %(aria-label="#{depot_map_title(farm)}")
+  end
+
   test "display_member_city_with_zip shows city and zip" do
     assert_equal "Lausanne (1000)", display_member_city_with_zip(member_address("Lausanne", "1000"))
   end

@@ -17,7 +17,7 @@
 
   <%= form_with url: members_account_deletion_confirmation_path, method: :post do %>
     <div class="deletion-form">
-      <div class="deletion-code">
+      <div class="deletion-code <%= "field_with_errors" if @invalid_code %>">
         <label for="code" class="deletion-code-label">
           <%= t(".code_label") %>
         </label>
@@ -26,6 +26,7 @@
           type="text"
           name="code"
           id="code"
+          value="<%= params[:code] %>"
           autocomplete="one-time-code"
           inputmode="numeric"
           pattern="[0-9]*"
@@ -33,7 +34,15 @@
           required
           class="deletion-code-input"
           placeholder="000000"
+          <% if @invalid_code %>
+            aria-invalid="true"
+            aria-describedby="deletion-code-error"
+          <% end %>
         >
+
+        <% if @invalid_code %>
+          <span class="error" id="deletion-code-error" role="alert"><%= @invalid_code %></span>
+        <% end %>
       </div>
 
       <div class="actions">

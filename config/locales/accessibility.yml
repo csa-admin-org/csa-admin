@@ -46,12 +46,30 @@ _:
         _it: Aprire il menu principale
         _nl: Hoofdmenu openen
     members:
+      annual_price:
+        _en: Annual price
+        _fr: Prix annuel
+        _de: Jahrespreis
+        _it: Prezzo annuale
+        _nl: Jaarprijs
+      clear_filter:
+        _en: Clear filter
+        _fr: Effacer le filtre
+        _de: Filter löschen
+        _it: Cancella il filtro
+        _nl: Filter wissen
       decrease_quantity:
         _en: Decrease quantity of %{product}
         _fr: Diminuer la quantité de %{product}
         _de: Menge von %{product} verringern
         _it: Riduci la quantità di %{product}
         _nl: Verminder de hoeveelheid van %{product}
+      download_invoice:
+        _en: Download PDF for invoice %{id}
+        _fr: Télécharger le PDF de la facture %{id}
+        _de: PDF für Rechnung %{id} herunterladen
+        _it: Scarica il PDF della fattura %{id}
+        _nl: PDF van factuur %{id} downloaden
       form_section_navigation:
         _en: Form sections
         _fr: Sections du formulaire
@@ -88,6 +106,18 @@ _:
         _de: E-Mail-Vorschau
         _it: Anteprima dell’e-mail
         _nl: E-mailvoorbeeld
+      producer_website:
+        _en: "%{producer} website"
+        _fr: Site de %{producer}
+        _de: Website von %{producer}
+        _it: Sito di %{producer}
+        _nl: Website van %{producer}
+      selected_date:
+        _en: 'Selected date: %{date}'
+        _fr: 'Date sélectionnée: %{date}'
+        _de: 'Ausgewähltes Datum: %{date}'
+        _it: 'Data selezionata: %{date}'
+        _nl: 'Geselecteerde datum: %{date}'
       shop_menu:
         _en: Shop menu
         _fr: Menu de l’épicerie
@@ -100,6 +130,12 @@ _:
         _de: Menü anzeigen
         _it: Mostra menu
         _nl: Menu tonen
+      skip_to_content:
+        _en: Skip to main content
+        _fr: Aller au contenu principal
+        _de: Zum Inhalt springen
+        _it: Vai al contenuto principale
+        _nl: Naar de hoofdinhoud
     mission_control:
       filter_tenants:
         _en: Filter tenants

@@ -75,18 +75,19 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
     assert session.reload.revoked?
   end
 
-  test "create with invalid code redirects to deletion request with alert" do
+  test "create with invalid code re-renders the confirmation" do
     member = members(:mary)
     request_deletion_code(member)
 
     post members_account_deletion_confirmation_path, params: { code: "000000" }
 
-    assert_redirected_to new_members_account_deletion_request_path
-    assert_equal I18n.t("members.deletion_confirmations.create.flash.invalid_code"), flash[:alert]
+    assert_response :unprocessable_entity
+    assert_select "input#code[value='000000'][aria-invalid='true'][aria-describedby='deletion-code-error']"
+    assert_select "span#deletion-code-error[role='alert']", I18n.t("members.deletion_confirmations.create.flash.invalid_code")
     assert_not member.reload.discarded?
   end
 
-  test "create with expired code redirects to deletion request with alert" do
+  test "create with expired code re-renders the confirmation" do
     member = members(:mary)
     session = request_deletion_code(member)
     code = DeletionCode.generate(session)
@@ -95,8 +96,8 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
       post members_account_deletion_confirmation_path, params: { code: code }
     end
 
-    assert_redirected_to new_members_account_deletion_request_path
-    assert_equal I18n.t("members.deletion_confirmations.create.flash.invalid_code"), flash[:alert]
+    assert_response :unprocessable_entity
+    assert_select "span#deletion-code-error[role='alert']", I18n.t("members.deletion_confirmations.create.flash.invalid_code")
     assert_not member.reload.discarded?
   end
 
@@ -114,14 +115,14 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
     assert_redirected_to members_login_path
   end
 
-  test "create with blank code redirects with alert" do
+  test "create with blank code re-renders the confirmation" do
     member = members(:mary)
     request_deletion_code(member)
 
     post members_account_deletion_confirmation_path, params: { code: "" }
 
-    assert_redirected_to new_members_account_deletion_request_path
-    assert_equal I18n.t("members.deletion_confirmations.create.flash.invalid_code"), flash[:alert]
+    assert_response :unprocessable_entity
+    assert_select "span#deletion-code-error[role='alert']", I18n.t("members.deletion_confirmations.create.flash.invalid_code")
   end
 
   test "create with whitespace-padded valid code works" do
@@ -142,7 +143,7 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
 
     # Submit wrong code - this touches updated_at and invalidates the code
     post members_account_deletion_confirmation_path, params: { code: "000000" }
-    assert_redirected_to new_members_account_deletion_request_path
+    assert_response :unprocessable_entity
 
     # Wait to ensure timestamp changes (codes use updated_at.to_i)
     travel 1.second do
@@ -150,8 +151,8 @@ class Members::DeletionConfirmationsControllerTest < ActionDispatch::Integration
       assert_redirected_to new_members_account_deletion_confirmation_path
 
       post members_account_deletion_confirmation_path, params: { code: original_code }
-      assert_redirected_to new_members_account_deletion_request_path
-      assert_equal I18n.t("members.deletion_confirmations.create.flash.invalid_code"), flash[:alert]
+      assert_response :unprocessable_entity
+      assert_select "span#deletion-code-error[role='alert']", I18n.t("members.deletion_confirmations.create.flash.invalid_code")
       assert_not member.reload.discarded?
     end
   end

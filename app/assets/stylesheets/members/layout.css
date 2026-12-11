@@ -8,6 +8,29 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  .skip-link {
+    position: absolute;
+    inset-inline-start: var(--inline-space);
+    top: 0.5rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-heading);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+
+    &:not(:focus) {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border-width: 0;
+    }
+  }
+
   .member-app {
     display: flex;
     flex-direction: column;
@@ -37,7 +60,8 @@
   }
 
   .member-sidebar-brand {
-    margin: 1rem;
+    margin-block: 1rem;
+    margin-inline: var(--inline-space);
     display: flex;
     flex: none;
     align-items: center;
@@ -64,10 +88,17 @@
     }
   }
 
-  .member-menu-toggle {
-    margin: 1rem;
+  .member-menu-toggle,
+  .member-menu-close {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--color-ink-heading);
+    cursor: pointer;
+  }
 
+  .member-menu-toggle {
     @media (width >= 48rem) {
       display: none;
     }
@@ -101,7 +132,7 @@
   }
 
   .member-nav-close-row {
-    margin-inline: 2rem;
+    margin-inline: var(--inline-space);
     margin-bottom: 1rem;
     display: flex;
     height: 5rem;
@@ -131,11 +162,7 @@
     margin-top: 3rem;
     display: flex;
     align-items: center;
-    justify-content: center;
-
-    @media (width >= 48rem) {
-      justify-content: flex-start;
-    }
+    justify-content: flex-start;
   }
 
   body.members .member-account-link {
@@ -166,11 +193,7 @@
 
   .member-logout-form {
     display: flex;
-    justify-content: center;
-
-    @media (width >= 48rem) {
-      justify-content: flex-start;
-    }
+    justify-content: flex-start;
   }
 
   .member-logout-label {
@@ -359,10 +382,8 @@
   }
 
   .member-footer-item.is-signed-in {
-    @media (width >= 48rem) {
-      margin-inline: 0;
-      padding-inline: 0;
-    }
+    margin-inline: 0;
+    padding-inline: 0;
   }
 
   .member-footer-item.is-calendar {
@@ -375,10 +396,8 @@
     padding-block: 0.25rem;
     padding-inline: 1rem;
 
-    @media (width >= 48rem) {
-      .member-footer-item.is-signed-in & {
-        padding-inline: 0;
-      }
+    .member-footer-item.is-signed-in & {
+      padding-inline: 0;
     }
   }
 

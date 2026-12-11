@@ -44,6 +44,8 @@ class Members::BasketsControllerTest < ActionDispatch::IntegrationTest
 
     get edit_members_basket_path(basket)
     assert_response :success
+    assert_select ".depot-fields label .choice-icon", count: 0
+    assert_select ".depot-fields .choice-icon a[rel='noopener noreferrer']"
     assert_select "input[value=?]", bread_id.to_s
     assert_select "input[value=?]", eggs_id.to_s
     assert_select "input[value=?]", cheese_id.to_s, count: 0

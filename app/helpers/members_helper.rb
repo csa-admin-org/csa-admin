@@ -640,7 +640,7 @@ module MembersHelper
   end
 
   def document_link(type, url)
-    link_to t(".documents.#{type}"), url, target: "_blank"
+    link_to t(".documents.#{type}"), url, target: "_blank", rel: "noopener noreferrer"
   end
 
   def display_address(member)
@@ -873,8 +873,12 @@ module MembersHelper
   def map_icon(depot)
     return unless location = depot_map_icon_location(depot)
 
-    link_to depot_google_maps_url(location), title: depot_map_title(depot), target: :blank do
-      icon "map", class: "map-icon"
+    link_to depot_google_maps_url(location),
+      title: depot_map_title(depot),
+      aria: { label: depot_map_title(depot) },
+      target: "_blank",
+      rel: "noopener noreferrer" do
+      icon "map", class: "map-icon", aria_hidden: true
     end
   end
 
@@ -887,7 +891,7 @@ module MembersHelper
 
   def depot_map_link(depot)
     if location = depot_map_location(depot)
-      link_to depot_google_maps_url(location), title: depot_map_title(depot), target: :blank, class: "depot-link" do
+      link_to depot_google_maps_url(location), title: depot_map_title(depot), target: "_blank", rel: "noopener noreferrer", class: "depot-link" do
         h depot.public_name
       end
     else

@@ -62,7 +62,7 @@ module ActivitiesHelper
 
   def display_place(activity)
     if activity.place_url
-      link_to(activity.place, activity.place_url, target: :blank)
+      link_to(activity.place, activity.place_url, target: "_blank", rel: "noopener noreferrer")
     else
       activity.place
     end

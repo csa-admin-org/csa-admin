@@ -5,13 +5,14 @@ const TWO_MONTHS = "(width >= 48rem)"
 
 export default class extends Controller {
   static get targets() {
-    return ["calendar", "input", "submit"]
+    return ["calendar", "input", "submit", "status"]
   }
   static get values() {
     return {
       dates: Array,
       nonFullDates: Array,
-      defaultDate: String
+      defaultDate: String,
+      selectedDateTemplate: String
     }
   }
 
@@ -140,6 +141,7 @@ export default class extends Controller {
 
   _selectDate(dateText) {
     this.selectedDate = dateText
+    this._announceDate(dateText)
     for (const input of this.inputTargets) {
       hide(input.closest("span.checkbox"))
       input.checked = false
@@ -161,6 +163,15 @@ export default class extends Controller {
       "disabled",
       dateInputs.every((input) => input.disabled)
     )
+  }
+
+  _announceDate(dateText) {
+    if (!this.hasStatusTarget || !dateText || !this.hasSelectedDateTemplateValue) return
+
+    const formatted = new Intl.DateTimeFormat(document.documentElement.lang || "en", {
+      dateStyle: "full"
+    }).format(new Date(`${dateText}T00:00:00`))
+    this.statusTarget.textContent = this.selectedDateTemplateValue.replaceAll("%{date}", formatted)
   }
 
   _destroyCalendar() {

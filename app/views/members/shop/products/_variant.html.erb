@@ -30,12 +30,12 @@
 
   <div class="shop-variant-action">
     <% if !live_stock || live_stock.positive? %>
-      <%= button_to members_shop_order_order_items_path(order), method: :post, title: t(".add_to_basket"), class: "shop-add", disabled: live_stock&.zero?, params: { variant_id: variant.id } do %>
-        <%= icon "shopping-basket", class: "shop-add-icon" %>
+      <%= button_to members_shop_order_order_items_path(order), method: :post, title: t(".add_to_basket"), aria: { label: t(".add_to_basket") }, class: "shop-add", disabled: live_stock&.zero?, params: { variant_id: variant.id } do %>
+        <%= icon "shopping-basket", class: "shop-add-icon", aria_hidden: true %>
       <% end %>
     <% else %>
       <span class="shop-add is-disabled">
-        <%= icon "shopping-basket", class: "shop-add-icon" %>
+        <%= icon "shopping-basket", class: "shop-add-icon", aria_hidden: true %>
       </span>
     <% end %>
   </div>

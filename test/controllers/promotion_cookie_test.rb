@@ -97,7 +97,7 @@ class PromotionCookieTest < ActionDispatch::IntegrationTest
         }
       }
 
-      assert_select "#pricing .pricing-amount", text: "CHF\u00A080.00 /year"
+      assert_select "#pricing .pricing-amount", text: "Annual price CHF\u00A080.00 /year"
     end
   end
 end

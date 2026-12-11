@@ -74,7 +74,7 @@
     <% min_price = format("%.2f", @pledge.min_allowed_price) %>
 
     <div class="input pledge-input-label">
-      <%= f.label :basket_size_price %>
+      <%= f.label :basket_size_price, id: "pledge-price-label" %>
     </div>
 
     <div class="pledge-range-block">
@@ -92,6 +92,7 @@
             max: @pledge.max_allowed_price,
             step: 0.01,
             class: "pledge-range-input",
+            aria: { labelledby: "pledge-price-label" },
             data: {
               action: "pointerdown->price-range#startDrag price-range#syncFromRange",
               price_range_target: "range"
@@ -129,7 +130,13 @@
 
         <% difference = @pledge.default_price_percentage_difference %>
 
-        <span class="pledge-percent" data-price-range-target="percent"><%= _number_to_percentage(difference, precision: 0) if difference %></span>
+        <span
+          class="pledge-percent"
+          data-price-range-target="percent"
+          aria-live="polite"
+        >
+          <%= _number_to_percentage(difference, precision: 0) if difference %>
+        </span>
       </div>
 
       <div class="pledge-amount">

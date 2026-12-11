@@ -24,8 +24,11 @@
   <body
     class="members"
     data-controller="menu theme"
+    data-action="keydown.esc@window->menu#hideOnEscape"
     data-theme-preference-value="<%= current_member&.theme || "system" %>"
   >
+    <%= link_to t("accessibility.members.skip_to_content"), "#member-main", class: "skip-link" %>
+
     <% if current_member && !member_registration_form? && !member_login_form? %>
       <%= render "layouts/members/read_only_banner" %>
       <div class="member-app">
@@ -39,7 +42,7 @@
           </div>
         </div>
 
-        <main class="member-main member-menu-hide">
+        <main id="member-main" class="member-main member-menu-hide">
           <div class="member-main-inner">
             <div class="member-flashes-slot">
               <%= render "layouts/members/flashes" %>
@@ -61,7 +64,7 @@
               </div>
             </header>
 
-            <main class="member-guest-main">
+            <main id="member-main" class="member-guest-main">
               <div>
                 <%= render "layouts/members/flashes" %>
                 <%= yield %>

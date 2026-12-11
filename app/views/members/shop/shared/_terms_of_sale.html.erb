@@ -1,5 +1,5 @@
 <% if Current.org.shop_terms_of_sale_url %>
   <div class="shop-terms">
-    <%= link_to t("members.shop.terms_of_sale"), Current.org.shop_terms_of_sale_url, target: "_blank", class: "shop-terms-link" %>
+    <%= link_to t("members.shop.terms_of_sale"), Current.org.shop_terms_of_sale_url, target: "_blank", rel: "noopener noreferrer", class: "shop-terms-link" %>
   </div>
 <% end %>

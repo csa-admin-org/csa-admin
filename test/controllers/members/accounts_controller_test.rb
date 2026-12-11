@@ -322,6 +322,32 @@ class Members::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".account-row", text: /Acme Corp\./
   end
 
+  test "show marks the account link as the current page" do
+    login(members(:john))
+
+    get members_account_path
+
+    assert_response :success
+    assert_select "a.skip-link[href='#member-main']"
+    assert_select "button.member-menu-toggle[aria-expanded='false'][aria-controls='member-nav']"
+    assert_select "nav#member-nav" do
+      assert_select "h2", count: 0
+    end
+    assert_select "a.member-account-link[aria-current='page']"
+    assert_select ".member-nav-title", text: members(:john).name
+  end
+
+  test "update with a blank zip describes the error" do
+    login(members(:john))
+
+    patch members_account_path, params: { member: { zip: "" } }
+
+    assert_response :unprocessable_entity
+    assert_select "input#member_zip[aria-invalid='true']"
+    assert_match "member_zip-error", css_select("input#member_zip").first["aria-describedby"]
+    assert_select "span.error#member_zip-error"
+  end
+
   private
 
   def grant_card_reduction!(member, names:)

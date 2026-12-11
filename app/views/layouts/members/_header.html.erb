@@ -6,18 +6,30 @@
       <% end %>
     </div>
 
-    <div class="member-menu-toggle">
-      <%= link_to "#menu", data: { action: "click->menu#show" } do %>
-        <%= icon "menu", title: t("accessibility.members.show_menu"), class: "member-menu-icon" %>
-      <% end %>
-    </div>
+    <button
+      type="button"
+      class="member-menu-toggle"
+      data-menu-target="toggle"
+      data-action="menu#show"
+      aria-expanded="false"
+      aria-controls="member-nav"
+    >
+      <%= icon "menu", class: "member-menu-icon", aria_hidden: true %>
+      <span class="sr-only"><%= t("accessibility.members.show_menu") %></span>
+    </button>
   </div>
 
-  <nav class="member-nav">
+  <nav id="member-nav" class="member-nav">
     <div class="member-nav-close-row">
-      <%= link_to "#nomenu", data: { action: "click->menu#hide" } do %>
-        <%= icon "x", title: t("accessibility.members.hide_menu"), class: "member-menu-icon" %>
-      <% end %>
+      <button
+        type="button"
+        class="member-menu-close"
+        data-menu-target="close"
+        data-action="menu#hide"
+      >
+        <%= icon "x", class: "member-menu-icon", aria_hidden: true %>
+        <span class="sr-only"><%= t("accessibility.members.hide_menu") %></span>
+      </button>
     </div>
 
     <div class="member-nav-body">
@@ -27,8 +39,8 @@
       <ul class="member-nav-list">
         <% if current_member.baskets.any? %>
           <li class="<%= nav_class("deliveries") %>">
-            <%= link_to members_deliveries_path do %>
-              <h2><%= Delivery.model_name.human(count: 2) %></h2>
+            <%= link_to members_deliveries_path, aria: { current: nav_current(nav_class("deliveries")) } do %>
+              <span class="member-nav-title"><%= Delivery.model_name.human(count: 2) %></span>
 
               <span>
                 <% if next_basket %>
@@ -44,12 +56,14 @@
         <% if show_shop_menu? %>
           <li
             class="member-shop-menu"
+            role="group"
             aria-label="<%= t("accessibility.members.shop_menu") %>"
             data-test-shop-menu
           >
             <% if current_shop_delivery %>
-              <%= link_to members_shop_path, class: "member-shop-menu-link" do %>
-                <h2><%= t("activerecord.models.shop.one") %></h2>
+              <% shop_current = nav_class("shop") && current_order&.delivery == current_shop_delivery %>
+              <%= link_to members_shop_path, class: "member-shop-menu-link", aria: { current: nav_current(shop_current) } do %>
+                <span class="member-nav-title"><%= t("activerecord.models.shop.one") %></span>
 
                 <span class="<%= nav_class("shop") if current_order&.delivery == current_shop_delivery %>">
                   <%= t(".delivery", date: l(current_shop_delivery.date)) %>
@@ -58,8 +72,9 @@
             <% end %>
 
             <% if !current_shop_delivery&.shop_open? && next_shop_delivery %>
-              <%= link_to members_shop_next_path, class: "member-shop-menu-link" do %>
-                <span class="<%= nav_class("shop") if current_order&.delivery == next_shop_delivery %>">
+              <% shop_current = nav_class("shop") && current_order&.delivery == next_shop_delivery %>
+              <%= link_to members_shop_next_path, class: "member-shop-menu-link", aria: { current: nav_current(shop_current) } do %>
+                <span class="<%= "active" if shop_current %>">
                   <%= t(".delivery", date: l(next_shop_delivery.date)) %>
                 </span>
               <% end %>
@@ -70,14 +85,16 @@
             <% end %>
 
             <% shop_special_deliveries.each do |delivery| %>
-              <%= link_to members_shop_special_delivery_path(delivery.date), class: "member-shop-menu-link" do %>
+              <% shop_current = nav_class("shop") && current_order&.delivery == delivery %>
+
+              <%= link_to members_shop_special_delivery_path(delivery.date), class: "member-shop-menu-link", aria: { current: nav_current(shop_current) } do %>
                 <% unless current_shop_delivery %>
-                  <h2 class="<%= nav_class("shop") %>">
+                  <span class="member-nav-title">
                     <%= t("activerecord.models.shop.one") %>
-                  </h2>
+                  </span>
                 <% end %>
 
-                <span class="<%= nav_class("shop") if current_order&.delivery == delivery %>">
+                <span class="<%= "active" if shop_current %>">
                   <%= t(".delivery", date: l(delivery.date)) %>
                 </span>
               <% end %>
@@ -87,8 +104,8 @@
 
         <% if membership || current_member.can_re_register? || current_member.pending? %>
           <li class="<%= nav_class("membership") %>">
-            <%= link_to members_memberships_path(anchor: membership&.member_can_decide_renewal? ? "renewal" : nil) do %>
-              <h2><%= Membership.model_name.human %></h2>
+            <%= link_to members_memberships_path(anchor: membership&.member_can_decide_renewal? ? "renewal" : nil), aria: { current: nav_current(nav_class("membership")) } do %>
+              <span class="member-nav-title"><%= Membership.model_name.human %></span>
 
               <% if current_member.can_re_register? && membership.nil? %>
                 <span><%= t(".membership_subscribe") %></span>
@@ -113,8 +130,8 @@
           </li>
           <% if next_basket && feature?("contact_sharing") %>
             <li class="<%= nav_class("contact_sharing") %>">
-              <%= link_to members_contact_sharing_path do %>
-                <h2><%= Member.human_attribute_name(:contact_sharing) %></h2>
+              <%= link_to members_contact_sharing_path, aria: { current: nav_current(nav_class("contact_sharing")) } do %>
+                <span class="member-nav-title"><%= Member.human_attribute_name(:contact_sharing) %></span>
                 <span>⤷ <%= next_basket.depot.public_name %></span>
               <% end %>
             </li>
@@ -123,8 +140,8 @@
 
         <% if display_activity? %>
           <li class="<%= nav_class("activity_participations") %>">
-            <%= link_to members_activity_participations_path do %>
-              <h2><%= activities_human_name %></h2>
+            <%= link_to members_activity_participations_path, aria: { current: nav_current(nav_class("activity_participations")) } do %>
+              <span class="member-nav-title"><%= activities_human_name %></span>
 
               <span>
                 <% if membership&.current_or_future_year? %>
@@ -138,8 +155,8 @@
         <% end %>
 
         <li class="<%= nav_class("billing") %>">
-          <%= link_to members_billing_path do %>
-            <h2><%= t(".billing") %></h2>
+          <%= link_to members_billing_path, aria: { current: nav_current(nav_class("billing")) } do %>
+            <span class="member-nav-title"><%= t(".billing") %></span>
 
             <% open_invoice_count = current_member.invoices.open.count %>
 
@@ -155,8 +172,8 @@
 
         <% if display_absence? %>
           <li class="<%= nav_class("absences") %>">
-            <%= link_to members_absences_path do %>
-              <h2><%= Absence.model_name.human(count: 2) %></h2>
+            <%= link_to members_absences_path, aria: { current: nav_current(nav_class("absences")) } do %>
+              <span class="member-nav-title"><%= Absence.model_name.human(count: 2) %></span>
 
               <span>
                 <% if membership.absences_included.positive? %>
@@ -171,8 +188,8 @@
 
         <% if newsletter = MailDelivery.newsletters.processed.where(member: current_member).order(:created_at).last&.source %>
           <li class="<%= nav_class("newsletter") %>">
-            <%= link_to members_newsletter_deliveries_path do %>
-              <h2><%= Newsletter.model_name.human(count: 2) %></h2>
+            <%= link_to members_newsletter_deliveries_path, aria: { current: nav_current(nav_class("newsletter")) } do %>
+              <span class="member-nav-title"><%= Newsletter.model_name.human(count: 2) %></span>
 
               <span>
                 <% if newsletter_unsubscribed_email %>
@@ -185,17 +202,17 @@
           </li>
         <% end %>
 
-        <li class="member-nav-account">
-          <%= link_to members_account_path, class: "member-account-link" do %>
-            <%= icon "circle-user-round", class: "member-account-icon" %>
-            <%= current_member.name_was %>
+        <li class="member-nav-account <%= "active" if account_nav? %>">
+          <%= link_to members_account_path, class: "member-account-link", aria: { current: nav_current(account_nav?) } do %>
+            <%= icon "circle-user-round", class: "member-account-icon", aria_hidden: true %>
+            <span class="member-nav-title"><%= current_member.name_was %></span>
           <% end %>
         </li>
 
         <li class="member-nav-logout">
           <%= button_to members_logout_path, method: :delete, class: "member-logout", form_class: "member-logout-form" do %>
             <span class="member-logout-label">
-              <%= icon "log-out", class: "member-logout-icon" %>
+              <%= icon "log-out", class: "member-logout-icon", aria_hidden: true %>
               <%= t(".logout") %>
             </span>
           <% end %>
