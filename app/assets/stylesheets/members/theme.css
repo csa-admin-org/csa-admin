@@ -22,7 +22,7 @@
     button {
       text-decoration-line: none;
 
-      &:hover {
+      &:where(:not(.btn, .actions button)):hover {
         color: var(--color-green-500);
       }
 
@@ -309,12 +309,13 @@
 
     /* Custom CSS */
     .field_with_errors input,
-    .field_with_errors textarea {
+    .field_with_errors textarea,
+    .field_with_errors select {
       border-width: 2px;
       border-color: var(--color-red-500);
     }
 
-    .field_with_errors {
+    .field_with_errors:not(.form-zip) {
       width: 100%;
     }
 
@@ -570,6 +571,10 @@
         &.field_with_errors {
           flex-direction: column;
           align-items: flex-start;
+
+          span.error {
+            width: 100%;
+          }
         }
 
         label {

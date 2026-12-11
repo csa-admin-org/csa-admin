@@ -204,7 +204,8 @@
   }
 
   .form-zip {
-    width: 6rem;
+    width: 7.5rem;
+    flex: none;
   }
 
   .form-grow {

@@ -15,7 +15,7 @@
     line-height: 1.25rem;
     text-decoration-line: none;
 
-    &:focus {
+    &:focus-visible {
       z-index: 10;
       box-shadow: 0 0 0 4px currentcolor;
       outline: 2px solid transparent;
@@ -97,7 +97,7 @@
       color: var(--color-white);
     }
 
-    &:focus {
+    &:focus-visible {
       outline: 2px solid transparent;
       outline-offset: 2px;
     }
@@ -146,7 +146,7 @@
       color: var(--color-green-600);
     }
 
-    &:focus {
+    &:focus-visible {
       box-shadow: 0 0 0 4px var(--color-gray-200);
     }
 
@@ -160,7 +160,7 @@
         color: var(--color-green-400);
       }
 
-      &:focus {
+      &:focus-visible {
         box-shadow: 0 0 0 4px var(--color-gray-700);
       }
     }
@@ -186,7 +186,7 @@
       color: var(--color-white);
     }
 
-    &:focus {
+    &:focus-visible {
       box-shadow: 0 0 0 4px var(--color-green-300);
     }
 
@@ -201,7 +201,7 @@
         color: var(--color-white);
       }
 
-      &:focus {
+      &:focus-visible {
         box-shadow: 0 0 0 4px var(--color-green-800);
       }
     }
@@ -215,7 +215,7 @@
         background-color: var(--color-red-600);
       }
 
-      &:focus {
+      &:focus-visible {
         box-shadow: 0 0 0 4px var(--color-red-300);
       }
 
@@ -228,7 +228,7 @@
           background-color: var(--color-red-700);
         }
 
-        &:focus {
+        &:focus-visible {
           box-shadow: 0 0 0 4px var(--color-red-800);
         }
       }
@@ -246,7 +246,7 @@
         color: var(--color-green-600);
       }
 
-      &:focus {
+      &:focus-visible {
         box-shadow: 0 0 0 4px var(--color-gray-200);
       }
 
@@ -260,7 +260,7 @@
           color: var(--color-green-400);
         }
 
-        &:focus {
+        &:focus-visible {
           box-shadow: 0 0 0 4px var(--color-gray-700);
         }
       }
@@ -280,7 +280,7 @@
       color: var(--color-green-600);
     }
 
-    &:focus {
+    &:focus-visible {
       box-shadow: 0 0 0 4px var(--color-gray-200);
     }
 
@@ -295,7 +295,7 @@
         color: var(--color-green-400);
       }
 
-      &:focus {
+      &:focus-visible {
         box-shadow: 0 0 0 4px var(--color-gray-700);
       }
     }
@@ -357,7 +357,7 @@
       color: var(--color-red-700);
     }
 
-    &:focus {
+    &:focus-visible {
       box-shadow: 0 0 0 4px var(--color-red-200);
     }
 
@@ -378,7 +378,7 @@
         color: var(--color-red-200);
       }
 
-      &:focus {
+      &:focus-visible {
         box-shadow: 0 0 0 4px var(--color-red-900);
       }
     }
