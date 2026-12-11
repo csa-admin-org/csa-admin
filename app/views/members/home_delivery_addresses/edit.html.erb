@@ -12,25 +12,25 @@
 
     <div class="actions">
       <%= link_to members_deliveries_path, class: "cancel-link" do %>
-        <%= icon "arrow-left", class: "icon-inline" %>
+        <%= icon "arrow-left", class: "icon-5" %>
         <span><%= t(".cancel_link") %></span>
       <% end %>
 
       <%= button_tag type: "submit" do %>
-        <%= icon "check", class: "icon-inline" %>
+        <%= icon "check", class: "icon-5" %>
         <span><%= t(".submit") %></span>
       <% end %>
     </div>
   <% end %>
 
   <% if @home_delivery_address.can_member_destroy? %>
-    <div class="form-destroy">
+    <div class="destructive-action">
       <%= button_to members_home_delivery_address_path(@home_delivery_address),
         method: :delete,
-        class: "form-destroy-link",
+        class: "destructive-link destructive-icon-action",
         form: { data: { turbo_confirm: t(".delete_confirm") } } do %>
-        <%= icon "trash", class: "icon-sm" %>
-        <span class="form-destroy-label"><%= t(".delete") %></span>
+        <%= icon "trash", class: "icon-4" %>
+        <span><%= t(".delete") %></span>
       <% end %>
     </div>
   <% end %>

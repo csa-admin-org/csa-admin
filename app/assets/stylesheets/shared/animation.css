@@ -47,7 +47,7 @@
   }
   .animate-anchor-highlight {
     animation: anchor-highlight 1.5s ease-in-out 1;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     padding: 0 0.75rem;
     margin: 0 -0.75rem;
 

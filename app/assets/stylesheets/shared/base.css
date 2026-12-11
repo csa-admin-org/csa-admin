@@ -17,7 +17,7 @@
     margin-top: 0.25rem;
     width: 100%;
     appearance: none;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-gray-300);
     background-color: var(--color-gray-50);
     background-origin: border-box;
@@ -144,11 +144,11 @@
   }
 
   [type="checkbox"] {
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
   }
 
   [type="radio"] {
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
   }
 
   /* Focus states for checkbox and radio */
@@ -244,14 +244,14 @@
   [type="range"] {
     height: 0.5rem;
     appearance: none;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background-color: var(--color-fill-muted);
 
     &::-webkit-slider-thumb {
       width: 1.25rem;
       height: 1.25rem;
       appearance: none;
-      border-radius: 9999px;
+      border-radius: var(--radius-full);
       background-color: var(--color-green-600);
     }
 
@@ -259,7 +259,7 @@
       width: 1.25rem;
       height: 1.25rem;
       appearance: none;
-      border-radius: 9999px;
+      border-radius: var(--radius-full);
       background-color: var(--color-green-600);
     }
 
@@ -267,7 +267,7 @@
       width: 1.25rem;
       height: 1.25rem;
       appearance: none;
-      border-radius: 9999px;
+      border-radius: var(--radius-full);
       background-color: var(--color-green-600);
     }
   }
@@ -335,7 +335,7 @@
     margin-inline-start: 0;
     margin-inline-end: 1rem;
     cursor: pointer;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     border-width: 0;
     background-color: var(--color-gray-100);
     padding: 0.25rem 0.5rem;

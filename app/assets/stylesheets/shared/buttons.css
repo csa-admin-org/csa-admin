@@ -9,7 +9,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -171,6 +171,7 @@
   button.action-item-button,
   a.action-item-button.destructive,
   a.action-item-button[data-method="delete"],
+  a.btn.destructive,
   a.btn[data-turbo-method="delete"],
   .actions input[type="submit"],
   .actions button {
@@ -321,6 +322,13 @@
       color: var(--color-red-700);
     }
 
+    &:not(.btn, .action-item-button):focus-visible {
+      border-radius: var(--radius-sm);
+      box-shadow: 0 0 0 4px var(--color-red-200);
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+    }
+
     &:where(.dark, .dark *) {
       color: var(--color-red-400);
 
@@ -330,6 +338,10 @@
 
       &:active {
         color: var(--color-red-200);
+      }
+
+      &:not(.btn, .action-item-button):focus-visible {
+        box-shadow: 0 0 0 4px var(--color-red-900);
       }
     }
   }

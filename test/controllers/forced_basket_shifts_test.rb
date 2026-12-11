@@ -87,7 +87,7 @@ class ForcedBasketShiftsTest < ActionDispatch::IntegrationTest
     get members_deliveries_path(all_future_deliveries: 1, all_past_deliveries: 1)
 
     assert_select "#basket_#{@source.id}.is-shifted .is-forfeited"
-    assert_select "#basket_#{@source.id} .basket-badge.is-absent", count: 0
+    assert_select "#basket_#{@source.id} .status-tag[data-status='absent']", count: 0
     assert_select "#basket_#{@source.id} a[href='#{edit_members_basket_path(@source)}']", count: 0
   end
 

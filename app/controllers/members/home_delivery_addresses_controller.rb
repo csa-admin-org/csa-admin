@@ -54,7 +54,7 @@ class Members::HomeDeliveryAddressesController < Members::BaseController
     end
 
     @home_delivery_address.destroy
-    redirect_to members_deliveries_path, notice: t(".flash.destroyed")
+    redirect_to members_deliveries_path, status: :see_other, notice: t(".flash.destroyed")
   end
 
   private

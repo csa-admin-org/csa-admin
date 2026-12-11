@@ -29,16 +29,16 @@
   <div class="actions">
     <% if current_member.can_discard? %>
       <%= link_to members_account_path, class: "cancel-link" do %>
-        <%= icon "arrow-left", class: "icon-inline-action" %>
+        <%= icon "arrow-left", class: "icon-5" %>
         <span><%= t(".cancel") %></span>
       <% end %>
       <%= button_to members_account_deletion_request_path, method: :post, class: "destructive", data: { disable_with: t("formtastic.processing") } do %>
-        <%= icon "send-horizontal", class: "icon-inline-action" %>
+        <%= icon "send-horizontal", class: "icon-5" %>
         <span><%= t(".request_code") %></span>
       <% end %>
     <% else %>
       <%= link_to members_account_path, class: "cancel-link" do %>
-        <%= icon "arrow-left", class: "icon-inline-action" %>
+        <%= icon "arrow-left", class: "icon-5" %>
         <span><%= t(".back") %></span>
       <% end %>
     <% end %>

@@ -11,12 +11,11 @@
   <% if absence.present_or_future? && absence.can_destroy? %>
     <span class="absence-actions">
       <%= button_to [ :members, absence ], method: :delete,
-        class: "icon-destroy",
+        class: "icon-destroy destructive-icon-action",
         form_class: "inline-form",
-        form: { data: { turbo: false } },
-        data: { confirm: t(".destroy_confirm"), disable: true },
+        form: { data: { turbo_confirm: t(".destroy_confirm") } },
         "aria-label": t(".cancel_link") do %>
-        <%= icon "trash", class: "icon-sm" %>
+        <%= icon "trash", class: "icon-4" %>
         <span class="sr-only"><%= t(".cancel_link") %></span>
       <% end %>
     </span>

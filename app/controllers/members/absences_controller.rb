@@ -29,7 +29,7 @@ class Members::AbsencesController < Members::BaseController
     raise ActiveRecord::RecordNotFound unless absence.can_destroy?
 
     absence.destroy
-    redirect_to members_absences_path
+    redirect_to members_absences_path, status: :see_other
   end
 
   private

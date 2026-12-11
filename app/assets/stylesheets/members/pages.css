@@ -46,30 +46,6 @@
     margin-inline-end: 0.5rem;
   }
 
-  .icon-md {
-    width: 1.5rem;
-    height: 1.5rem;
-    flex: none;
-  }
-
-  .icon-sm {
-    width: 1rem;
-    height: 1rem;
-    flex: none;
-  }
-
-  .icon-xs {
-    width: 0.875rem;
-    height: 0.875rem;
-    flex: none;
-  }
-
-  .icon-btn {
-    width: 1.125rem;
-    height: 1.125rem;
-    flex: none;
-  }
-
   .icon-edit {
     width: 1.25rem;
     height: 1.25rem;
@@ -84,6 +60,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+
+    &:focus-visible .icon-edit {
+      color: var(--color-green-500);
+    }
 
     @media (pointer: coarse), (width < 48rem) {
       min-width: 2.75rem;
@@ -107,26 +87,8 @@
     gap: 2rem;
   }
 
-  .form-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
   .form-copy-gap {
     margin-top: 0.5rem;
-  }
-
-  .annual-fee-tag {
-    margin-inline-start: auto;
-    font-size: 1.125rem;
-    line-height: 1.75rem;
-    white-space: nowrap;
-    color: var(--color-ink-muted);
-  }
-
-  .fee-label {
-    justify-content: space-between;
   }
 
   .form-section {
@@ -163,46 +125,44 @@
     align-items: center;
   }
 
-  .icon-destroy,
-  .account-delete-link,
-  .form-destroy-link {
-    display: flex;
+  .icon-destroy {
+    display: inline-flex;
     cursor: pointer;
     align-items: center;
+    justify-content: center;
     border: none;
     background: none;
     padding: 0;
-    color: var(--color-red-400);
 
-    @media (hover: hover) {
-      &:hover {
-        color: var(--color-red-600);
-      }
-    }
-
-    &:where(.dark, .dark *) {
-      color: var(--color-red-500);
-
-      @media (hover: hover) {
-        &:hover {
-          color: var(--color-red-300);
-        }
-      }
-    }
-  }
-
-  .icon-destroy svg {
-    width: 1.125rem;
-    height: 1.125rem;
-  }
-
-  .icon-destroy {
     @media (pointer: coarse), (width < 48rem) {
-      justify-content: center;
       min-width: 2.75rem;
       min-height: 2.75rem;
       margin: -0.75rem;
     }
+  }
+
+  .destructive-action {
+    margin-top: 3rem;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+
+    @media (width >= 48rem) {
+      justify-content: flex-end;
+    }
+  }
+
+  .destructive-link {
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.25rem;
+    border: none;
+    background: none;
+    padding: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
   }
 
   .show-more {
@@ -212,7 +172,7 @@
   }
 
   .calendar-btn {
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     font-weight: 400;
   }
 
@@ -297,28 +257,6 @@
     flex-direction: row;
     align-items: center;
     gap: 0.75rem;
-  }
-
-  .basket-badge {
-    border-radius: 9999px;
-    padding: 0.125rem 0.5rem;
-    font-size: 0.75rem;
-    line-height: 1rem;
-    font-weight: 500;
-    color: var(--color-white);
-    text-transform: uppercase;
-
-    &.is-trial {
-      background-color: var(--color-blue-500);
-    }
-
-    &.is-absent {
-      background-color: var(--color-neutral-400);
-
-      &:where(.dark, .dark *) {
-        background-color: var(--color-neutral-600);
-      }
-    }
   }
 
   .basket-details {
@@ -417,7 +355,7 @@
   .basket-contents-dot {
     width: 0.375rem;
     height: 0.375rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background-color: var(--color-gray-300);
 
     &:where(.dark, .dark *) {
@@ -476,7 +414,7 @@
 
   .depot-note {
     margin-top: 1rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
     background-color: var(--color-gray-50);
     padding: 0.75rem 1rem;
@@ -522,9 +460,9 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
-    padding: 0.5rem;
+    padding: 0.75rem;
     text-align: center;
   }
 
@@ -555,9 +493,9 @@
     margin-top: 1rem;
     display: flex;
     flex-direction: column;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
   }
 
   .billing-panel-title {
@@ -740,9 +678,9 @@
 
   .sepa {
     margin-top: 3rem;
-    border-radius: 0.125rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
   }
 
   .sepa-header {
@@ -807,12 +745,6 @@
       min-width: 2.75rem;
       min-height: 2.75rem;
     }
-  }
-
-  .sepa-off-icon {
-    width: 1rem;
-    height: 1rem;
-    color: var(--color-gray-400);
   }
 
   .sepa-dl {
@@ -910,36 +842,6 @@
     }
   }
 
-  .account-delete,
-  .form-destroy {
-    margin-top: 3rem;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-
-    @media (width >= 48rem) {
-      justify-content: flex-end;
-    }
-  }
-
-  .account-delete-link,
-  .form-destroy-link {
-    display: flex;
-    cursor: pointer;
-    align-items: center;
-    border: none;
-    background: none;
-    padding: 0;
-  }
-
-  .account-delete-label,
-  .form-destroy-label {
-    margin-inline-start: 0.25rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 400;
-  }
-
   .absence {
     margin-inline: calc(var(--inline-space) * -1);
     display: flex;
@@ -994,10 +896,10 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
-    border-radius: 0.5rem;
+    gap: 0.5rem;
+    border-radius: var(--radius-md);
     border: 1px dashed var(--color-orange-500);
-    padding: 0.5rem;
+    padding: 0.75rem 1rem;
     color: var(--color-orange-600);
 
     &:where(.dark, .dark *) {
@@ -1059,7 +961,7 @@
     width: 100%;
     max-width: 42rem;
     overflow: hidden;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-md);
     border: 2px dashed var(--color-gray-200);
     background-color: var(--color-surface);
 
@@ -1102,22 +1004,20 @@
 
   .subscribe-back {
     margin-block: 2.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     text-align: center;
   }
 
   .subscribe-copy {
-    display: inline-block;
-    color: var(--color-gray-500);
+    color: var(--color-ink-muted);
   }
 
   .subscribe-form {
-    margin-inline-start: 0.25rem;
     display: inline-block;
-  }
-
-  .subscribe-btn {
-    cursor: pointer;
-    text-decoration-line: underline;
   }
 
   .member-guest-hero {
@@ -1228,15 +1128,15 @@
     align-items: flex-start;
     gap: 0.5rem;
     line-height: 1.25rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border-style: dashed;
+    padding: 0.75rem 1rem;
   }
 
   .pane--notice {
     border-width: 1px;
     border-color: var(--color-teal-500);
     background-color: var(--color-teal-100);
-    padding: 0.5rem;
     color: var(--color-teal-700);
 
     &:hover {
@@ -1257,7 +1157,6 @@
     border-width: 1px;
     border-color: var(--color-red-400);
     background-color: var(--color-red-50);
-    padding: 1rem;
     color: var(--color-red-700);
 
     &:where(.dark, .dark *) {

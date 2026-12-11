@@ -22,7 +22,7 @@
       <%= t(".title") %>
     </h2>
 
-    <div class="form-fields-tight">
+    <div class="form-fields-loose">
       <% has_visible_basket_sizes = visible_basket_sizes.any? %>
 
       <% if has_visible_basket_sizes %>
@@ -103,7 +103,7 @@
         <div data-form-disabler-target="label">
           <%= f.input :waiting_activity_participations_demanded_annually, as: :numeric, label: activities_human_name, required: true, disabled: support_checked, label_html: { class: "form-label" } do %>
             <% if Current.org.member_form_activity_participations_text? %>
-              <div class="rich-text form-richtext-sm">
+              <div class="rich-text form-richtext">
                 <%= Current.org.member_form_activity_participations_text %>
               </div>
             <% end %>
@@ -135,7 +135,7 @@
           </legend>
 
           <% if Current.org.basket_price_extra_text? %>
-            <div class="rich-text form-richtext-md">
+            <div class="rich-text form-richtext">
               <%= Current.org.basket_price_extra_text %>
             </div>
           <% end %>
@@ -149,7 +149,7 @@
       <% end %>
 
       <div
-        class="depot-picker-boundary print-avoid-break"
+        class="print-avoid-break"
         <% if show_depot_filter %>
           data-controller="form-depot-filter"
           data-depot-map-filter-scope="primary"

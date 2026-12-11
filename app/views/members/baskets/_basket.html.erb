@@ -11,13 +11,13 @@
 
     <div class="basket-meta">
       <% if basket.trial? %>
-        <span class="basket-badge is-trial">
+        <span class="status-tag" data-status="trial">
           <%= Basket.human_attribute_name(:trial) %>
         </span>
       <% end %>
 
       <% if basket.absent? %>
-        <span class="basket-badge is-absent">
+        <span class="status-tag" data-status="absent">
           <%= Absence.model_name.human %>
 
           <% unless basket.absence_id? %>
@@ -29,7 +29,7 @@
       <% if basket.can_member_update? %>
         <% if edit_prominent %>
           <%= link_to edit_members_basket_path(basket), class: "btn btn-sm" do %>
-            <%= icon "square-pen", class: "icon-xs" %>
+            <%= icon "square-pen", class: "icon-3-5" %>
             <span><%= t(".edit") %></span>
           <% end %>
         <% else %>
@@ -43,7 +43,7 @@
 
   <ul class="basket-details <%= " is-forfeited" if basket.content_forfeited? %>">
     <li class="detail-row">
-      <%= icon "shopping-bag", class: "detail-icon icon-inline" %>
+      <%= icon "shopping-bag", class: "detail-icon icon-5" %>
 
       <span>
         <% if basket.shifted? %>
@@ -55,14 +55,14 @@
     </li>
 
     <li class="detail-row">
-      <%= icon "map", class: "detail-icon icon-inline" %>
+      <%= icon "map", class: "detail-icon icon-5" %>
 
       <span><%= depot_map_link(basket.depot) %></span>
     </li>
 
     <% if overlay = home_delivery_overlay_for(basket) %>
       <li class="detail-row">
-        <%= icon "clock-fading", class: "detail-icon icon-inline" %>
+        <%= icon "clock-fading", class: "detail-icon icon-5" %>
 
         <span>
           <% if overlay.can_member_update? %>
@@ -78,7 +78,7 @@
   <% if overlay.blank? && basket == home_delivery_cta_basket %>
     <div class="basket-footer">
       <%= link_to new_members_basket_home_delivery_address_path(basket), class: "btn btn-sm" do %>
-        <%= icon "map-pin-house", class: "icon-xs" %>
+        <%= icon "map-pin-house", class: "icon-3-5" %>
         <span><%= t(".deliver_elsewhere") %></span>
       <% end %>
     </div>
@@ -87,19 +87,19 @@
   <% if basket.shifted? %>
     <div class="basket-footer is-quiet">
       <%= link_to url_for(anchor: dom_id(basket.shift_as_source.target_basket)), class: "basket-action", data: { turbo: false } do %>
-        <%= icon "redo", class: "icon-inline" %>
+        <%= icon "redo", class: "icon-5" %>
         <%= t(".shifted", target_date: l(basket.shift_as_source.target_basket.delivery.date, format: :long_no_year)) %>
       <% end %>
     </div>
   <% elsif basket.shift_declined? %>
     <div class="basket-footer is-quiet is-italic">
-      <%= icon "redo-off", class: "icon-inline" %>
+      <%= icon "redo-off", class: "icon-5" %>
       <%= t(".shift_declined") %>
     </div>
   <% elsif basket.can_member_force? %>
     <div class="basket-footer">
       <%= button_to members_basket_forced_delivery_path(basket), method: :post, class: "basket-force" do %>
-        <%= icon "circle-check-big", class: "icon-inline" %>
+        <%= icon "circle-check-big", class: "icon-5" %>
         <%= t(".force") %>
       <% end %>
     </div>
@@ -107,7 +107,7 @@
     <% if basket.can_be_member_shifted? %>
       <div class="basket-footer">
         <%= link_to new_members_basket_basket_shifts_path(basket), class: "basket-action" do %>
-          <%= icon "redo", class: "icon-inline" %>
+          <%= icon "redo", class: "icon-5" %>
           <%= t(".shift") %>
         <% end %>
       </div>

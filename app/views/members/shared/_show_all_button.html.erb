@@ -3,7 +3,7 @@
 <% if collection.size > limit && !params[:"all_#{anchor}"] %>
   <div class="show-more">
     <%= link_to url_for("all_#{anchor}" => true, anchor: anchor), class: "btn btn-sm" do %>
-      <%= icon "plus", class: "icon-xs" %>
+      <%= icon "plus", class: "icon-3-5" %>
       <span><%= t(".show_all") %></span>
     <% end %>
   </div>

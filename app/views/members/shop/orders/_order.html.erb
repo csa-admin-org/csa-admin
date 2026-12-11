@@ -130,7 +130,7 @@
     </div>
 
     <div class="shop-weight" title="<%= t(".order_total_weight") %>">
-      <%= icon "scale", class: "shop-icon-sm" %>
+      <%= icon "scale", class: "icon-4" %>
       <span class="shop-weight-value"><%= shop_weight(f.object.weight_in_kg) %></span>
     </div>
   </div>
@@ -147,25 +147,26 @@
 <div class="actions shop-actions">
   <div class="shop-actions-continue">
     <%= link_to shop_path, class: "cancel-link", target: "_top" do %>
-      <%= icon "arrow-left", class: "icon-inline" %>
+      <%= icon "arrow-left", class: "icon-5" %>
       <span><%= t(".continue_shopping") %></span>
     <% end %>
   </div>
 
   <div class="shop-actions-confirm">
     <%= button_to confirm_members_shop_order_path(order), disabled: submit_disabled, form: { data: { turbo: false }, class: "shop-confirm-form" }, data: { test_confirm_order: true, disable_with: t("formtastic.processing") } do %>
-      <%= icon "check", class: "icon-inline" %>
+      <%= icon "check", class: "icon-5" %>
       <span><%= t(".submit_order") %></span>
     <% end %>
   </div>
 </div>
 
-<div class="shop-destroy-wrap">
-  <%= button_to members_shop_order_path(order), method: :delete, form: { data: { turbo: false } }, class: "shop-destroy", data: { confirm: t(".destroy_cart_confirm"), disable_with: t("formtastic.processing") } do %>
-    <div class="shop-destroy-inner">
-      <%= icon "trash", class: "shop-icon-sm" %>
-      <span class="shop-destroy-label"><%= t(".destroy_cart") %></span>
-    </div>
+<div class="destructive-action">
+  <%= button_to members_shop_order_path(order),
+    method: :delete,
+    form: { data: { turbo_frame: "_top", turbo_confirm: t(".destroy_cart_confirm") } },
+    class: "destructive-link destructive-icon-action" do %>
+    <%= icon "trash", class: "icon-4" %>
+    <span><%= t(".destroy_cart") %></span>
   <% end %>
 </div>
 

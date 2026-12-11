@@ -40,11 +40,10 @@
     <span class="activity-state">
       <% if activity_participation.destroyable? %>
         <%= button_to [ :members, activity_participation ], method: :delete,
-          class: "icon-destroy",
-          form: { data: { turbo: false } },
-          data: { confirm: t(".destroy_confirm"), disable: true },
+          class: "icon-destroy destructive-icon-action",
+          form: { data: { turbo_confirm: t(".destroy_confirm") } },
           "aria-label": t(".cancel_link") do %>
-          <%= icon "trash", class: "icon-sm" %>
+          <%= icon "trash", class: "icon-4" %>
           <span class="sr-only"><%= t(".cancel_link") %></span>
         <% end %>
       <% elsif activity_participation.validated? || activity_participation.rejected? %>

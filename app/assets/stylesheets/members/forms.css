@@ -29,9 +29,9 @@
     position: relative;
     margin-bottom: 1rem;
     display: block;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     background-color: var(--color-danger-soft);
-    padding: 1rem;
+    padding: 0.75rem 1rem;
     color: var(--color-red-500);
 
     &:where(.dark, .dark *) {
@@ -55,9 +55,9 @@
     column-gap: 0.75rem;
     row-gap: 0.375rem;
     margin-bottom: 3rem;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     background-color: var(--color-green-100);
-    padding: 1rem 1rem;
+    padding: 0.75rem 1rem;
     color: var(--color-green-800);
 
     &:where(.dark, .dark *) {
@@ -151,13 +151,6 @@
     gap: 1.5rem;
   }
 
-  .form-fields-tight {
-    margin-top: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
-
   .form-fields-loose {
     display: flex;
     flex-direction: column;
@@ -180,7 +173,7 @@
     color: var(--color-ink-muted);
   }
 
-  .form-fields-tight > .form-copy {
+  .form-fields-loose > .form-copy {
     margin-top: 0;
     margin-bottom: 0;
   }
@@ -190,18 +183,6 @@
   }
 
   .form-richtext {
-    margin-bottom: 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-  }
-
-  .form-richtext-md {
-    margin-bottom: 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-  }
-
-  .form-richtext-sm {
     margin-bottom: 0.5rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -309,9 +290,23 @@
     }
   }
 
-  .depot-filter-clear svg {
-    width: 1.25rem;
-    height: 1.25rem;
+  .depot-filter-clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    padding-inline-end: 0.5rem;
+    color: var(--color-gray-400);
+
+    &:hover {
+      color: var(--color-ink-soft);
+    }
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
   }
 
   .depot-filter-empty {
@@ -406,7 +401,7 @@
     width: fit-content;
     flex-direction: column;
     pointer-events: auto;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
     background-color: var(--color-fill);
     box-shadow:
@@ -502,9 +497,9 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid;
-    padding: 0.5rem;
+    padding: 0.75rem 1rem;
 
     svg {
       width: 2rem;
@@ -588,7 +583,7 @@
     flex-direction: column;
   }
 
-  .renewal-fee {
+  .annual-fee-tag {
     margin-inline-start: auto;
     font-size: 1.125rem;
     line-height: 1.75rem;
@@ -847,79 +842,18 @@
     justify-content: flex-end;
   }
 
-  .icon-inline-action {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
   .pledge-intro {
     margin-top: 0.5rem;
   }
 
   .pledge-card {
     margin-top: 2rem;
-    display: flex;
-    flex-direction: column;
-    border-radius: 0.25rem;
-    border: 1px solid var(--color-line);
-    padding: 0.5rem 1rem;
-  }
-
-  .pledge-title {
-    text-align: center;
-    font-size: 1.25rem;
-    line-height: 1.75rem;
-    font-weight: 500;
-  }
-
-  .pledge-lines {
-    margin-top: 1rem;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .pledge-line {
-    display: flex;
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .pledge-label {
-    font-weight: 300;
-  }
-
-  .pledge-value {
-    flex-grow: 1;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
   }
 
   .pledge-flash {
     margin-inline: -0.125rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     padding-inline: 0.125rem;
-    animation: highlight 0.75s ease-in-out 1;
-
-    &:where(.dark, .dark *) {
-      animation-name: highlight-dark;
-    }
-  }
-
-  .pledge-total {
-    padding-top: 0.25rem;
-    text-align: right;
-  }
-
-  .pledge-total-amount {
-    width: 100%;
-    border-top: 1px solid var(--color-gray-500);
-    padding-top: 0.25rem;
-    font-variant-numeric: tabular-nums;
   }
 
   .pledge-installment {
@@ -1050,7 +984,7 @@
   }
 
   .sepa-fields {
-    --sepa-card-inset: calc(1.25rem + 1px);
+    --sepa-card-inset: calc(1rem + 1px);
 
     margin-top: 1rem;
     display: flex;
@@ -1063,10 +997,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-gray-200);
     background-color: var(--color-gray-50);
-    padding: 1.25rem;
+    padding: 0.75rem 1rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
 
@@ -1275,7 +1209,7 @@
     margin-top: 0.5rem;
     display: block;
     width: 10rem;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     border-color: var(--color-gray-300);
     text-align: center;
     font-size: 1.5rem;
@@ -1296,9 +1230,6 @@
 
   .disabled .form-copy,
   .disabled .form-richtext,
-  .disabled .form-richtext-md,
-  .disabled .form-richtext-sm,
-  .disabled .form-richtext-inset,
   .disabled .depot-group-copy,
   .disabled .depot-filter-empty,
   .disabled .shop-copy {
@@ -1341,9 +1272,9 @@
     margin: 1.5rem 0 0;
     min-inline-size: 0;
     border: 1px solid var(--color-line);
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     background-color: var(--color-gray-50);
-    padding: 0.75rem 1rem 1rem;
+    padding: 0.75rem 1rem;
 
     &:where(.dark, .dark *) {
       background-color: var(--color-gray-900);

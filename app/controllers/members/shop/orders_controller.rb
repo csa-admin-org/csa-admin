@@ -47,7 +47,7 @@ class Members::Shop::OrdersController < Members::Shop::BaseController
 
   def destroy
     @order.destroy
-    redirect_to shop_path
+    redirect_to shop_path, status: :see_other
   end
 
   private

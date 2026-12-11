@@ -27,7 +27,7 @@
     padding: 0;
     overflow: hidden;
     border: 1px solid var(--color-gray-300);
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     box-shadow: none;
     background-color: var(--color-white);
   }
@@ -126,7 +126,7 @@
     max-width: 2.25rem;
     min-width: 2.25rem;
     min-height: 2.25rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1;
@@ -137,10 +137,10 @@
   [data-vc-date][data-vc-date-disabled] + [data-vc-date-selected] [data-vc-date-btn],
   [data-vc-date][data-vc-date-selected]:has(+ [data-vc-date-disabled]) [data-vc-date-btn],
   [data-vc-date-btn]:focus-visible {
-    border-top-left-radius: 9999px;
-    border-top-right-radius: 9999px;
-    border-bottom-right-radius: 9999px;
-    border-bottom-left-radius: 9999px;
+    border-top-left-radius: var(--radius-full);
+    border-top-right-radius: var(--radius-full);
+    border-bottom-right-radius: var(--radius-full);
+    border-bottom-left-radius: var(--radius-full);
   }
 
   [data-vc-date-disabled] [data-vc-date-btn] {

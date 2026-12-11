@@ -21,6 +21,7 @@ class Members::SEPAMandatesController < Members::BaseController
   def destroy
     current_member.disable_sepa!
     redirect_to members_billing_path,
+      status: :see_other,
       notice: t("members.disable_sepa.flash.notice")
   end
 

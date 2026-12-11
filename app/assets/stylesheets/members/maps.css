@@ -15,7 +15,7 @@
       }
     }
 
-    @media (min-width: 48rem) and (min-height: 820px) {
+    @media (width >= 48rem) and (height >= 51.25rem) {
       .member-depot-picker-sticky {
         position: sticky;
         z-index: 40;
@@ -43,7 +43,7 @@
       }
     }
 
-    @media (min-width: 64rem) and (min-height: 960px) {
+    @media (width >= 64rem) and (height >= 60rem) {
       .member-depot-picker-sticky .depot-map {
         height: 16rem;
       }
@@ -53,6 +53,15 @@
       font-size: 0.875rem;
       line-height: 1.25rem;
       color: var(--color-ink-muted);
+    }
+
+    .disabled .depot-map-hint {
+      cursor: not-allowed;
+      color: var(--color-gray-300);
+
+      &:where(.dark, .dark *) {
+        color: var(--color-gray-600);
+      }
     }
 
     .depot-map {
@@ -67,7 +76,7 @@
       height: 18rem;
       width: 100%;
       overflow: hidden;
-      border-radius: 0.375rem;
+      border-radius: var(--radius-md);
       border: 1px solid var(--color-line);
       background-color: var(--color-fill);
       transition-property: opacity;

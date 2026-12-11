@@ -8,7 +8,8 @@
   --link-disabled-dark: var(--color-gray-600);
 }
 
-:is(.dark, .dark *) {
+html.dark,
+.dark {
   --link-decoration: var(--color-green-500);
   --link-hover: var(--color-green-400);
 }

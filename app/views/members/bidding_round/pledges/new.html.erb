@@ -9,22 +9,22 @@
     <% membership = @pledge.membership %>
 
     <div
-      class="pledge-card"
+      class="billing-panel pledge-card"
       data-controller="hover"
       data-action="mouseenter->hover#show mouseleave->hover#hide"
       data-hover-id-value="<%= dom_id(membership) %>"
     >
-      <h2 class="pledge-title">
+      <h2 class="billing-panel-title">
         <%= Membership.model_name.human %> <%= membership.fiscal_year %>
       </h2>
 
-      <ul class="pledge-lines">
-        <li class="pledge-line">
-          <span class="pledge-label">
+      <ul class="price-rows">
+        <li class="price-row">
+          <span class="price-label">
             <%= Basket.model_name.human(count: membership.baskets_count) %>
           </span>
 
-          <span class="pledge-value">
+          <span class="price-value">
             <%= display_price_description(
               @pledge.total_membership_baskets_price,
               safe_join([
@@ -32,7 +32,7 @@
                 content_tag(
                   :span,
                   precise_cur(@pledge.basket_size_price),
-                  class: "pledge-flash"
+                  class: "pledge-flash animate-highlight"
                 )
               ])
             ) %>
@@ -41,8 +41,8 @@
 
         <%= render "members/shared/membership_price_lines", membership: membership %>
 
-        <li class="pledge-total">
-          <span class="pledge-total-amount">
+        <li class="price-total">
+          <span class="price-total-mark">
             <%= cur(@pledge.total_membership_price, format: "%u %n") %>
           </span>
         </li>
@@ -157,7 +157,7 @@
 
     <div class="actions">
       <%= button_tag type: "submit", data: { disable_with: t("formtastic.processing") } do %>
-        <%= icon "check", class: "icon-inline-action" %>
+        <%= icon "check", class: "icon-5" %>
         <span><%= t(".submit") %></span>
       <% end %>
     </div>

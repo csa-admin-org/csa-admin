@@ -10,7 +10,7 @@
   }
 
   .status-tag {
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background-color: var(--color-neutral-100);
     font-weight: 700;
     color: var(--color-neutral-700);
@@ -38,6 +38,7 @@
     &[data-status="visible"],
     &[data-status="renewed"],
     &[data-status="delivered"],
+    &[data-status="received"],
     &[data-status="invoiced"],
     &[data-status="active"],
     &[data-status="closed"],

@@ -34,7 +34,7 @@ class Members::ActivityParticipationsController < Members::BaseController
     participation = current_member.activity_participations.find(params[:id])
     participation.destroy if participation.destroyable?
 
-    redirect_to members_activity_participations_path
+    redirect_to members_activity_participations_path, status: :see_other
   end
 
   private

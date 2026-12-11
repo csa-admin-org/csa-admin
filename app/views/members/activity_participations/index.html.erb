@@ -10,7 +10,6 @@
     <p class="nocontent copy"><%= t(".no_activities") %></p>
   <% else %>
     <div
-      class="activities-form"
       data-controller="calendar"
       data-calendar-dates-value="<%= @activities.map(&:date).uniq.as_json %>"
       data-calendar-non-full-dates-value="<%= @activities.select(&:missing_participants?).map(&:date).uniq.as_json %>"
@@ -58,7 +57,7 @@
 
           <div class="actions">
             <%= button_tag type: "submit", data: { calendar_target: "submit", disable_with: t("formtastic.processing") } do %>
-              <%= icon "check", class: "icon-inline-action" %>
+              <%= icon "check", class: "icon-5" %>
               <span><%= t(".activity_form_submit") %></span>
             <% end %>
           </div>
