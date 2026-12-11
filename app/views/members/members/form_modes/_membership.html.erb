@@ -18,9 +18,9 @@
   <% end %>
 >
   <div data-form-section-nav-target="section">
-    <legend class="form-legend">
+    <h2 class="form-legend">
       <%= t(".title") %>
-    </legend>
+    </h2>
 
     <div class="form-fields-tight">
       <% has_visible_basket_sizes = visible_basket_sizes.any? %>
@@ -52,7 +52,9 @@
           <% end %>
 
           <% if Current.org.member_form_extra_text? %>
-            <div><%= Current.org.member_form_extra_text %></div>
+            <div class="rich-text">
+              <%= Current.org.member_form_extra_text %>
+            </div>
           <% end %>
 
           <%= f.input :waiting_basket_size_id, as: :radio_buttons, collection: basket_sizes_collection(data: { action: "form-disabler#enableInputs form-min-value#setMinValue form-choices-limiter#limitChoices form-activity#updateInput form-pricing#refresh form-annual-fee#disableInput" }, no_basket_data: { action: "form-disabler#disableInputs form-min-value#setMinValue form-choices-limiter#limitChoices form-pricing#refresh form-annual-fee#enableInput" }), required: true, label: BasketSize.model_name.human, label_html: { class: "form-label" }, wrapper_html: { class: "form-offset" } %>
@@ -60,7 +62,9 @@
       <% else %>
         <% if Current.org.member_form_extra_text? %>
           <div class="form-copy print-break-auto">
-            <div><%= Current.org.member_form_extra_text %></div>
+            <div class="rich-text">
+              <%= Current.org.member_form_extra_text %>
+            </div>
           </div>
         <% end %>
       <% end %>
@@ -118,7 +122,10 @@
       <% if show_basket_price_extras? %>
         <% basket_price_extra_options = basket_prices_extra_collection(data: { form_disabler_target: "input", action: "form-pricing#refresh" }) %>
         <% use_select_for_price_extra = basket_price_extra_options.size > MembersHelper::RADIO_BUTTONS_MAX %>
-        <div class="print-avoid-break" data-form-disabler-target="label">
+        <fieldset
+          class="form-fieldset print-avoid-break"
+          data-form-disabler-target="label"
+        >
           <legend class="form-label-tight">
             <%= Current.org.basket_price_extra_public_title %>
 
@@ -138,7 +145,7 @@
           <% else %>
             <%= f.input :waiting_basket_price_extra, as: :radio_buttons, collection: basket_price_extra_options, label: false, wrapper_html: { class: ("disabled" if support_checked), data: { form_disabler_target: "label" } }, input_html: { disabled: support_checked } %>
           <% end %>
-        </div>
+        </fieldset>
       <% end %>
 
       <div
@@ -155,13 +162,13 @@
             class="<%= [ ("member-depot-picker-sticky" if show_depot_map), ("disabled" if support_checked) ].compact.join(" ") %>"
             data-form-disabler-target="label"
           >
-            <legend class="form-label-tight">
+            <h3 class="form-label-tight">
               <%= Depot.model_name.human(count: has_groups ? 2 : 1) %>
 
               <abbr title="<%= t("simple_form.required.text") %>">
                 <%= t("simple_form.required.mark") %>
               </abbr>
-            </legend>
+            </h3>
 
             <% if show_depot_filter %>
               <%= render "members/members/form_modes/depot_filter", disabled: support_checked, id: "depot-filter" %>
@@ -181,9 +188,9 @@
               <div data-form-depot-filter-target="group">
                 <% if group %>
                   <div data-depot-group-header>
-                    <legend><%= group.public_name %></legend>
+                    <h4 class="form-group-legend"><%= group.public_name %></h4>
 
-                    <div class="depot-group-copy">
+                    <div class="rich-text depot-group-copy">
                       <%= group.information_text %>
                     </div>
                   </div>
@@ -222,8 +229,8 @@
         <% end %>
 
         <% if Current.org.allow_alternative_depots? && Current.org.waiting_list? %>
-          <div
-            class="alt-depots <%= " is-offset" if all_visible_depots.any? || DeliveryCycle.visible? %> <%= " disabled" if support_checked %>"
+          <fieldset
+            class="form-fieldset alt-depots <%= " is-offset" if all_visible_depots.any? || DeliveryCycle.visible? %> <%= " disabled" if support_checked %>"
             data-form-disabler-target="label"
             data-controller="<%= [ "disclosure", ("form-depot-filter" if show_depot_filter) ].compact.join(" ") %>"
           >
@@ -275,7 +282,7 @@
                 </p>
               <% end %>
             </div>
-          </div>
+          </fieldset>
         <% end %>
       </div>
 
@@ -291,9 +298,9 @@
     aria-label="<%= t("active_admin.resource.show.billing") %>"
     data-form-section-nav-target="section"
   >
-    <legend class="form-legend">
+    <h2 class="form-legend">
       <%= t("active_admin.resource.show.billing") %>
-    </legend>
+    </h2>
 
     <div class="form-fields-loose">
       <% if Current.org.billing_year_divisions.many? %>

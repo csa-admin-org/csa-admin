@@ -14,9 +14,9 @@
       data-action="mouseenter->hover#show mouseleave->hover#hide"
       data-hover-id-value="<%= dom_id(membership) %>"
     >
-      <div class="pledge-title">
+      <h2 class="pledge-title">
         <%= Membership.model_name.human %> <%= membership.fiscal_year %>
-      </div>
+      </h2>
 
       <ul class="pledge-lines">
         <li class="pledge-line">

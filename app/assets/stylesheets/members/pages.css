@@ -3,9 +3,16 @@
 
 @layer components {
   .page-heading {
+    margin-bottom: 2rem;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem 1rem;
+
+    h1 {
+      margin-bottom: 0;
+    }
   }
 
   .list {
@@ -70,6 +77,18 @@
 
     &:hover {
       color: var(--color-green-500);
+    }
+  }
+
+  a:has(> .icon-edit) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    @media (pointer: coarse), (width < 48rem) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      margin: -0.75rem;
     }
   }
 
@@ -175,6 +194,15 @@
   .icon-destroy svg {
     width: 1.125rem;
     height: 1.125rem;
+  }
+
+  .icon-destroy {
+    @media (pointer: coarse), (width < 48rem) {
+      justify-content: center;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      margin: -0.75rem;
+    }
   }
 
   .show-more {
@@ -536,7 +564,7 @@
     text-align: center;
     font-size: 1.25rem;
     line-height: 1.75rem;
-    white-space: nowrap;
+    font-weight: 500;
   }
 
   .price-rows {
@@ -564,7 +592,6 @@
     flex-grow: 1;
     text-align: right;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
   .price-total {
@@ -682,6 +709,18 @@
       width: 100%;
       flex-grow: 1;
     }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      @media (pointer: coarse), (width < 48rem) {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        margin: -0.625rem;
+      }
+    }
   }
 
   .invoice-amount {
@@ -715,7 +754,6 @@
     text-align: center;
     font-size: 1.25rem;
     line-height: 1.75rem;
-    white-space: nowrap;
   }
 
   .sepa-toolbar {
@@ -736,16 +774,39 @@
     @media (width >= 48rem) {
       justify-content: space-between;
     }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      @media (pointer: coarse), (width < 48rem) {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+      }
+    }
   }
 
   .sepa-disable {
     display: flex;
     align-items: center;
     margin-inline-end: 0.5rem;
+
+    @media (pointer: coarse), (width < 48rem) {
+      margin-inline-end: 0;
+    }
   }
 
   .sepa-disable-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+
+    @media (pointer: coarse), (width < 48rem) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
   }
 
   .sepa-off-icon {
@@ -758,14 +819,25 @@
     margin-block: 0.25rem;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
+
+    @media (width >= 40rem) {
+      gap: 0.25rem;
+    }
   }
 
   .sepa-row {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 0.125rem;
+
+    @media (width >= 40rem) {
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 1rem;
+    }
   }
 
   .sepa-dt {
@@ -774,6 +846,7 @@
 
   .sepa-dd {
     font-weight: 500;
+    overflow-wrap: anywhere;
 
     &.is-iban {
       font-family:
@@ -955,7 +1028,7 @@
     list-style: none;
   }
 
-  .newsletter-title {
+  body.members h2.newsletter-title {
     font-size: 1rem;
     line-height: 1.5rem;
     font-weight: 500;
@@ -1048,7 +1121,7 @@
   }
 
   .member-guest-hero {
-    margin-top: 3rem;
+    margin-top: 0;
     text-align: center;
   }
 

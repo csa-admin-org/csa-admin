@@ -5,9 +5,9 @@
     data-action="mouseenter->hover#show mouseleave->hover#hide"
     data-hover-id-value="<%= dom_id(membership) %>"
   >
-    <div class="billing-panel-title">
+    <h2 class="billing-panel-title">
       <%= Membership.model_name.human %> <%= membership.fiscal_year %>
-    </div>
+    </h2>
 
     <ul class="price-rows">
       <li class="price-row">

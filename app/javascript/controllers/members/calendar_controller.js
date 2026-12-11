@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { prop, hide, show } from "components/utils"
 
-const TWO_MONTHS = "(width >= 48rem)"
+const TWO_MONTHS = "(width >= 64rem)"
 
 export default class extends Controller {
   static get targets() {
@@ -56,11 +56,18 @@ export default class extends Controller {
     })
     this.calendar.init()
     this.media.addEventListener("change", this._onMedia)
+    this._themeObserver = new MutationObserver(() => this._syncTheme())
+    this._themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    })
   }
 
   disconnect() {
     this.generation = (this.generation || 0) + 1
     this.media?.removeEventListener("change", this._onMedia)
+    this._themeObserver?.disconnect()
+    this._themeObserver = null
     this._destroyCalendar()
   }
 
@@ -98,6 +105,13 @@ export default class extends Controller {
 
   _selectedTheme() {
     return document.documentElement.classList.contains("dark") ? "dark" : "light"
+  }
+
+  _syncTheme() {
+    if (!this.calendar) return
+    const theme = this._selectedTheme()
+    if (this.calendar.context.selectedTheme === theme) return
+    this.calendar.set({ selectedTheme: theme }, { year: false, month: false, dates: false })
   }
 
   _onDateClick(calendar) {

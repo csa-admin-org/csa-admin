@@ -72,9 +72,11 @@
         <span><%= depot_map_link(current_member.shop_depot) %></span>
       </li>
     <% end %>
+  </ul>
 
-    <hr class="rule">
+  <hr class="rule">
 
+  <ul class="account-list">
     <% if Current.org.languages.many? %>
       <li class="account-row">
         <%= icon "languages", class: "icon-md" %>

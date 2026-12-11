@@ -68,9 +68,9 @@ export default class extends Controller {
     list.className = "member-form-section-nav-list"
 
     this.#links = this.sectionTargets.map((section, index) => {
-      const legend = section.querySelector(":scope > legend")
+      const heading = section.querySelector(":scope > :is(h2, legend)")
       const label =
-        legend?.textContent?.trim() || this.sectionLabelValue.replace("%{number}", index + 1)
+        heading?.textContent?.trim() || this.sectionLabelValue.replace("%{number}", index + 1)
 
       const li = document.createElement("li")
       li.className = "member-form-section-nav-item"
@@ -105,8 +105,8 @@ export default class extends Controller {
   }
 
   #observeVisibility() {
-    const firstLegend = this.sectionTargets[0]?.querySelector(":scope > legend")
-    if (!firstLegend) return
+    const firstHeading = this.sectionTargets[0]?.querySelector(":scope > :is(h2, legend)")
+    if (!firstHeading) return
 
     this.#visibilityObserver = new IntersectionObserver(
       ([entry]) => {
@@ -121,7 +121,7 @@ export default class extends Controller {
       { root: null, threshold: 0 }
     )
 
-    this.#visibilityObserver.observe(firstLegend)
+    this.#visibilityObserver.observe(firstHeading)
   }
 
   #observeNavHeight() {

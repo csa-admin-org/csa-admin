@@ -262,6 +262,11 @@
       margin-top: 12rem;
       max-width: 36rem;
       padding-inline-start: 0;
+      padding-inline-end: max(var(--inline-space), 0.75rem);
+
+      &:has(.member-flash) {
+        margin-top: 6rem;
+      }
     }
   }
 
@@ -272,22 +277,41 @@
 
   .member-flashes-slot {
     width: 100%;
-
-    @media (width >= 48rem) {
-      position: absolute;
-      margin-top: -6rem;
-    }
   }
 
   .member-guest {
     margin-inline: var(--inline-space);
     display: flex;
-    height: 100vh;
+    min-height: 100dvh;
     flex-direction: column;
 
     @media (width >= 48rem) {
       margin-inline: auto;
       max-width: 36rem;
+    }
+
+    &.is-registration {
+      .member-guest-middle {
+        margin-block: 0;
+      }
+
+      .member-guest-logo-wrap {
+        margin-block: 1.5rem;
+      }
+
+      .member-guest-logo {
+        height: 5rem;
+        width: 5rem;
+
+        @media (width >= 48rem) {
+          height: 7rem;
+          width: 7rem;
+        }
+      }
+
+      .member-guest-footer {
+        margin-top: 4rem;
+      }
     }
   }
 
@@ -725,6 +749,13 @@
     font-weight: 500;
     color: var(--color-ink-muted);
     transition: color 150ms;
+
+    @media (pointer: coarse), (width < 48rem) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.5rem;
+      padding: 0.5rem 0.625rem;
+    }
 
     &:hover {
       color: var(--color-ink-heading);

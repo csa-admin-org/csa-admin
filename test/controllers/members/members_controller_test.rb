@@ -336,7 +336,7 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='member[waiting_delivery_cycle_id]']"
     assert_select "input[type=radio][name='member[waiting_delivery_cycle_id]']", count: 0
     assert_select "input[data-form-depot-filter-target='input']"
-    assert_select "[data-depot-group-header] legend", text: "Downtown"
+    assert_select "[data-depot-group-header] .form-group-legend", text: "Downtown"
   end
 
   test "new renders depot map markers only when feature and setting are enabled" do
@@ -427,5 +427,24 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     login(members(:mary))
     get members_member_path
     assert_redirected_to members_activity_participations_path
+  end
+
+  test "new uses compact guest registration layout, h2 section headings, and rich-text wrappers" do
+    travel_to "2024-01-01"
+    Current.org.update!(
+      member_form_subtitle_en: "<h1>Welcome</h1><p>Join our CSA</p>",
+      member_form_extra_text_en: "<p>Extra farm info</p>")
+
+    get new_members_member_path
+    assert_response :success
+    assert_select ".member-guest.is-registration"
+    assert_select ".form-lead > .rich-text", text: /Join our CSA/
+    assert_select ".form-lead > p", count: 0
+    assert_select ".form-copy .rich-text", text: /Extra farm info/
+    assert_select "[data-form-section-nav-target='section'] > h2.form-legend", count: 4
+    assert_select "[data-form-section-nav-target='section'] > h2.form-legend", text: "Additional information"
+    assert_select "legend" do |legends|
+      legends.each { |legend| assert legend.ancestors("fieldset").any?, "Found bare <legend> outside <fieldset>: #{legend.to_html}" }
+    end
   end
 end

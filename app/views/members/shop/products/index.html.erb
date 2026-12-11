@@ -45,7 +45,7 @@
       <% if producer.description? || producer.website_url? %>
         <div class="shop-producer-card">
           <% if producer.description? %>
-            <div><%= producer.description %></div>
+            <div class="rich-text"><%= producer.description %></div>
           <% end %>
 
           <% if producer.website_url? %>

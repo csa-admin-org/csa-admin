@@ -1,16 +1,28 @@
 /* Members form and list chrome. Spacing is rem (look-lock). */
 
 @layer components {
-  .form-page-title {
+  body.members h1.form-page-title {
+    margin-bottom: 1.5rem;
     text-align: center;
   }
 
   .form-lead {
-    margin-bottom: 4rem;
+    margin-bottom: 2rem;
   }
 
   .form-wrap {
     margin-top: 2rem;
+  }
+
+  .form-lead + .form-wrap {
+    margin-top: 0;
+  }
+
+  .form-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
   }
 
   .form-alert {
@@ -101,6 +113,7 @@
     gap: 3rem;
   }
 
+  body.members h2.form-legend,
   .form-legend {
     display: block;
     font-size: 1.25rem;
@@ -364,9 +377,16 @@
     position: sticky;
     bottom: 0.5rem;
     z-index: 50;
-    margin-top: 4rem;
-    height: 3rem;
+    margin-top: 1.5rem;
+    min-height: 3rem;
     width: 100%;
+    pointer-events: none;
+  }
+
+  .form-wrap:has(.pricing) .actions,
+  .form-wrap:has(.pricing) .actions button,
+  .form-wrap:has(.pricing) .form-footer {
+    scroll-margin-bottom: 5rem;
   }
 
   .pricing-inner {
@@ -385,6 +405,7 @@
     display: flex;
     width: fit-content;
     flex-direction: column;
+    pointer-events: auto;
     border-radius: 0.25rem;
     border: 1px solid var(--color-line);
     background-color: var(--color-fill);
@@ -529,12 +550,8 @@
     }
   }
 
-  .section-title {
+  #trial-cancelation + #renewal {
     margin-top: 2rem;
-    font-size: 1.125rem;
-    line-height: 1.75rem;
-    font-weight: 700;
-    color: var(--color-ink-heading);
   }
 
   .copy {
@@ -583,12 +600,6 @@
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-  }
-
-  .activity-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
 
   .activity-filter {
@@ -690,6 +701,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  .form-fieldset > legend + .carpool {
+    margin-top: 0.5rem;
   }
 
   .carpool-legend {
@@ -854,7 +869,7 @@
     text-align: center;
     font-size: 1.25rem;
     line-height: 1.75rem;
-    white-space: nowrap;
+    font-weight: 500;
   }
 
   .pledge-lines {
@@ -998,6 +1013,7 @@
 
   .pledge-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;

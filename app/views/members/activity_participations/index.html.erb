@@ -1,7 +1,7 @@
-<h1 class="activity-heading">
-  <%= activities_human_name %>
+<div class="page-heading">
+  <h1><%= activities_human_name %></h1>
   <%= render "members/calendars/subscribe_button" %>
-</h1>
+</div>
 
 <section>
   <h2><%= t(".activity_participation_form_title") %></h2>
@@ -35,7 +35,10 @@
           <%= f.input :participants_count, as: :numeric, required: true, label: t(".participants_count_label"), input_html: { step: 1, min: 1, class: "form-narrower" } %>
           <%= f.input :note, input_html: { rows: 2 } %>
 
-          <div data-controller="form-checkbox-toggler" class="carpool">
+          <fieldset
+            data-controller="form-checkbox-toggler"
+            class="form-fieldset"
+          >
             <legend>
               <div class="carpool-legend">
                 <span><%= t(".carpooling") %></span>
@@ -43,13 +46,15 @@
               </div>
             </legend>
 
-            <%= f.input :carpooling, as: :boolean, label: t(".carpooling_checkbox"), input_html: { data: { form_checkbox_toggler_target: "checkbox", action: "form-checkbox-toggler#toggleInput" } } %>
+            <div class="carpool">
+              <%= f.input :carpooling, as: :boolean, label: t(".carpooling_checkbox"), input_html: { data: { form_checkbox_toggler_target: "checkbox", action: "form-checkbox-toggler#toggleInput" } } %>
 
-            <div>
-              <%= f.input :carpooling_phone, label: t(".carpooling_phone"), label_html: { class: "sr-only" }, input_html: { placeholder: t(".carpooling_phone"), data: { form_checkbox_toggler_target: "input" } } %>
-              <%= f.input :carpooling_city, label: t(".carpooling_city"), label_html: { class: "sr-only" }, input_html: { placeholder: t(".carpooling_city"), data: { form_checkbox_toggler_target: "input" } } %>
+              <div>
+                <%= f.input :carpooling_phone, label: t(".carpooling_phone"), label_html: { class: "sr-only" }, input_html: { placeholder: t(".carpooling_phone"), data: { form_checkbox_toggler_target: "input" } } %>
+                <%= f.input :carpooling_city, label: t(".carpooling_city"), label_html: { class: "sr-only" }, input_html: { placeholder: t(".carpooling_city"), data: { form_checkbox_toggler_target: "input" } } %>
+              </div>
             </div>
-          </div>
+          </fieldset>
 
           <div class="actions">
             <%= button_tag type: "submit", data: { calendar_target: "submit", disable_with: t("formtastic.processing") } do %>

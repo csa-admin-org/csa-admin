@@ -3,9 +3,13 @@
 <h1 class="form-page-title"><%= t(".title") %></h1>
 
 <div class="form-lead">
-  <p>
-    <%= Current.org.member_form_subtitle? ? Current.org.member_form_subtitle : t(".subtitle") %>
-  </p>
+  <% if Current.org.member_form_subtitle? %>
+    <div class="rich-text">
+      <%= Current.org.member_form_subtitle %>
+    </div>
+  <% else %>
+    <p><%= t(".subtitle") %></p>
+  <% end %>
 </div>
 
 <div class="form-wrap" data-controller="form-scroll-to-error">
@@ -35,9 +39,9 @@
         aria-label="<%= Member.human_attribute_name(:contact) %>"
         data-form-section-nav-target="section"
       >
-        <legend class="form-legend">
+        <h2 class="form-legend">
           <%= Member.human_attribute_name(:contact) %>
-        </legend>
+        </h2>
 
         <div class="form-fields">
           <%= f.input :name, label: t(".name") %>
@@ -63,10 +67,13 @@
         <%= raise ArgumentError, "Unknown member form mode: #{Current.org.member_form_mode}" %>
       <% end %>
 
-      <div>
-        <legend class="form-legend">
+      <div
+        aria-label="<%= t(".more_info") %>"
+        data-form-section-nav-target="section"
+      >
+        <h2 class="form-legend">
           <%= t(".more_info") %>
-        </legend>
+        </h2>
 
         <div class="form-fields">
           <% unless Current.org.member_profession_form_mode == "hidden" %>

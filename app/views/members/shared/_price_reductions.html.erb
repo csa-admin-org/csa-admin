@@ -2,8 +2,8 @@
 <% if Current.org.feature?("price_reductions") %>
   <% reductions = PriceReduction.visible.kept.member_ordered.includes(:price_reduction_card) %>
   <% if reductions.any? %>
-    <div
-      class="print-avoid-break"
+    <fieldset
+      class="form-fieldset print-avoid-break"
       data-controller="price-reduction"
       data-price-reduction-depot-field-value="<%= f.object_name %>[<%= depot_field %>]"
     >
@@ -65,6 +65,6 @@
           </div>
         </fieldset>
       <% end %>
-    </div>
+    </fieldset>
   <% end %>
 <% end %>

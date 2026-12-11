@@ -1,7 +1,7 @@
-<h1 class="page-heading">
-  <%= Delivery.model_name.human(count: 2) %>
+<div class="page-heading">
+  <h1><%= Delivery.model_name.human(count: 2) %></h1>
   <%= render "members/calendars/subscribe_button" %>
-</h1>
+</div>
 
 <%= render "members/deliveries/absences_included_notice" %>
 
@@ -45,7 +45,7 @@
           <%= t(".depot_note", depot: @next_basket.depot.public_name) %>
         </h3>
 
-        <div class="depot-note-body">
+        <div class="rich-text depot-note-body">
           <%= @next_basket.depot.public_note %>
         </div>
       </div>

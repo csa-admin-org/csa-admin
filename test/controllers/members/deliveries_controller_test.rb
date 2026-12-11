@@ -330,6 +330,17 @@ class Members::DeliveriesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "index renders calendar subscribe link beside h1 inside page-heading" do
+    travel_to "2024-01-01"
+    login(members(:john))
+
+    get members_deliveries_path
+    assert_response :success
+    assert_select ".page-heading > h1", text: "Deliveries"
+    assert_select ".page-heading > a.calendar-btn"
+    assert_select "h1 a.calendar-btn", count: 0
+  end
+
   private
 
   def enable_basket_content_visibility(columns = {})

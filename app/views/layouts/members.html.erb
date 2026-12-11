@@ -53,7 +53,7 @@
         </main>
       </div>
     <% else %>
-      <div class="member-guest">
+      <div class="member-guest<%= " is-registration" if member_registration_form? %>">
         <div class="member-guest-frame">
           <div class="member-guest-middle">
             <header class="member-guest-header">

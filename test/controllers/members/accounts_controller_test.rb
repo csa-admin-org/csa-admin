@@ -348,6 +348,16 @@ class Members::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "span.error#member_zip-error"
   end
 
+  test "show renders divider outside account lists" do
+    login(members(:john))
+
+    get members_account_path
+    assert_response :success
+    assert_select "ul.account-list", count: 2
+    assert_select "ul > hr", count: 0
+    assert_select "section > hr.rule", count: 1
+  end
+
   private
 
   def grant_card_reduction!(member, names:)

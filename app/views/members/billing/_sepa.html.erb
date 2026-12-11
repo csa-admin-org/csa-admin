@@ -2,9 +2,9 @@
   <% mandate = current_member.sepa? ? current_member.current_sepa_mandate : nil %>
   <div class="sepa">
     <div class="sepa-header">
-      <h3 class="sepa-title">
+      <h2 class="sepa-title">
         <%= t("members.billing.index.sepa_direct_debit") %>
-      </h3>
+      </h2>
 
       <% if current_member.sepa? %>
         <div class="sepa-toolbar">

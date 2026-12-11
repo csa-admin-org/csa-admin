@@ -14,9 +14,9 @@
     data-depot-map-stylesheet-url-value="<%= maplibre_stylesheet_url %>"
   <% end %>
 >
-  <legend class="form-legend">
+  <h2 class="form-legend">
     <%= t("shop.title") %>
-  </legend>
+  </h2>
 
   <div class="shop-fields">
     <div class="shop-copy">
@@ -25,7 +25,7 @@
       <% end %>
 
       <% if Current.org.member_form_extra_text? %>
-        <%= Current.org.member_form_extra_text %>
+        <div class="rich-text"><%= Current.org.member_form_extra_text %></div>
       <% end %>
     </div>
 
