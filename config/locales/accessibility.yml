@@ -20,6 +20,12 @@ _:
         _de: Schliessen
         _it: Chiudere
         _nl: Sluiten
+      close_main_menu:
+        _en: Close main menu
+        _fr: Fermer le menu principal
+        _de: Hauptmenü schliessen
+        _it: Chiudere il menu principale
+        _nl: Hoofdmenu sluiten
       flash:
         alert:
           _en: Alert message
@@ -39,12 +45,24 @@ _:
           _de: Hinweismeldung
           _it: Messaggio informativo
           _nl: Informatiebericht
+      main_menu:
+        _en: Main menu
+        _fr: Menu principal
+        _de: Hauptmenü
+        _it: Menu principale
+        _nl: Hoofdmenu
       open_main_menu:
         _en: Open main menu
         _fr: Ouvrir le menu principal
         _de: Hauptmenü öffnen
         _it: Aprire il menu principale
         _nl: Hoofdmenu openen
+      submenu:
+        _en: "%{menu} submenu"
+        _fr: Sous-menu %{menu}
+        _de: Untermenü %{menu}
+        _it: Sottomenu %{menu}
+        _nl: Submenu %{menu}
     members:
       annual_price:
         _en: Annual price

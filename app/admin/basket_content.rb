@@ -6,7 +6,7 @@ ActiveAdmin.register BasketContent do
     label: -> {
       label = Basket.model_name.human(count: 2)
       [
-        icon("shopping-bag", title: label, class: "admin-nav-icon is-text"),
+        icon("shopping-bag", title: label, class: "admin-nav-icon is-text", aria_hidden: true),
         content_tag(:span, label, class: "admin-nav-label is-primary")
       ].join.html_safe
     },

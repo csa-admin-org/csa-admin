@@ -118,4 +118,20 @@ class AnalyticsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{analytics_path}'][title='#{I18n.t("active_admin.site_header.analytics")}'][data-turbo-prefetch=false]"
     assert_select "a[href='#{support_tickets_path}'][title='#{I18n.t("active_admin.site_header.support")}'][data-turbo-prefetch=false]"
   end
+
+  test "mobile pages drawer exposes dialog semantics and aria states" do
+    travel_to "2025-01-15"
+    login admins(:super)
+
+    get analytics_page_path(:memberships)
+
+    assert_response :success
+    assert_select ".mobile-drawer[data-controller='mobile-drawer']" do
+      assert_select "button.mobile-drawer-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-analytics-panel']"
+      assert_select "#mobile-drawer-analytics-panel.mobile-drawer-panel[role='dialog'][aria-modal='true'][aria-labelledby='mobile-drawer-analytics-title'][tabindex='-1']" do
+        assert_select "h3#mobile-drawer-analytics-title.admin-drawer-title"
+        assert_select "button.admin-drawer-close[type='button']"
+      end
+    end
+  end
 end

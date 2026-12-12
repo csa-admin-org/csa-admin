@@ -228,4 +228,65 @@ class DashboardTest < ActionDispatch::IntegrationTest
       assert_select "li[data-item-id='other'] a#dropdownHoverButton-other", count: 0
     end
   end
+
+  test "site header renders accessible navigation controls, disclosure buttons, and sorted other menu" do
+    login admins(:super)
+    get root_path
+
+    assert_response :success
+    assert_select "button.admin-menu-toggle[type='button'][aria-expanded='false'][aria-controls='navbar-dropdown']" do
+      assert_select "svg.admin-menu-toggle-icon--open[aria-hidden='true']"
+      assert_select "svg.admin-menu-toggle-icon--close[aria-hidden='true']"
+    end
+
+    assert_select "nav#navbar-dropdown[aria-label=?]", I18n.t("accessibility.active_admin.main_menu") do
+      assert_select "svg.admin-nav-icon:not([aria-hidden='true'])", count: 0
+
+      assert_select "li[data-item-id='navbilling'][data-controller='nav-dropdown']" do
+        assert_select "a#dropdownHoverButton-navbilling[href=?]", invoices_path
+        assert_select "button.admin-nav-disclosure[type='button'][aria-expanded='false'][aria-controls='navbilling'][aria-label=?]",
+          I18n.t("accessibility.active_admin.submenu", menu: I18n.t("active_admin.menu.billing"))
+      end
+
+      assert_select "li[data-item-id='other'][data-controller='nav-dropdown']" do
+        assert_select "button#dropdownHoverButton-other[type='button'][aria-expanded='false'][aria-controls='other']" do
+          assert_select "svg title", text: I18n.t("active_admin.menu.other")
+        end
+        assert_select "ul#other[data-controller='menu-sorting']"
+        assert_select "ul.admin-nav-mobile-list[data-controller='menu-sorting']"
+      end
+    end
+
+    desktop_other = css_select("ul#other li a").map { |node| node.text.strip }
+    mobile_other = css_select("li[data-item-id='other'] ul.admin-nav-mobile-list li a").map { |node| node.text.strip }
+    assert_equal desktop_other.sort_by(&:downcase), desktop_other
+    assert_equal desktop_other, mobile_other
+  end
+
+  test "site header marks active submenu child with aria-current on desktop and mobile" do
+    login admins(:super)
+    get payments_path
+
+    assert_response :success
+    assert_select "li[data-item-id='navbilling']" do
+      assert_select ".admin-nav-parent.is-current"
+      assert_select "a#dropdownHoverButton-navbilling[aria-current]", count: 0
+      assert_select "ul#navbilling a[href=?][aria-current='page']", payments_path
+      assert_select "ul.admin-nav-mobile-list a[href=?][aria-current='page']", payments_path
+    end
+  end
+
+  test "index sidebar mobile filters drawer exposes dialog semantics and aria states" do
+    login admins(:super)
+    get members_path
+
+    assert_response :success
+    assert_select ".mobile-drawer-filters[data-controller='mobile-drawer']" do
+      assert_select "button.mobile-drawer-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-filters-panel']"
+      assert_select "#mobile-drawer-filters-panel.mobile-drawer-panel[role='dialog'][aria-modal='true'][aria-labelledby='mobile-drawer-filters-title'][tabindex='-1']" do
+        assert_select "h3#mobile-drawer-filters-title.admin-drawer-title"
+        assert_select "button.admin-drawer-close[type='button']"
+      end
+    end
+  end
 end

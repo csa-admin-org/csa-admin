@@ -3,7 +3,7 @@
 ActiveAdmin.register_page "Dashboard" do
   menu priority: 1, label: -> {
     [
-      icon("house", title: t("active_admin.dashboard"), class: "admin-nav-icon"),
+      icon("house", title: t("active_admin.dashboard"), class: "admin-nav-icon", aria_hidden: true),
       content_tag(:span, t("active_admin.dashboard"), class: "admin-nav-label")
     ].join.html_safe
   }

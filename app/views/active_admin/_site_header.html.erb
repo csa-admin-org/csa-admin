@@ -1,79 +1,143 @@
 <div class="admin-bar">
-  <div class="admin-bar-inner" data-controller="nav-toggle">
+  <div
+    class="admin-bar-inner"
+    data-controller="nav-toggle"
+    data-nav-toggle-open-label-value="<%= t("accessibility.active_admin.open_main_menu") %>"
+    data-nav-toggle-close-label-value="<%= t("accessibility.active_admin.close_main_menu") %>"
+    data-action="keydown.esc@window->nav-toggle#closeOnEscape keydown.tab@window->nav-toggle#trapFocus keydown.shift+tab@window->nav-toggle#trapFocus click@window->nav-toggle#closeOnOutside turbo:before-cache@document->nav-toggle#closeOnNavigate"
+  >
     <div class="admin-menu-toggle-wrap">
       <button
         type="button"
         class="admin-menu-toggle"
+        data-nav-toggle-target="toggle"
         data-action="nav-toggle#toggle"
         aria-expanded="false"
+        aria-controls="navbar-dropdown"
       >
-        <%= icon "menu", class: "admin-menu-toggle-icon" %>
+        <%= icon "menu", class: "admin-menu-toggle-icon admin-menu-toggle-icon--open", aria_hidden: true %>
+        <%= icon "x", class: "admin-menu-toggle-icon admin-menu-toggle-icon--close", aria_hidden: true %>
 
-        <span class="sr-only">
+        <span class="sr-only" data-nav-toggle-target="label">
           <%= t("accessibility.active_admin.open_main_menu") %>
         </span>
       </button>
     </div>
 
-    <nav class="admin-nav" id="navbar-dropdown">
+    <nav
+      class="admin-nav"
+      id="navbar-dropdown"
+      tabindex="-1"
+      aria-label="<%= t("accessibility.active_admin.main_menu") %>"
+      data-nav-toggle-target="nav"
+    >
       <ul class="admin-nav-list">
         <% current_menu.items(self).each do |item| %>
-          <% children = item.items(self).presence %>
+          <% children = menu_item_children(item) %>
           <% item_label = menu_label_with_badge(item) %>
           <% plain_label = item.label(self) %>
 
-          <li class="admin-nav-item" data-item-id="<%= item.id %>">
-            <% if children %>
-              <% first_child = children.first %>
-              <% parent_quick_access = item.id != "other" && first_child&.url(self) %>
-              <% parent_current = children.any? { |child| current_menu_item?(child) } %>
-              <% parent_classes = "admin-nav-parent#{' is-current' if parent_current}" %>
+          <% if children %>
+            <% first_child = children.first %>
+            <% parent_quick_access = item.id != "other" && first_child&.url(self) %>
+            <% parent_current = children.any? { |child| current_menu_item?(child) } %>
+            <% parent_classes = "admin-nav-parent#{' is-current' if parent_current}" %>
+            <% item_name = menu_item_label_text(plain_label) %>
+            <li
+              class="admin-nav-item"
+              data-item-id="<%= item.id %>"
+              data-controller="nav-dropdown"
+              data-action="pointerdown->nav-dropdown#rememberPointer mouseenter->nav-dropdown#handleMouseEnter mouseleave->nav-dropdown#handleMouseLeave focusout->nav-dropdown#handleFocusOut keydown->nav-dropdown#handleKeydown keydown.esc@window->nav-dropdown#closeOnEscape click@window->nav-dropdown#closeOnOutside nav-dropdown:opened@window->nav-dropdown#closeIfOther turbo:before-cache@document->nav-dropdown#close"
+            >
               <% if parent_quick_access %>
-                <%= link_to first_child.url(self),
-                  id: "dropdownHoverButton-#{item.id}",
-                  class: parent_classes,
-                  **(current_menu_item?(first_child) ? { "aria-current" => "page" } : {}) do %>
-                  <%= item_label %>
-                  <%= icon "chevron-down", class: "admin-nav-chevron" %>
-                <% end %>
+                <div class="<%= parent_classes %> is-split">
+                  <%= link_to first_child.url(self),
+                    id: "dropdownHoverButton-#{item.id}",
+                    class: "admin-nav-parent-link",
+                    data: { action: "click->nav-dropdown#handleParentClick keydown.down->nav-dropdown#openAndFocusFirst" },
+                    **(current_menu_item?(first_child) ? { "aria-current" => "page" } : {}) do %>
+                    <%= item_label %>
+                  <% end %>
+
+                  <button
+                    type="button"
+                    class="admin-nav-disclosure"
+                    aria-expanded="false"
+                    aria-controls="<%= item.id %>"
+                    aria-label="<%= t("accessibility.active_admin.submenu", menu: item_name) %>"
+                    data-nav-dropdown-target="toggle"
+                    data-action="click->nav-dropdown#toggle keydown.down->nav-dropdown#openAndFocusFirst"
+                  >
+                    <%= icon "chevron-down", class: "admin-nav-chevron", aria_hidden: true %>
+                  </button>
+                </div>
               <% else %>
                 <button
+                  type="button"
                   id="dropdownHoverButton-<%= item.id %>"
                   class="<%= parent_classes %>"
+                  aria-expanded="false"
+                  aria-controls="<%= item.id %>"
+                  data-nav-dropdown-target="toggle"
+                  data-action="click->nav-dropdown#toggle keydown.down->nav-dropdown#openAndFocusFirst"
                 >
                   <%= item_label %>
-                  <%= icon "chevron-down", class: "admin-nav-chevron" %>
+                  <%= icon "chevron-down", class: "admin-nav-chevron", aria_hidden: true %>
                 </button>
               <% end %>
+
               <%= tag.ul(
                 id: item.id,
                 role: "list",
                 class: "admin-nav-dropdown",
                 "aria-labelledby": "dropdownHoverButton-#{item.id}",
-                data: item.html_options[:data].to_h
+                data: item.html_options[:data].to_h.merge("nav-dropdown-target": "menu")
               ) do %>
                 <% children.each do |child| %>
+                  <% child_current = current_menu_item?(child) %>
+
                   <li data-item-id="<%= child.id %>">
-                    <%= link_to child.label(self), child.url(self), child.html_options.merge(class: "admin-nav-dropdown-link#{' is-current selected' if current_menu_item?(child)}") %>
+                    <%= link_to child.label(self), child.url(self), child.html_options.merge(
+                      class: "admin-nav-dropdown-link#{' is-current selected' if child_current}",
+                      **(child_current ? { "aria-current" => "page" } : {})
+                    ) %>
                   </li>
                 <% end %>
               <% end %>
-              <div class="admin-nav-mobile-heading">
+
+              <div
+                class="admin-nav-mobile-heading"
+                id="mobile-nav-heading-<%= item.id %>"
+              >
                 <%= plain_label %>
               </div>
-              <ul class="admin-nav-mobile-list">
+
+              <%= tag.ul(
+                class: "admin-nav-mobile-list",
+                "aria-labelledby": "mobile-nav-heading-#{item.id}",
+                data: item.html_options[:data].to_h
+              ) do %>
                 <% children.each do |child| %>
+                  <% child_current = current_menu_item?(child) %>
+
                   <li data-item-id="<%= child.id %>">
-                    <%= link_to menu_label_with_badge(child, badge_class: "menu-inline-badge"), child.url(self), child.html_options.merge(class: "admin-nav-dropdown-link#{' is-current selected' if current_menu_item?(child)}") %>
+                    <%= link_to menu_label_with_badge(child, badge_class: "menu-inline-badge"), child.url(self), child.html_options.merge(
+                      class: "admin-nav-dropdown-link#{' is-current selected' if child_current}",
+                      **(child_current ? { "aria-current" => "page" } : {})
+                    ) %>
                   </li>
                 <% end %>
-              </ul>
-            <% elsif url = item.url(self) %>
-              <%= link_to item_label, url, item.html_options.merge(class: "admin-nav-link#{' is-current' if current_menu_item?(item)}").merge(current_menu_item?(item) ? { "aria-current" => "page" } : {}) %>
-            <% else %>
-              <%= item_label %>
-            <% end %>
-          </li>
+              <% end %>
+            </li>
+          <% else %>
+            <li class="admin-nav-item" data-item-id="<%= item.id %>">
+              <% if url = item.url(self) %>
+                <%= link_to item_label, url, item.html_options.merge(class: "admin-nav-link#{' is-current' if current_menu_item?(item)}").merge(current_menu_item?(item) ? { "aria-current" => "page" } : {}) %>
+              <% else %>
+                <%= item_label %>
+              <% end %>
+            </li>
+          <% end %>
         <% end %>
       </ul>
     </nav>

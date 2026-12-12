@@ -23,4 +23,19 @@ class HandbookControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", text: I18n.t("features.price_reductions", locale: :fr)
   end
+
+  test "mobile pages drawer exposes dialog semantics and aria states" do
+    login admins(:super)
+
+    get handbook_page_path(:getting_started)
+
+    assert_response :success
+    assert_select ".mobile-drawer[data-controller='mobile-drawer']" do
+      assert_select "button.mobile-drawer-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-handbook-panel']"
+      assert_select "#mobile-drawer-handbook-panel.mobile-drawer-panel[role='dialog'][aria-modal='true'][aria-labelledby='mobile-drawer-handbook-title'][tabindex='-1']" do
+        assert_select "h3#mobile-drawer-handbook-title.admin-drawer-title"
+        assert_select "button.admin-drawer-close[type='button']"
+      end
+    end
+  end
 end

@@ -6,14 +6,18 @@
       class="mobile-drawer mobile-drawer-filters"
       data-controller="mobile-drawer"
       data-mobile-drawer-source-selector-value="#filters_sidebar_section"
-      data-action="keydown.esc@window->mobile-drawer#close"
+      data-action="keydown.esc@window->mobile-drawer#close keydown.tab@window->mobile-drawer#trapFocus keydown.shift+tab@window->mobile-drawer#trapFocus turbo:before-cache@document->mobile-drawer#closeImmediately"
     >
       <button
+        type="button"
         class="mobile-drawer-btn"
+        data-mobile-drawer-target="trigger"
         data-action="mobile-drawer#open"
+        aria-expanded="false"
+        aria-controls="mobile-drawer-filters-panel"
         aria-label="<%= I18n.t("active_admin.sidebars.filters") %>"
       >
-        <%= icon "funnel", class: "mobile-drawer-btn-icon" %>
+        <%= icon "funnel", class: "mobile-drawer-btn-icon", aria_hidden: true %>
       </button>
 
       <div
@@ -21,18 +25,28 @@
         data-mobile-drawer-target="overlay"
         data-action="click->mobile-drawer#closeOnOutside"
       >
-        <div class="mobile-drawer-panel" data-mobile-drawer-target="panel">
+        <div
+          id="mobile-drawer-filters-panel"
+          class="mobile-drawer-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-drawer-filters-title"
+          tabindex="-1"
+          data-mobile-drawer-target="panel"
+        >
           <div class="admin-drawer-header">
-            <h3 class="admin-drawer-title">
+            <h3 id="mobile-drawer-filters-title" class="admin-drawer-title">
               <%= I18n.t("active_admin.sidebars.filters") %>
             </h3>
 
             <button
+              type="button"
+              data-mobile-drawer-target="close"
               data-action="mobile-drawer#close"
               class="admin-drawer-close"
               aria-label="<%= t("accessibility.active_admin.close") %>"
             >
-              <%= icon "x", class: "admin-drawer-close-icon" %>
+              <%= icon "x", class: "admin-drawer-close-icon", aria_hidden: true %>
             </button>
           </div>
 

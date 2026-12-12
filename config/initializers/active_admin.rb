@@ -190,32 +190,32 @@ ActiveAdmin.setup do |config|
       menu.add label: -> {
         label = t("active_admin.menu.shop")
         [
-          icon("shopping-basket", class: "admin-nav-icon", title: label),
+          icon("shopping-basket", class: "admin-nav-icon", title: label, aria_hidden: true),
           content_tag(:span, label, class: "admin-nav-label")
         ].join.html_safe
       }, priority: 6, id: :navshop
       menu.add label: -> {
         label = activities_human_name
         [
-          icon("handshake", class: "admin-nav-icon", title: label),
+          icon("handshake", class: "admin-nav-icon", title: label, aria_hidden: true),
           content_tag(:span, label, class: "admin-nav-label")
         ].join.html_safe
       }, priority: 7, id: :activities_human_name
       menu.add label: -> {
         [
-          icon("banknotes", class: "admin-nav-icon", title: t("active_admin.menu.billing")),
+          icon("banknotes", class: "admin-nav-icon", title: t("active_admin.menu.billing"), aria_hidden: true),
           content_tag(:span, t("active_admin.menu.billing"), class: "admin-nav-label")
         ].join.html_safe
       }, priority: 9, id: :navbilling
       menu.add label: -> {
         [
-          icon("mail", class: "admin-nav-icon", title: t("active_admin.menu.email")),
+          icon("mail", class: "admin-nav-icon", title: t("active_admin.menu.email"), aria_hidden: true),
           content_tag(:span, t("active_admin.menu.email"), class: "admin-nav-label")
         ].join.html_safe
       }, priority: 19, id: :email
       menu.add label: -> {
         [
-          icon("ellipsis", class: "admin-nav-icon is-wide", title: t("active_admin.settings")),
+          icon("ellipsis", class: "admin-nav-icon is-wide", title: t("active_admin.menu.other"), aria_hidden: true),
           content_tag(:span, t("active_admin.menu.other"), class: "admin-nav-label")
         ].join.html_safe
       }, priority: 20, id: :other, html_options: { data: { controller: "menu-sorting" } }

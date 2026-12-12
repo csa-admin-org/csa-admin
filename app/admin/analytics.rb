@@ -19,12 +19,20 @@ ActiveAdmin.register_page "Analytics" do
     charts = controller.analytics_charts
     sections = controller.analytics_sections
 
-    div class: "mobile-drawer", data: { controller: "mobile-drawer", action: "keydown.esc@window->mobile-drawer#close" } do
+    div class: "mobile-drawer", data: {
+      controller: "mobile-drawer",
+      action: "keydown.esc@window->mobile-drawer#close keydown.tab@window->mobile-drawer#trapFocus keydown.shift+tab@window->mobile-drawer#trapFocus turbo:before-cache@document->mobile-drawer#closeImmediately"
+    } do
       button \
+        type: "button",
         class: "mobile-drawer-btn",
-        data: { action: "mobile-drawer#open" },
-        aria: { label: t("active_admin.shared.sidebar_section.pages") } do
-        icon "square-menu", class: "mobile-drawer-btn-icon"
+        data: { "mobile-drawer-target": "trigger", action: "mobile-drawer#open" },
+        aria: {
+          expanded: "false",
+          controls: "mobile-drawer-analytics-panel",
+          label: t("active_admin.shared.sidebar_section.pages")
+        } do
+        icon "square-menu", class: "mobile-drawer-btn-icon", aria_hidden: true
       end
 
       div \
@@ -33,14 +41,23 @@ ActiveAdmin.register_page "Analytics" do
           "mobile-drawer-target": "overlay",
           action: "click->mobile-drawer#closeOnOutside"
         } do
-        div class: "mobile-drawer-panel", data: { "mobile-drawer-target": "panel" } do
+        div \
+          id: "mobile-drawer-analytics-panel",
+          class: "mobile-drawer-panel",
+          role: "dialog",
+          tabindex: "-1",
+          aria: { modal: "true", labelledby: "mobile-drawer-analytics-title" },
+          data: { "mobile-drawer-target": "panel" } do
           div class: "admin-drawer-header" do
-            h3 t("active_admin.shared.sidebar_section.pages"), class: "admin-drawer-title"
+            h3 t("active_admin.shared.sidebar_section.pages"),
+              id: "mobile-drawer-analytics-title",
+              class: "admin-drawer-title"
             button \
-              data: { action: "mobile-drawer#close" },
+              type: "button",
+              data: { "mobile-drawer-target": "close", action: "mobile-drawer#close" },
               class: "admin-drawer-close",
               aria: { label: t("accessibility.active_admin.close") } do
-              icon "x", class: "admin-drawer-close-icon"
+              icon "x", class: "admin-drawer-close-icon", aria_hidden: true
             end
           end
 

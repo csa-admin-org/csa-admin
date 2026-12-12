@@ -4,7 +4,7 @@ ActiveAdmin.register Membership do
   menu priority: 3, label: -> {
     label = Membership.model_name.human(count: 2)
     [
-      icon("calendar-range", title: label, class: "admin-nav-icon is-text"),
+      icon("calendar-range", title: label, class: "admin-nav-icon is-text", aria_hidden: true),
       content_tag(:span, label, class: "admin-nav-label is-primary")
     ].join.html_safe
   }

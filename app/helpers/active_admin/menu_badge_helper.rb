@@ -8,6 +8,22 @@ module ActiveAdmin::MenuBadgeHelper
     badge ? safe_join([ label, badge ]) : label
   end
 
+  def menu_item_label_text(label)
+    Nokogiri::HTML5.fragment(label.to_s).at_css(".admin-nav-label")&.text&.squish ||
+      strip_tags(label.to_s).squish
+  end
+
+  def menu_item_children(item)
+    children = item.items(self).presence
+    return unless children
+
+    if item.id.to_s == "other"
+      children.sort_by { |child| ActiveSupport::Inflector.transliterate(menu_item_label_text(child.label(self))).downcase }
+    else
+      children
+    end
+  end
+
   def menu_badge(count, label:, key:, badge_class:)
     return unless count.positive?
 
