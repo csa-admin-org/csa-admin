@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { debounce } from "throttle-debounce"
+import { syncPreviewTriggerName } from "admin/preview_trigger_name"
 
 const PREVIEW_PARAM =
   /\[(basket_price_extra|waiting_basket_price_extra|price_extra|basket_size_id|waiting_basket_size_id|basket_size_price|started_on|waiting_membership_started_on|delivery_cycle_id|waiting_delivery_cycle_id)\]$|\[(memberships_basket_complements_attributes|members_basket_complements_attributes|baskets_basket_complements_attributes)\]/
@@ -44,6 +45,7 @@ export default class extends Controller {
     const payload = this.payloadTarget.dataset
     if (this.hasBilledExtraTarget) {
       this.billedExtraTarget.value = payload.billedExtra ?? ""
+      syncPreviewTriggerName(this.billedExtraTarget)
     }
   }
 

@@ -1129,7 +1129,9 @@ ActiveAdmin.register Member do
   end
 
   action_item :sessions, only: :show, if: -> { authorized?(:read, Session) } do
-    action_link nil, m_sessions_path(q: { member_id_eq: resource.id }, scope: :all), icon: "book-key"
+    action_link nil, m_sessions_path(q: { member_id_eq: resource.id }, scope: :all),
+      icon: "book-key",
+      title: Session.model_name.human(count: 2)
   end
 
   action_item :activate, only: :show, if: -> {

@@ -11,6 +11,18 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     MailDelivery.where(mailable_type: "Member", action: action).count
   end
 
+  test "show names the sessions action link" do
+    member = members(:jane)
+    login admins(:ultra)
+
+    get member_path(member)
+
+    assert_response :success
+    assert_select "a.action-item-button[href=?][title=?]",
+      m_sessions_path(q: { member_id_eq: member.id }, scope: :all),
+      Session.model_name.human(count: 2)
+  end
+
   test "show resend welcome email is hidden for pending members" do
     member = members(:aria)
     member.update!(state: "pending", validated_at: nil)

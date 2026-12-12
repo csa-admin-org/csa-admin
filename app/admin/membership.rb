@@ -424,7 +424,7 @@ ActiveAdmin.register Membership do
               div class: "row-actions" do
                 ic = "".html_safe
                 if (override = overrides_by_delivery[b.delivery_id]) && override.active?
-                  ic += popover(dom_id(b, :override), icon_name: "history") do
+                  ic += popover(dom_id(b, :override), icon_name: "history", label: t("helpers.basket_override.title")) do
                     display_basket_override(override) +
                       tag.div(class: "override-actions") do
                         panel_button t(".clear_override"), basket_override_path(override),

@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { debounce } from "throttle-debounce"
+import { syncPreviewTriggerName } from "admin/preview_trigger_name"
 
 const PREVIEW_PARAM =
   /\[(delivery_cycle_id|started_on|ended_on|absences_included_annually|force_absences_included_annually|basket_size_id|depot_id)\]$/
@@ -45,6 +46,7 @@ export default class extends Controller {
     }
     if (this.hasIncludedTarget) {
       this.includedTarget.value = payload.included ?? ""
+      syncPreviewTriggerName(this.includedTarget)
     }
   }
 

@@ -31,8 +31,9 @@ module TooltipHelper
     end
   end
 
-  def popover(id, icon_name: "info", icon_class: "tooltip-icon", hover: false, &block)
+  def popover(id, icon_name: "info", icon_class: "tooltip-icon", label:, hover: false, &block)
     popover_id = "popover-#{id}"
+    trigger_id = "#{popover_id}-trigger"
     actions = [ "click->tooltip#toggle" ]
     actions += %w[
       mouseenter->tooltip#preview
@@ -47,17 +48,18 @@ module TooltipHelper
     ) do
       content_tag(:button,
         type: "button",
+        id: trigger_id,
         class: "tooltip-trigger is-clickable",
         data: {
           "tooltip-target" => "trigger",
           action: actions.join(" ")
         },
-        aria: { controls: popover_id, expanded: false, haspopup: "dialog" },
+        aria: { controls: popover_id, expanded: false, haspopup: "dialog", label: label },
         onclick: "event.stopPropagation()"
       ) {
         icon icon_name, class: icon_class
       } +
-      popover_element(id: popover_id, hover: hover, &block)
+      popover_element(id: popover_id, labelledby: trigger_id, hover: hover, &block)
     end
   end
 
@@ -66,7 +68,7 @@ module TooltipHelper
     _floating_element(id: id, role: "tooltip") { content_tag(:span, content, class: "tooltip-body") }
   end
 
-  def popover_element(id: nil, hover: false, &block)
+  def popover_element(id: nil, labelledby: nil, hover: false, &block)
     actions = %w[
       mouseenter->tooltip#cancelHidePreview
       mouseleave->tooltip#hidePreview
@@ -74,12 +76,12 @@ module TooltipHelper
       focusout->tooltip#hidePreview
     ] if hover
 
-    _floating_element(id: id, action: actions&.join(" "), tag: :div, role: "dialog") { capture(&block) }
+    _floating_element(id: id, action: actions&.join(" "), tag: :div, role: "dialog", labelledby: labelledby) { capture(&block) }
   end
 
   private
 
-  def _floating_element(id: nil, action: nil, tag: :span, role: "tooltip")
+  def _floating_element(id: nil, action: nil, tag: :span, role: "tooltip", labelledby: nil)
     data = { "tooltip-target" => "content" }
     data[:action] = action if action
 
@@ -88,7 +90,10 @@ module TooltipHelper
       class: "tooltip",
       data: data
     }
-    html_options[:aria] = { modal: false } if role == "dialog"
+    if role == "dialog"
+      html_options[:aria] = { modal: false }
+      html_options[:aria][:labelledby] = labelledby if labelledby
+    end
     html_options[:id] = id if id
     content_tag(tag, **html_options) do
       yield + content_tag(:span, nil, class: "tooltip-arrow", data: { "tooltip-target" => "arrow" })

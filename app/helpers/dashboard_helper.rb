@@ -139,7 +139,9 @@ module DashboardHelper
             },
             aria: {
               controls: "billing-snapshots-menu",
-              expanded: false
+              expanded: false,
+              haspopup: "dialog",
+              label: t(".quarterly_snapshots")
             }
           ) do
             icon "chevron-down", class: "admin-billing-snapshots-icon"
@@ -147,6 +149,8 @@ module DashboardHelper
           content_tag(:div,
             id: "billing-snapshots-menu",
             class: "admin-menu is-padded",
+            role: "dialog",
+            aria: { modal: false, labelledby: "billing-snapshots-button" },
             data: { "tooltip-target" => "content" }
           ) do
             content_tag(:div, class: "admin-billing-snapshots-title") {

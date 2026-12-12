@@ -45,6 +45,12 @@ _:
           _de: Hinweismeldung
           _it: Messaggio informativo
           _nl: Informatiebericht
+      formula_preview_keys_html:
+        _en: Press <kbd class="kbd" aria-label="Enter">Enter</kbd> or <kbd class="kbd" aria-label="Space">Space</kbd> to keep this open, or <kbd class="kbd" aria-label="Escape">Esc</kbd> to close it.
+        _fr: Appuyez sur <kbd class="kbd" aria-label="Entrée">Entrée</kbd> ou <kbd class="kbd" aria-label="Espace">Espace</kbd> pour le garder ouvert, ou sur <kbd class="kbd" aria-label="Échap">Échap</kbd> pour le fermer.
+        _de: Mit <kbd class="kbd" aria-label="Eingabetaste">Enter</kbd> oder <kbd class="kbd" aria-label="Leertaste">Leertaste</kbd> geöffnet halten, mit <kbd class="kbd" aria-label="Escape">Esc</kbd> schliessen.
+        _it: Premete <kbd class="kbd" aria-label="Invio">Invio</kbd> o <kbd class="kbd" aria-label="Spazio">Spazio</kbd> per tenerlo aperto, oppure <kbd class="kbd" aria-label="Esc">Esc</kbd> per chiuderlo.
+        _nl: Met <kbd class="kbd" aria-label="Enter">Enter</kbd> of <kbd class="kbd" aria-label="Spatiebalk">Spatiebalk</kbd> open houden, met <kbd class="kbd" aria-label="Escape">Esc</kbd> sluiten.
       main_menu:
         _en: Main menu
         _fr: Menu principal

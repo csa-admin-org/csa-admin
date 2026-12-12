@@ -336,6 +336,17 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "h1", count: 1
   end
 
+  test "names the billing snapshots menu" do
+    login admins(:super)
+    Billing::Snapshot.create!
+
+    get root_path
+
+    label = I18n.t("active_admin.page.index.quarterly_snapshots")
+    assert_select "button#billing-snapshots-button[type=button][aria-expanded=false][aria-controls=billing-snapshots-menu][aria-haspopup=dialog][aria-label=?]", label
+    assert_select "#billing-snapshots-menu[role=dialog][aria-modal=false][aria-labelledby=billing-snapshots-button]"
+  end
+
   test "renders zero counts, stacked basket size headers, and unified export links" do
     travel_to "2024-04-01"
     login admins(:super)

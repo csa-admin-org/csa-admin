@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 module MembershipsHelper
+  FORMULA_PREVIEW_ACTIONS = [
+    "click->tooltip#toggle",
+    "mouseenter->tooltip#preview",
+    "mouseleave->tooltip#hidePreview",
+    "focus->tooltip#preview",
+    "blur->tooltip#hidePreview",
+    "keydown.enter->tooltip#toggle:prevent",
+    "keydown.space->tooltip#toggle:prevent",
+    "keydown.esc->tooltip#hide:prevent"
+  ].join(" ").freeze
+
   def basket_description(basket, text_only: false)
     parts = [ basket_size_description(basket, text_only: text_only) ]
     if basket.baskets_basket_complements.any?
@@ -108,35 +119,13 @@ module MembershipsHelper
   end
 
   def activity_participations_demanded_preview(value, input_id: "membership_activity_participations_demanded")
-    text = t("active_admin.resource.form.activity_participations_demanded_logic")
-    tooltip_id = "tooltip-#{input_id}"
-    content_tag(
-      :div,
-      class: "activity-participations-demanded tooltip-wrap",
-      data: { controller: "tooltip", tooltip_dismissible_value: true }
-    ) do
-      content_tag(
-        :span,
-        class: "tooltip-trigger is-clickable",
-        tabindex: 0,
-        role: "button",
-        data: {
-          "tooltip-target" => "trigger",
-          action: "click->tooltip#toggle mouseenter->tooltip#preview mouseleave->tooltip#hidePreview focus->tooltip#preview blur->tooltip#hidePreview"
-        },
-        aria: { describedby: tooltip_id, controls: tooltip_id, expanded: false },
-        onclick: "event.stopPropagation()"
-      ) {
-        tag.input(
-          type: "text",
-          id: input_id,
-          value: value,
-          disabled: true,
-          tabindex: -1,
-          aria: { label: Membership.human_attribute_name(:activity_participations_demanded) },
-          data: { form_activity_participations_target: "demanded" })
-      } + tooltip_element(text, id: tooltip_id)
-    end
+    formula_preview(
+      value,
+      input_id: input_id,
+      text: t("active_admin.resource.form.activity_participations_demanded_logic"),
+      label: Membership.human_attribute_name(:activity_participations_demanded),
+      class_name: "activity-participations-demanded",
+      input_data: { form_activity_participations_target: "demanded" })
   end
 
   def activity_participations_formula_display(annually, demanded)
@@ -197,35 +186,13 @@ module MembershipsHelper
   end
 
   def absences_included_preview(value, input_id: "membership_absences_included")
-    text = t("active_admin.resource.form.absences_included_logic")
-    tooltip_id = "tooltip-#{input_id}"
-    content_tag(
-      :div,
-      class: "admin-formula-result tooltip-wrap",
-      data: { controller: "tooltip", tooltip_dismissible_value: true }
-    ) do
-      content_tag(
-        :span,
-        class: "tooltip-trigger is-clickable",
-        tabindex: 0,
-        role: "button",
-        data: {
-          "tooltip-target" => "trigger",
-          action: "click->tooltip#toggle mouseenter->tooltip#preview mouseleave->tooltip#hidePreview focus->tooltip#preview blur->tooltip#hidePreview"
-        },
-        aria: { describedby: tooltip_id, controls: tooltip_id, expanded: false },
-        onclick: "event.stopPropagation()"
-      ) {
-        tag.input(
-          type: "text",
-          id: input_id,
-          value: value,
-          disabled: true,
-          tabindex: -1,
-          aria: { label: Membership.human_attribute_name(:absences_included) },
-          data: { form_absences_included_target: "included" })
-      } + tooltip_element(text, id: tooltip_id)
-    end
+    formula_preview(
+      value,
+      input_id: input_id,
+      text: t("active_admin.resource.form.absences_included_logic"),
+      label: Membership.human_attribute_name(:absences_included),
+      class_name: "admin-formula-result",
+      input_data: { form_absences_included_target: "included" })
   end
 
   def basket_price_extra_dynamic_pricing_settings_url
@@ -242,11 +209,20 @@ module MembershipsHelper
   end
 
   def basket_price_extra_preview(value, input_id: "membership_calculated_price_extra")
-    text = t("active_admin.resource.form.basket_price_extra_dynamic_pricing")
+    formula_preview(
+      value,
+      input_id: input_id,
+      text: t("active_admin.resource.form.basket_price_extra_dynamic_pricing"),
+      label: t("active_admin.resource.form.basket_price_extra_dynamic_pricing"),
+      class_name: "admin-formula-result admin-formula-result-money",
+      input_data: { form_basket_price_extra_target: "billedExtra" })
+  end
+
+  private def formula_preview(value, input_id:, text:, label:, class_name:, input_data:)
     tooltip_id = "tooltip-#{input_id}"
     content_tag(
       :div,
-      class: "admin-formula-result admin-formula-result-money tooltip-wrap",
+      class: "#{class_name} tooltip-wrap",
       data: { controller: "tooltip", tooltip_dismissible_value: true }
     ) do
       content_tag(
@@ -256,21 +232,41 @@ module MembershipsHelper
         role: "button",
         data: {
           "tooltip-target" => "trigger",
-          action: "click->tooltip#toggle mouseenter->tooltip#preview mouseleave->tooltip#hidePreview focus->tooltip#preview blur->tooltip#hidePreview"
+          action: FORMULA_PREVIEW_ACTIONS,
+          preview_name: label
         },
-        aria: { describedby: tooltip_id, controls: tooltip_id, expanded: false },
+        aria: {
+          label: formula_preview_name(label, value),
+          describedby: tooltip_id,
+          controls: tooltip_id,
+          expanded: false
+        },
         onclick: "event.stopPropagation()"
-      ) {
+      ) do
         tag.input(
           type: "text",
           id: input_id,
           value: value,
           disabled: true,
           tabindex: -1,
-          aria: { label: t("active_admin.resource.form.basket_price_extra_dynamic_pricing") },
-          data: { form_basket_price_extra_target: "billedExtra" })
-      } + tooltip_element(text, id: tooltip_id)
+          aria: { hidden: true },
+          data: input_data)
+      end + tooltip_element(formula_preview_tooltip(text), id: tooltip_id)
     end
+  end
+
+  private def formula_preview_name(label, value)
+    shown = value.to_s.strip
+    return label if shown.blank?
+
+    "#{label.delete_suffix(".")}: #{shown}"
+  end
+
+  private def formula_preview_tooltip(text)
+    safe_join([
+      text,
+      tag.span(class: "sr-only") { t("accessibility.active_admin.formula_preview_keys_html") }
+    ], " ")
   end
 
   def basket_price_extra_preview_payload(

@@ -37,14 +37,16 @@ class TooltipHelperTest < ActionView::TestCase
     assert_equal "tooltip-blocked", trigger["aria-describedby"]
   end
 
-  test "popover content is a non-modal dialog with button trigger" do
+  test "popover content is a non-modal dialog with a named button trigger" do
     fragment = Nokogiri::HTML5.fragment(
-      popover("menu", hover: true) { tag.button("Delete", type: "button") }
+      popover("menu", label: "Menu", hover: true) { tag.button("Delete", type: "button") }
     )
 
     trigger = fragment.at_css("button.tooltip-trigger.is-clickable")
     assert_not_nil trigger
     assert_equal "button", trigger["type"]
+    assert_equal "popover-menu-trigger", trigger["id"]
+    assert_equal "Menu", trigger["aria-label"]
     assert_equal "popover-menu", trigger["aria-controls"]
     assert_equal "false", trigger["aria-expanded"]
     assert_equal "dialog", trigger["aria-haspopup"]
@@ -54,6 +56,7 @@ class TooltipHelperTest < ActionView::TestCase
     dialog = fragment.at_css("div#popover-menu[role='dialog']")
     assert_not_nil dialog
     assert_equal "false", dialog["aria-modal"]
+    assert_equal "popover-menu-trigger", dialog["aria-labelledby"]
     assert_includes dialog["data-action"], "mouseenter->tooltip#cancelHidePreview"
     assert_nil fragment.at_css("[role='tooltip']")
     assert_equal "Delete", dialog.at_css("button")&.text

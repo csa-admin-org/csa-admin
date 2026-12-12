@@ -144,7 +144,7 @@ module MembersHelper
   end
 
   def note_popover(id, note, reply:)
-    popover(id, icon_name: "message-square-text", hover: true) do
+    popover(id, icon_name: "message-square-text", label: t("attributes.note"), hover: true) do
       content_tag(:p, note) +
         content_tag(:div, class: "note-quote-reply") do
           note_mail_to(note, reply: reply)
