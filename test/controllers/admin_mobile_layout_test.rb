@@ -27,6 +27,25 @@ class AdminMobileLayoutTest < ActionDispatch::IntegrationTest
     assert_select ".mobile-drawer-filters-btn .scopes-count", text: "1"
   end
 
+  test "mobile filters drawer does not repeat the sidebar heading" do
+    get members_path
+
+    assert_response :success
+    assert_select "#filters_sidebar_section > h3.filters-form-title",
+      text: I18n.t("active_admin.sidebars.filters"),
+      count: 1
+    assert_select "#mobile-drawer-filters-panel h3.admin-drawer-title",
+      text: I18n.t("active_admin.sidebars.filters"),
+      count: 1
+    assert_select "#mobile-drawer-filters-panel .filters-form-title", count: 0
+
+    css = Rails.root.join("app/assets/stylesheets/admin/mobile_drawer.css").read
+    assert_match(
+      /\.mobile-drawer-panel \.filters-form-title\s*\{\s*display:\s*none;\s*\}/,
+      css
+    )
+  end
+
   test "index tables mark secondary columns for narrow viewports while keeping key columns visible" do
     get members_path
 

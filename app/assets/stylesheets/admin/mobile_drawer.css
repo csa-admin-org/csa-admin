@@ -192,5 +192,10 @@
     #pages_sidebar_section {
       display: none;
     }
+
+    /* The drawer header already names the panel. The sidebar heading moves in with the form. */
+    .mobile-drawer-panel .filters-form-title {
+      display: none;
+    }
   }
 }
