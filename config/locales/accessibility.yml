@@ -57,12 +57,30 @@ _:
         _de: Hauptmenü öffnen
         _it: Aprire il menu principale
         _nl: Hoofdmenu openen
+      pagination:
+        _en: Pagination
+        _fr: Pagination
+        _de: Seitennavigation
+        _it: Paginazione
+        _nl: Paginering
+      skip_to_content:
+        _en: Skip to main content
+        _fr: Aller au contenu principal
+        _de: Zum Inhalt springen
+        _it: Vai al contenuto principale
+        _nl: Naar de hoofdinhoud
       submenu:
         _en: "%{menu} submenu"
         _fr: Sous-menu %{menu}
         _de: Untermenü %{menu}
         _it: Sottomenu %{menu}
         _nl: Submenu %{menu}
+      user_menu:
+        _en: User menu
+        _fr: Menu utilisateur
+        _de: Benutzermenü
+        _it: Menu utente
+        _nl: Gebruikersmenu
     members:
       annual_price:
         _en: Annual price

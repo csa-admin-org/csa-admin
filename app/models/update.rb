@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "kramdown"
+require "nokogiri"
 
 class Update
   include Comparable
@@ -30,7 +31,11 @@ class Update
     @body ||= begin
       body = File.read(@filepath)
       result = ERB.new(body).result(context)
-      Kramdown::Document.new(result).to_html.html_safe
+      doc = Nokogiri::HTML::DocumentFragment.parse(Kramdown::Document.new(result).to_html)
+      doc.css("h1, h2, h3, h4, h5").each do |heading|
+        heading.name = "h#{heading.name[1].to_i + 1}"
+      end
+      doc.to_html.html_safe
     end
   end
 

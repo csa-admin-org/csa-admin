@@ -10,7 +10,7 @@
 -%>
 
 <% if page.current? %>
-  <%= link_to page, url, { remote: remote, rel: page.rel, class: "pagination-page is-current" } %>
+  <%= link_to page, url, { remote: remote, rel: page.rel, class: "pagination-page is-current", aria: { current: "page" } } %>
 <% else %>
   <%= link_to page, url, { remote: remote, rel: page.rel, class: "pagination-page" } %>
 <% end %>

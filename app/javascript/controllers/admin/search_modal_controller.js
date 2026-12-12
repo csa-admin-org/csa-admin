@@ -3,8 +3,12 @@ import { debounce } from "throttle-debounce"
 import { listNavigation } from "admin/list_navigation"
 
 export default class extends Controller {
-  static targets = ["dialog", "input", "results", "hint", "form"]
-  static values = { initialQuery: String }
+  static targets = ["dialog", "input", "results", "hint", "form", "trigger", "shortQuery", "status"]
+  static values = {
+    initialQuery: String,
+    triggerTitleMac: String,
+    triggerTitleOther: String
+  }
 
   initialize() {
     this.submitForm = debounce(200, this.submitForm)
@@ -27,6 +31,7 @@ export default class extends Controller {
     }
 
     this.resultsTarget.addEventListener("mousemove", this.handleResultsMouseMove)
+    this.applyTriggerTitle()
 
     if (this.initialQueryValue) {
       requestAnimationFrame(() => {
@@ -46,6 +51,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.submitForm.cancel({ upcomingOnly: true })
+    cancelAnimationFrame(this._announceFrame)
     this.resultsTarget.removeEventListener("mousemove", this.handleResultsMouseMove)
     if (this.isOpen) this.unlockPage()
   }
@@ -61,6 +68,8 @@ export default class extends Controller {
 
   open({ viaShortcut = false } = {}) {
     if (!this.isOpen) {
+      this.previousFocus = viaShortcut ? document.activeElement : this.triggerTarget
+      this.navigating = false
       this.dialogTarget.showModal()
     }
 
@@ -68,8 +77,15 @@ export default class extends Controller {
     this.inputTarget.focus()
     this.inputTarget.select()
 
+    const query = this.inputTarget.value.trim()
+    const tooShort = this.queryTooShort(query)
     this.showHint = !viaShortcut
-    this.toggleHint(this.showHint)
+    this.toggleHint(this.showHint && query.length === 0)
+    this.toggleShortQuery(tooShort && query.length > 0)
+    if (!tooShort && this.resultItems.length > 0) {
+      this.resetListSelection()
+    }
+    this.syncCombobox()
   }
 
   close(event) {
@@ -86,23 +102,53 @@ export default class extends Controller {
   }
 
   closed() {
+    const items = this.resultItems
+    this.submitForm.cancel({ upcomingOnly: true })
     this.selectedIndex = -1
-    this.setKeyboardMode(false, this.resultItems)
+    this._clearHighlight(items)
+    this.setKeyboardMode(false, items)
     this.unlockPage()
     this.toggleHint(false)
+    this.toggleShortQuery(false)
+    this.announce("")
+    this.syncCombobox()
+
+    const returnTarget = this.previousFocus
+    const shouldRestore = !this.navigating
+    this.previousFocus = null
+    this.navigating = false
+
+    if (shouldRestore) {
+      const target =
+        returnTarget && returnTarget !== document.body && returnTarget.isConnected
+          ? returnTarget
+          : this.hasTriggerTarget
+            ? this.triggerTarget
+            : null
+      target?.focus()
+    }
   }
 
   search() {
     const query = this.inputTarget.value.trim()
-    if (query.length < 2 || (query.length < 3 && !/^\d+$/.test(query))) {
+    if (this.queryTooShort(query)) {
+      this.submitForm.cancel({ upcomingOnly: true })
       this.resultsTarget.innerHTML = ""
       this.selectedIndex = -1
-      this.setKeyboardMode(false, this.resultItems)
-      this.toggleHint(this.showHint)
+      this.setKeyboardMode(false, [])
+      const showShortQuery = query.length > 0
+      this.toggleShortQuery(showShortQuery)
+      this.toggleHint(this.showHint && query.length === 0)
+      this.announce(
+        showShortQuery && this.hasShortQueryTarget ? this.shortQueryTarget.textContent.trim() : ""
+      )
+      this.syncCombobox()
       return
     }
 
     this.toggleHint(false)
+    this.toggleShortQuery(false)
+    this.announce("")
 
     this.submitForm()
   }
@@ -112,9 +158,18 @@ export default class extends Controller {
   }
 
   resetSelection() {
-    if (!this.isOpen) return
+    if (!this.isOpen || this.queryTooShort(this.inputTarget.value)) {
+      if (this.queryTooShort(this.inputTarget.value)) {
+        this.resultsTarget.innerHTML = ""
+        this.syncCombobox()
+      }
+      return
+    }
 
     this.resetListSelection()
+    this.syncCombobox()
+    const status = this.resultsTarget.querySelector("[data-search-status]")?.dataset.searchStatus
+    this.announce(status || "")
   }
 
   navigateDown(event) {
@@ -127,6 +182,7 @@ export default class extends Controller {
     this.selectedIndex = Math.min(this.selectedIndex + 1, items.length - 1)
     this._highlightItem(items)
     this.setKeyboardMode(true, items)
+    this.syncCombobox()
   }
 
   navigateUp(event) {
@@ -140,6 +196,7 @@ export default class extends Controller {
       this.selectedIndex = -1
       this._clearHighlight(items)
       this.setKeyboardMode(true, items)
+      this.syncCombobox()
       this.inputTarget.focus()
       return
     }
@@ -147,22 +204,30 @@ export default class extends Controller {
     this.selectedIndex = this.selectedIndex - 1
     this._highlightItem(items)
     this.setKeyboardMode(true, items)
+    this.syncCombobox()
   }
 
   selectCurrent(event) {
     if (!this.isOpen || event.isComposing) return
+    if (event.target !== this.inputTarget) return
 
-    event.preventDefault()
     const items = this.resultItems
     const index = this.selectedIndex
     if (index >= 0 && index < items.length) {
+      event.preventDefault()
+      this.navigating = true
       this.close()
       items[index].click()
+    } else if (this.queryTooShort(this.inputTarget.value)) {
+      event.preventDefault()
+    } else {
+      this.submitForm.cancel({ upcomingOnly: true })
     }
   }
 
   selectItem() {
     // Let the link navigate naturally, just close the modal
+    this.navigating = true
     this.close()
   }
 
@@ -193,6 +258,7 @@ export default class extends Controller {
     if (this.keyboardMode) {
       this.setKeyboardMode(false, items)
     }
+    this.syncCombobox()
   }
 
   lockPage() {
@@ -205,6 +271,65 @@ export default class extends Controller {
 
   toggleHint(visible) {
     this.hintTarget.classList.toggle("is-hidden", !visible)
+  }
+
+  toggleShortQuery(visible) {
+    if (!this.hasShortQueryTarget) return
+
+    this.shortQueryTarget.classList.toggle("is-hidden", !visible)
+  }
+
+  announce(message) {
+    if (!this.hasStatusTarget) return
+
+    cancelAnimationFrame(this._announceFrame)
+    this.statusTarget.textContent = ""
+    if (message) {
+      this._announceFrame = requestAnimationFrame(() => {
+        if (this.hasStatusTarget) this.statusTarget.textContent = message
+      })
+    }
+  }
+
+  applyTriggerTitle() {
+    if (!this.hasTriggerTarget) return
+
+    const title = this.isMac ? this.triggerTitleMacValue : this.triggerTitleOtherValue
+    if (!title) return
+
+    this.triggerTarget.title = title
+  }
+
+  queryTooShort(query) {
+    const value = query.toString().trim()
+    return value.length < 2 || (value.length < 3 && !/^\d+$/.test(value))
+  }
+
+  syncCombobox() {
+    const items = this.resultItems
+    const listbox = this.resultsTarget.querySelector("[role='listbox']")
+    const expanded = this.isOpen && items.length > 0
+    this.inputTarget.setAttribute("aria-expanded", expanded ? "true" : "false")
+
+    if (listbox) {
+      this.inputTarget.setAttribute("aria-controls", listbox.id)
+    } else {
+      this.inputTarget.removeAttribute("aria-controls")
+    }
+
+    let activeId = ""
+    items.forEach((item, index) => {
+      if (!item.id) item.id = `search-option-${index}`
+      const selected = index === this.selectedIndex
+      item.setAttribute("aria-selected", selected ? "true" : "false")
+      if (selected) activeId = item.id
+    })
+
+    if (activeId) {
+      this.inputTarget.setAttribute("aria-activedescendant", activeId)
+    } else {
+      this.inputTarget.removeAttribute("aria-activedescendant")
+    }
   }
 
   get resultItems() {

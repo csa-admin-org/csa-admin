@@ -17,20 +17,24 @@
     data-lexxy-invalid-file-alert="<%= t("lexxy.invalid_file") %>"
     data-lexxy-labels="<%= lexxy_labels_json %>"
   >
+    <%= link_to t("accessibility.active_admin.skip_to_content"), "#main-content", class: "skip-link" %>
+
     <%= render "active_admin/site_header", title: site_title %>
 
     <div class="admin-shell">
-      <%= render "active_admin/page_header", title: @page_title || page_title %>
-      <%= render "active_admin/flash_messages" %>
+      <main id="main-content" class="admin-main">
+        <%= render "active_admin/page_header", title: @page_title || page_title %>
+        <%= render "active_admin/flash_messages" %>
 
-      <div
-        class="admin-grid"
-        data-controller="form-scroll-to-error form-sticky-actions"
-        data-action="turbo:submit-start->form-scroll-to-error#observeForms"
-      >
-        <%= yield %>
-        <%= render "active_admin/sidebar" %>
-      </div>
+        <div
+          class="admin-grid"
+          data-controller="form-scroll-to-error form-sticky-actions"
+          data-action="turbo:submit-start->form-scroll-to-error#observeForms"
+        >
+          <%= yield %>
+          <%= render "active_admin/sidebar" %>
+        </div>
+      </main>
 
       <%= render "active_admin/site_footer" %>
     </div>

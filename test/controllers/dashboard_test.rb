@@ -289,4 +289,50 @@ class DashboardTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  test "exposes one page heading, landmarks, and named header actions" do
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select "a.skip-link[href='#main-content']", text: I18n.t("accessibility.active_admin.skip_to_content")
+    assert_select "header.admin-bar", count: 1
+    assert_select "nav#navbar-dropdown[aria-label='#{I18n.t("accessibility.active_admin.main_menu")}']", count: 1
+    assert_select "main#main-content", count: 1
+    assert_select "footer.admin-footer", count: 1
+    assert_select "main#main-content h1.admin-page-title", count: 1
+    assert_select "h1", count: 1
+    assert_select "h2.admin-page-title", count: 0
+    assert_select "a.admin-header-action[href='#{organization_path}'][aria-label='#{I18n.t("active_admin.settings")}']"
+    assert_select "button#user-menu-button[aria-label='#{I18n.t("accessibility.active_admin.user_menu")}']"
+    assert_select "a.admin-header-action[aria-label='#{I18n.t("active_admin.site_header.analytics")}']"
+    assert_select "label.sr-only[for='admin-search-input']", text: I18n.t("search.title")
+    assert_select "input#admin-search-input[role=combobox][aria-expanded=false]"
+    assert_select "button.search-field-close[aria-label='#{I18n.t("accessibility.active_admin.close")}']"
+    assert_select "[data-search-modal-target=shortQuery].is-hidden", text: I18n.t("search.min_length_hint")
+    assert_select "[data-search-modal-target=status][role=status][aria-live=polite]", count: 1
+    assert_select "button[data-search-modal-target=trigger][title='#{I18n.t("search.trigger_title_other")}'][aria-label='#{I18n.t("search.title")}'][aria-keyshortcuts='Meta+K Control+K']"
+  end
+
+  test "updates page keeps a single h1 and demotes update headings" do
+    login admins(:super)
+
+    get updates_path
+
+    assert_response :success
+    assert_select "h1", count: 1
+    assert_select "main#main-content h1.admin-page-title", count: 1
+    assert_select ".update .markdown h1", count: 0
+    assert_select ".update .markdown > h2:first-child"
+  end
+
+  test "logged out page exposes a single main landmark and heading" do
+    get login_path
+
+    assert_response :success
+    assert_select "main.admin-guest-main", count: 1
+    assert_select "footer.admin-guest-footer", count: 1
+    assert_select "h1", count: 1
+  end
 end

@@ -90,7 +90,7 @@ module InvoicesHelper
     return if invoice.processing?
     return unless invoice.pdf_current?
 
-    link_to pdf_invoice_path(invoice), **options, title: title, target: "_blank", class: "invoice-pdf-link" do
+    link_to pdf_invoice_path(invoice), **options, title: title, target: "_blank", rel: "noopener noreferrer", class: "invoice-pdf-link" do
       icon("file-down", class: "icon-5")
     end
   end

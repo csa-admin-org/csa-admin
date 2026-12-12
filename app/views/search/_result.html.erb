@@ -13,6 +13,8 @@
 
 <%= link_to url,
   class: "search-hit",
+  role: "option",
+  aria: { selected: "false" },
   data: { turbo_frame: "_top", search_result: "", action: "click->search-modal#selectItem" } do %>
   <%= icon icon_name, class: "search-hit-icon" %>
 

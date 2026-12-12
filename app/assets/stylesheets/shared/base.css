@@ -152,8 +152,8 @@
   }
 
   /* Focus states for checkbox and radio */
-  [type="checkbox"]:focus,
-  [type="radio"]:focus {
+  [type="checkbox"]:focus-visible,
+  [type="radio"]:focus-visible {
     box-shadow:
       0 0 0 2px var(--color-white),
       0 0 0 4px var(--color-green-600);
@@ -325,7 +325,7 @@
     border-color: inherit;
   }
 
-  [type="file"]:focus {
+  [type="file"]:focus-visible {
     /* stylelint-disable-next-line declaration-property-value-no-unknown -- valid modern CSS */
     outline: 1px auto inherit;
   }
@@ -393,11 +393,21 @@
       color: var(--color-green-600);
     }
 
+    &:focus-visible {
+      border-radius: var(--radius-sm);
+      outline: 2px solid var(--color-green-700);
+      outline-offset: 2px;
+    }
+
     &:where(.dark, .dark *) {
       text-decoration-color: var(--color-green-500);
 
       &:hover {
         color: var(--color-green-400);
+      }
+
+      &:focus-visible {
+        outline-color: var(--color-green-300);
       }
     }
   }

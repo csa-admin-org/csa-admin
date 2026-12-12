@@ -3,6 +3,7 @@
 module LinksHelper
   def icon_file_link(type, url, size: 6, title: nil, **options)
     title ||= type.upcase
+    options = with_blank_target_rel(options)
     content_tag :span, class: "icon-file-link" do
       link_to(url, title: title, class: "icon-file-link-anchor", **options) do
         icon("file-down", class: "icon-file-link-icon is-#{size}") +
@@ -33,6 +34,7 @@ module LinksHelper
   end
 
   def action_link(name, url, icon: nil, **options)
+    options = with_blank_target_rel(options)
     link_to url, class: "action-item-button #{options.delete(:class)}", **options do
       txt = name.to_s.html_safe
       txt.prepend(icon(icon, class: "icon-5")) if icon.present?
@@ -78,6 +80,13 @@ module LinksHelper
   end
 
   private
+
+  def with_blank_target_rel(options)
+    return options unless options[:target].to_s == "_blank"
+
+    rel = Array(options[:rel]).flat_map { |value| value.to_s.split } | %w[noopener noreferrer]
+    options.merge(rel: rel.join(" "))
+  end
 
   def _submit_button(name, url, btn_class:, icon: nil, icon_class: nil,
                      disabled: false, disabled_tooltip: nil, **options, &block)

@@ -4,7 +4,7 @@ module TablesHelper
   def display_with_external_url(text, url)
     txt = text
     if url.present?
-      txt += link_to(url, target: "_blank") do
+      txt += link_to(url, target: "_blank", rel: "noopener noreferrer") do
         icon("external-link", class: "icon-4")
       end
     end

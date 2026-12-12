@@ -4,6 +4,7 @@
       <% if type == "error" %>
         <div
           class="admin-flash admin-flash--error"
+          role="alert"
           aria-label="<%= t("accessibility.active_admin.flash.error") %>"
         >
           <%= icon "circle-alert", class: "admin-flash-icon" %>
@@ -12,6 +13,7 @@
       <% elsif type == "alert" %>
         <div
           class="admin-flash admin-flash--alert"
+          role="alert"
           aria-label="<%= t("accessibility.active_admin.flash.alert") %>"
         >
           <%= icon "info", class: "admin-flash-icon" %>
@@ -20,6 +22,7 @@
       <% elsif type == "notice" %>
         <div
           class="admin-flash admin-flash--notice"
+          role="status"
           aria-label="<%= t("accessibility.active_admin.flash.notice") %>"
         >
           <%= icon "info", class: "admin-flash-icon" %>

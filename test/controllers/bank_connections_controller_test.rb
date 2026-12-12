@@ -17,7 +17,7 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
     get new_bank_connection_path
 
     assert_response :success
-    assert_select "h2", text: I18n.t("active_admin.resources.bank_connection.ebics_setup.title", locale: locale)
+    assert_select "h1.admin-page-title", text: I18n.t("active_admin.resources.bank_connection.ebics_setup.title", locale: locale)
     assert_select "form[action='#{bank_connections_path}']"
     assert_select "input#ebics_setup_url"
     assert_select "input#ebics_setup_host_id"

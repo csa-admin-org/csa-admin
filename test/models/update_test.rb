@@ -35,4 +35,11 @@ class UpdateTest < ActiveSupport::TestCase
       Update.mark_as_read!(admin)
     end
   end
+
+  test "body demotes markdown headings so updates do not emit h1" do
+    body = Update.all.first.body(binding)
+
+    assert_not_includes body, "<h1"
+    assert_includes body, "<h2"
+  end
 end

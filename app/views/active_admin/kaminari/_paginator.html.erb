@@ -9,7 +9,11 @@
 -%>
 
 <%= paginator.render do -%>
-  <nav data-test-pagination class="pagination-nav">
+  <nav
+    data-test-pagination
+    class="pagination-nav"
+    aria-label="<%= t("accessibility.active_admin.pagination") %>"
+  >
     <%= prev_page_tag unless current_page.first? %>
 
     <% each_page do |page| -%>

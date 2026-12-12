@@ -33,6 +33,8 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "<!DOCTYPE"
     assert_includes response.body, "turbo-frame"
     assert_includes response.body, member_path(members(:john))
+    assert_select "#search-listbox[role=listbox][aria-label='#{I18n.t("search.results_label")}'][data-search-status]"
+    assert_select "a.search-hit[role=option][aria-selected=false]"
   end
 
   test "returns no results message for unmatched query" do
@@ -42,6 +44,7 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     get search_path(q: "zzzznotfound"), headers: { "Turbo-Frame" => "search-results" }
 
     assert_response :success
+    assert_select ".search-empty[data-search-status='#{I18n.t("search.no_results")}']"
     assert_includes response.body, I18n.t("search.no_results")
   end
 

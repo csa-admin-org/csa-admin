@@ -19,9 +19,11 @@
     <% end %>
 
     <div class="admin-page-title-row">
-      <h2 class="admin-page-title">
-        <%= sanitize(title) %>
-      </h2>
+      <% if title.present? %>
+        <h1 class="admin-page-title">
+          <%= sanitize(title) %>
+        </h1>
+      <% end %>
 
       <% if params[:action] == "index" && year = params.dig(:q, :during_year).presence %>
         <span class="admin-page-year">
@@ -55,7 +57,7 @@
 
 <% if params[:controller] == "invoices" && !Current.org.iban? %>
   <% settings_url = can?(:update, Organization) ? edit_organization_path(:invoice) : organization_path(anchor: :invoice) %>
-  <div class="admin-page-warning">
+  <div class="admin-page-warning" role="status">
     <%= Arbre::Context.new({}, self) {
           warning_pane("triangle-alert") do
             t("active_admin.resource.form.iban_missing_warning_html",
@@ -67,7 +69,7 @@
 <% end %>
 
 <% if params[:controller].in?(%w[payments invoices]) && Current.org.active_bank_connection&.ebics_no_data_warning? %>
-  <div class="admin-page-warning">
+  <div class="admin-page-warning" role="status">
     <%= Arbre::Context.new({}, self) {
           warning_pane("triangle-alert", action: handbook_icon_link("billing", anchor: "ebics-no-data")) do
             t("active_admin.resources.organization.bank_connection.no_data_warning_html",

@@ -1,7 +1,7 @@
 <% if query.length < 2 || (query.length < 3 && !query.match?(/\A\d+\z/)) %>
   <%# No content for short queries %>
 <% elsif settings_results.blank? && handbook_results.blank? && results.empty? %>
-  <div class="search-empty">
+  <div class="search-empty" data-search-status="<%= t("search.no_results") %>">
     <%= t("search.no_results") %>
 
     <div class="search-empty-hint">
@@ -9,7 +9,14 @@
     </div>
   </div>
 <% else %>
-  <div class="search-hits">
+  <% total_count = (handbook_results&.size || 0) + results.size + (settings_results&.size || 0) %>
+  <div
+    class="search-hits"
+    id="search-listbox"
+    role="listbox"
+    aria-label="<%= t("search.results_label") %>"
+    data-search-status="<%= t("search.results_count", count: total_count) %>"
+  >
     <% handbook_results&.each do |entry| %>
       <%= render "search/result", **search_result_for_handbook(entry, query), query: query %>
     <% end %>

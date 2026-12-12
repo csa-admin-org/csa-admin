@@ -3,6 +3,8 @@
 <div
   data-controller="search-modal"
   data-search-modal-initial-query-value="<%= initial_query %>"
+  data-search-modal-trigger-title-mac-value="<%= t("search.trigger_title_mac") %>"
+  data-search-modal-trigger-title-other-value="<%= t("search.trigger_title_other") %>"
   data-action="
     keydown.meta+k@document->search-modal#openViaShortcut:prevent
     keydown.ctrl+k@document->search-modal#openViaShortcut:prevent
@@ -11,8 +13,11 @@
   <button
     type="button"
     class="admin-header-action"
+    data-search-modal-target="trigger"
     data-action="search-modal#openViaClick"
-    title="<%= t("search.title") %> (Ctrl+K)"
+    title="<%= t("search.trigger_title_other") %>"
+    aria-label="<%= t("search.title") %>"
+    aria-keyshortcuts="Meta+K Control+K"
   >
     <%= icon "search" %>
   </button>
@@ -40,9 +45,17 @@
         <div class="search-field">
           <%= icon "search", class: "search-field-icon" %>
 
+          <label for="admin-search-input" class="sr-only">
+            <%= t("search.title") %>
+          </label>
+
           <input
+            id="admin-search-input"
             type="text"
             name="q"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
             data-search-modal-target="input"
             data-action="input->search-modal#search"
             placeholder="<%= t("search.placeholder") %>"
@@ -50,6 +63,15 @@
             spellcheck="false"
             class="search-field-input"
           >
+
+          <button
+            type="button"
+            class="search-field-close"
+            data-action="search-modal#close"
+            aria-label="<%= t("accessibility.active_admin.close") %>"
+          >
+            <%= icon "x" %>
+          </button>
 
           <kbd class="kbd search-field-esc"> Esc </kbd>
         </div>
@@ -65,6 +87,18 @@
           <%= t("search.shortcut_hint_other_html") %>
         </span>
       </div>
+
+      <div data-search-modal-target="shortQuery" class="search-empty is-hidden">
+        <%= t("search.min_length_hint") %>
+      </div>
+
+      <div
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-search-modal-target="status"
+      ></div>
 
       <%# Results container %>
       <turbo-frame

@@ -25,18 +25,19 @@
     }
   }
 
+  .update .markdown > h2:first-child {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    scroll-margin-top: 5rem;
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 300;
+    color: var(--color-ink-heading);
+  }
+
   .markdown {
     img.tiny {
       margin-top: 2rem;
-    }
-
-    h1 {
-      margin-bottom: 1rem;
-      scroll-margin-top: 5rem;
-      font-size: 1.875rem;
-      line-height: 2.25rem;
-      font-weight: 300;
-      color: var(--color-ink-heading);
     }
 
     h2 {

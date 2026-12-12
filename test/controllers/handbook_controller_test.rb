@@ -14,14 +14,14 @@ class HandbookControllerTest < ActionDispatch::IntegrationTest
     get handbook_page_path(:getting_started)
 
     assert_response :success
-    assert_select "h2", text: "Getting Started"
+    assert_select "h1.admin-page-title", text: "Getting Started"
 
     admin.update!(language: "fr")
 
     get handbook_page_path(:price_reductions)
 
     assert_response :success
-    assert_select "h2", text: I18n.t("features.price_reductions", locale: :fr)
+    assert_select "h1.admin-page-title", text: I18n.t("features.price_reductions", locale: :fr)
   end
 
   test "mobile pages drawer exposes dialog semantics and aria states" do

@@ -1,4 +1,4 @@
-<div class="admin-bar">
+<header class="admin-bar">
   <div
     class="admin-bar-inner"
     data-controller="nav-toggle"
@@ -149,6 +149,7 @@
         <%= link_to updates_path,
           class: "admin-header-action",
           title: t(".updates"),
+          aria: { label: t(".updates") },
           data: { turbo_prefetch: "false" } do %>
           <%= icon "gift" %>
 
@@ -159,6 +160,7 @@
       <%= link_to support_tickets_path,
         class: "admin-header-action",
         title: t(".support"),
+        aria: { label: t(".support") },
         data: { turbo_prefetch: "false" } do %>
         <%= icon "life-buoy" %>
       <% end %>
@@ -166,18 +168,23 @@
       <%= link_to analytics_path,
         class: "admin-header-action",
         title: t(".analytics"),
+        aria: { label: t(".analytics") },
         data: { turbo_prefetch: "false" } do %>
         <%= icon "chart-no-axes-combined" %>
       <% end %>
 
       <%= link_to handbook_path,
         class: "admin-header-action",
-        title: t(".handbook") do %>
+        title: t(".handbook"),
+        aria: { label: t(".handbook") } do %>
         <%= icon "book-open" %>
       <% end %>
 
       <% if can?(:read, Organization) %>
-        <%= link_to organization_path, class: "admin-header-action" do %>
+        <%= link_to organization_path,
+          class: "admin-header-action",
+          title: t("active_admin.settings"),
+          aria: { label: t("active_admin.settings") } do %>
           <%= icon "sliders-horizontal" %>
         <% end %>
       <% end %>
@@ -185,4 +192,4 @@
       <%= render "active_admin/user_menu" %>
     </div>
   </div>
-</div>
+</header>

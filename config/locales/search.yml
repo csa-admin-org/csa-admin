@@ -1,5 +1,11 @@
 _:
   search:
+    min_length_hint:
+      _en: Type at least 3 characters.
+      _fr: Saisissez au moins 3 caractères.
+      _de: Mindestens 3 Zeichen eingeben.
+      _it: Inserite almeno 3 caratteri.
+      _nl: Minimaal 3 tekens invoeren.
     no_results:
       _en: No results found.
       _fr: Aucun résultat trouvé.
@@ -18,6 +24,25 @@ _:
       _de: Suchen…
       _it: Cerca…
       _nl: Zoeken…
+    results_count:
+      one:
+        _en: 1 result
+        _fr: 1 résultat
+        _de: 1 Ergebnis
+        _it: 1 risultato
+        _nl: 1 resultaat
+      other:
+        _en: "%{count} results"
+        _fr: "%{count} résultats"
+        _de: "%{count} Ergebnisse"
+        _it: "%{count} risultati"
+        _nl: "%{count} resultaten"
+    results_label:
+      _en: Search results
+      _fr: Résultats de recherche
+      _de: Suchergebnisse
+      _it: Risultati di ricerca
+      _nl: Zoekresultaten
     shortcut_hint_mac_html:
       _en: Use <kbd class="kbd">⌘K</kbd> to open search quickly
       _fr: Utilisez <kbd class="kbd">⌘K</kbd> pour ouvrir la recherche rapidement
@@ -36,3 +61,15 @@ _:
       _de: Suchen
       _it: Cerca
       _nl: Zoeken
+    trigger_title_mac:
+      _en: Search (⌘K)
+      _fr: Rechercher (⌘K)
+      _de: Suchen (⌘K)
+      _it: Cerca (⌘K)
+      _nl: Zoeken (⌘K)
+    trigger_title_other:
+      _en: Search (Ctrl+K)
+      _fr: Rechercher (Ctrl+K)
+      _de: Suchen (Strg+K)
+      _it: Cerca (Ctrl+K)
+      _nl: Zoeken (Ctrl+K)

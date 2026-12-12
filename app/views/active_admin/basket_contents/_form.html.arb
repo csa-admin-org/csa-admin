@@ -35,7 +35,7 @@ context.instance_eval do
         collection: basket_content_products_collection(featured: true),
         required: true,
         prompt: true,
-        hint: link_to(f.object.product&.url_domain.to_s, f.object.product&.url, target: "_blank", data: { "form-hint-url-target" => "link" })
+        hint: link_to(f.object.product&.url_domain.to_s, f.object.product&.url, target: "_blank", rel: "noopener noreferrer", data: { "form-hint-url-target" => "link" })
       li class: "input number bc-price-field" do
         label BasketContent.human_attribute_name(:price), for: "basket_content_unit_price", class: "label"
         div class: "bc-inline-baseline" do

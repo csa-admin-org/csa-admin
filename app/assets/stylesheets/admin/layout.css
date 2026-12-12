@@ -21,6 +21,13 @@
     flex-direction: column;
   }
 
+  .admin-main {
+    display: flex;
+    min-width: 0;
+    flex-grow: 1;
+    flex-direction: column;
+  }
+
   .admin-grid {
     display: grid;
     flex-grow: 1;
@@ -83,9 +90,9 @@
       color: var(--color-white);
     }
 
-    &:focus {
-      outline: 2px solid transparent;
-      box-shadow: 0 0 0 2px var(--color-gray-200);
+    &:focus-visible {
+      outline: 2px solid var(--color-white);
+      outline-offset: 2px;
     }
 
     &:where(.dark, .dark *) {
@@ -93,10 +100,6 @@
 
       &:hover {
         color: var(--color-white);
-      }
-
-      &:focus {
-        box-shadow: 0 0 0 2px var(--color-green-700);
       }
     }
   }
@@ -936,10 +939,6 @@
       color: var(--color-green-600);
     }
 
-    &:focus {
-      outline: 2px solid transparent;
-    }
-
     &:where(.dark, .dark *) {
       &:hover {
         background-color: var(--color-gray-800);
@@ -989,10 +988,6 @@
     &:hover {
       background-color: var(--color-gray-100);
       color: var(--color-green-600);
-    }
-
-    &:focus {
-      outline: 2px solid transparent;
     }
 
     &:where(.dark, .dark *) {
