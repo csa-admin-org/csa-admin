@@ -160,8 +160,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
           support_url: support_path,
           locale: locale)))
     assert_response :success
-    assert_select "#bank_connection td", text: expected_label
-    assert_select "#bank_connection .panel-inset", text: /#{Regexp.escape(expected_guidance)}/
+    assert_select "#bank_connection tr.is-stacked .bank-connection-error", text: expected_label
+    assert_select "#bank_connection .panel-inset .bank-connection-error", text: /#{Regexp.escape(expected_guidance)}/
     assert_select "#bank_connection a[href='#{new_bank_connection_path}']",
       text: I18n.t("active_admin.resources.organization.bank_connection.retry_setup", locale: locale)
     assert_not_includes response.body, "091002"
@@ -198,9 +198,9 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
           support_url: support_path,
           locale: locale)))
     assert_response :success
-    assert_select "#bank_connection td",
+    assert_select "#bank_connection tr.is-stacked .bank-connection-error",
       text: I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic", locale: locale)
-    assert_select "#bank_connection .panel-inset", text: /#{Regexp.escape(expected_guidance)}/
+    assert_select "#bank_connection .panel-inset .bank-connection-error", text: /#{Regexp.escape(expected_guidance)}/
     assert_select "#bank_connection a[href='#{new_bank_connection_path}']",
       text: I18n.t("active_admin.resources.organization.bank_connection.retry_setup", locale: locale)
     assert_not_includes response.body, "TechnicalError"
@@ -231,8 +231,9 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
 
     locale = admins(:super).language
     assert_response :success
-    assert_select "#bank_connection td",
+    assert_select "#bank_connection tr.is-stacked .bank-connection-error",
       text: I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic", locale: locale)
+    assert_select "#bank_connection .panel-inset .bank-connection-error"
     assert_select "#bank_connection a[href='#{new_bank_connection_path}']", false
     assert_not_includes response.body, "TechnicalError"
     assert_not_includes response.body, "submit_hia"

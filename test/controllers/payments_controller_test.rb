@@ -50,6 +50,24 @@ class PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", import_payments_path, count: 1
   end
 
+  test "payments index shows a failed import with the shared bank connection error" do
+    BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::BtfClient::InvalidResponseError",
+      credentials: synthetic_ebics_credentials,
+      settings: h005_payment_settings)
+    login admins(:super)
+
+    get payments_path
+
+    assert_response :success
+    assert_select ".panel.alert .bank-connection-error a[href='#{organization_path(anchor: "bank_connection")}']"
+    assert_select ".admin-page-warning", count: 0
+  end
+
   test "payments index hides manual import after 30 days once EBICS data has been received for over 7 days" do
     BankConnection.create!(
       provider: "ebics",

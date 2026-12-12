@@ -27,7 +27,7 @@ context.instance_eval do
         end
       end
       if organization_settings_bank_connection_error?(bank_connection)
-        row(t("active_admin.resources.organization.bank_connection.latest_error")) do
+        row(t("active_admin.resources.organization.bank_connection.latest_error"), class: "is-stacked") do
           organization_settings_bank_connection_error(bank_connection)
         end
       end
@@ -41,7 +41,7 @@ context.instance_eval do
         organization_settings_bank_connection_provider(bank_connection)
       end
       if bank_connection.last_error_class.present?
-        row(t("active_admin.resources.organization.bank_connection.latest_error")) do
+        row(t("active_admin.resources.organization.bank_connection.latest_error"), class: "is-stacked") do
           organization_settings_bank_connection_error(bank_connection)
         end
       end
@@ -50,22 +50,22 @@ context.instance_eval do
     div class: "panel-inset is-flush stack" do
       if bank_connection.errored?
         if bank_connection.ebics_setup_failure_reason == Billing::EBICS::Onboarding::USER_OR_PARTNER_REJECTION_REASON
-          para sanitize(
+          text_node bank_connection_error(sanitize(
             t("active_admin.resources.organization.bank_connection.support_needed_user_or_partner_rejected_html",
               support_url: support_path),
             tags: %w[a],
             attributes: %w[href]
-          ), class: "description"
+          ))
         elsif bank_connection.ebics_setup_retryable?
-          para sanitize(
+          text_node bank_connection_error(sanitize(
             t("active_admin.resources.organization.bank_connection.support_needed_ini_rejected_html",
               support_url: support_path),
             tags: %w[a],
             attributes: %w[href]
-          ), class: "description"
+          ))
         else
-          para t("active_admin.resources.organization.bank_connection.support_needed_html", support_url: support_path).html_safe,
-            class: "description"
+          text_node bank_connection_error(
+            t("active_admin.resources.organization.bank_connection.support_needed_html", support_url: support_path))
         end
 
         if authorized?(:create, BankConnection) && bank_connection.ebics_setup_retryable?

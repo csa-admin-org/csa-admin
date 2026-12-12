@@ -232,14 +232,16 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
       health_status: "errored",
       last_error_class: "Billing::EBICS::TechnicalError")
 
+    message = I18n.t("active_admin.resources.organization.bank_connection.error_labels.unexpected_response")
+    html = organization_settings_bank_connection_error(connection)
+
     assert organization_settings_bank_connection_error?(connection)
-    assert_equal I18n.t("active_admin.resources.organization.bank_connection.error_labels.unexpected_response"),
-      organization_settings_bank_connection_error(connection)
-    assert_equal "Technical error", organization_settings_bank_connection_error(other)
-    assert_not_includes organization_settings_bank_connection_error(connection), "Invalid response error"
+    assert_bank_connection_error html, message
+    assert_bank_connection_error organization_settings_bank_connection_error(other), "Technical error"
+    assert_not_includes html, "Invalid response error"
     I18n.with_locale(:fr) do
-      assert_equal "La banque a renvoyé une réponse inattendue, probablement une restriction ou une panne de son côté. Les paiements seront récupérés dès que la connexion fonctionnera à nouveau.",
-        organization_settings_bank_connection_error(connection)
+      assert_bank_connection_error organization_settings_bank_connection_error(connection),
+        "La banque a renvoyé une réponse inattendue, probablement une restriction ou une panne de son côté. Les paiements seront récupérés dès que la connexion fonctionnera à nouveau."
     end
   end
 
@@ -259,7 +261,8 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     assert_not organization_settings_bank_connection_error?(capability_warning)
     assert organization_settings_bank_connection_error?(errored)
     assert_includes organization_settings_bank_connection_error(healthy), "Not configured"
-    assert_equal "Authentication error", organization_settings_bank_connection_error(errored)
+    assert_not_includes organization_settings_bank_connection_error(healthy), "bank-connection-error"
+    assert_bank_connection_error organization_settings_bank_connection_error(errored), "Authentication error"
     assert_not_includes organization_settings_bank_connection_error(errored), "secret"
 
     ebics_user_rejected = BankConnection.new(
@@ -281,10 +284,10 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
       health_status: "errored",
       last_error_class: "Billing::EBICS::UnsupportedOperation")
 
-    assert_equal I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.user_or_partner_rejected"),
-      organization_settings_bank_connection_error(ebics_user_rejected)
-    assert_equal I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic"),
-      organization_settings_bank_connection_error(ebics_generic_failure)
+    assert_bank_connection_error organization_settings_bank_connection_error(ebics_user_rejected),
+      I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.user_or_partner_rejected")
+    assert_bank_connection_error organization_settings_bank_connection_error(ebics_generic_failure),
+      I18n.t("active_admin.resources.organization.bank_connection.setup_error_labels.generic")
   end
 
   test "errored import shows the failed import date instead of an old no-data date" do
@@ -328,6 +331,15 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     assert_not_includes organization_settings_bank_connection_onboarding_state(connection), "INI submitted"
   end
 
+  test "bank connection error markup keeps links and escapes plain text" do
+    html = bank_connection_error("See <a href=\"/organization#bank_connection\">settings</a>".html_safe)
+    plain = bank_connection_error("a < b")
+
+    assert_includes html, '<a href="/organization#bank_connection">settings</a>'
+    assert_includes plain, "a &lt; b"
+    assert_not_includes plain, "<b>"
+  end
+
   test "initialization letter link requires waiting for bank and submitted setup orders" do
     connection = BankConnection.create!(
       provider: "ebics",
@@ -359,6 +371,12 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
   end
 
   private
+
+  def assert_bank_connection_error(html, message)
+    assert_includes html, %(class="bank-connection-error")
+    assert_includes html, "<p"
+    assert_includes html, ERB::Util.html_escape(message)
+  end
 
   def synthetic_ebics_onboarding_credentials
     synthetic_ebics_credentials.except("HOSTID.X002", "HOSTID.E002")

@@ -120,9 +120,8 @@ ActiveAdmin.register Payment do
           end
         end
       when "errored"
-        para do
-          t(".automatic_payments_processing_errored_html", settings_url: settings_url)
-        end
+        text_node bank_connection_error(
+          t(".automatic_payments_processing_errored_html", settings_url: settings_url))
       else
         para do
           t(".automatic_payments_processing_text")
