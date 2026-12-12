@@ -4,7 +4,7 @@ import "admin/lexxy"
 import "controllers/admin"
 
 import Rails from "@rails/ujs"
-import "active_admin/features/batch_actions"
+import "admin/batch_actions"
 
 import "active_admin/features/has_many"
 import "admin/has_many_focus"

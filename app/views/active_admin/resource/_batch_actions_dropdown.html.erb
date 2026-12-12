@@ -7,31 +7,48 @@
   >
     <button
       type="button"
+      id="batch-actions-toggle"
       class="batch-actions-dropdown-toggle"
       data-tooltip-target="trigger"
-      data-action="click->tooltip#toggle"
+      data-action="click->tooltip#toggle keydown.down->tooltip#openMenu"
       aria-controls="batch-action-menu"
       aria-expanded="false"
-      disabled
+      aria-haspopup="menu"
     >
       <span class="batch-actions-dropdown-label"><%= I18n.t("active_admin.batch_actions.button_label") %></span>
-      <span class="batch-actions-dropdown-placeholder"><%= I18n.t("active_admin.batch_actions.disabled_placeholder") %></span>
       <%= icon "chevron-down", class: "icon-3" %>
     </button>
 
     <ul
       class="batch-actions-dropdown-menu"
       id="batch-action-menu"
+      role="menu"
+      aria-labelledby="batch-actions-toggle"
       data-tooltip-target="content"
     >
+      <li
+        role="presentation"
+        id="batch-actions-disabled-hint"
+        class="batch-actions-dropdown-hint"
+        data-batch-actions-hint
+      >
+        <%= I18n.t("active_admin.batch_actions.disabled_hint") %>
+      </li>
+
       <% batch_actions_to_display.each do |batch_action| %>
-        <li>
+        <li role="none">
           <% confirmation_text = render_or_call_method_or_proc_on(self, batch_action.confirm) %>
           <% default_title = render_or_call_method_or_proc_on(self, batch_action.title) %>
           <% title = I18n.t("active_admin.batch_actions.labels.#{batch_action.sym}", default: default_title) %>
           <% action_label = I18n.t("active_admin.batch_actions.action_label", title: title) %>
 
-          <%= link_to(action_label, "#batch-action-menu", batch_action.link_html_options.merge(data: { action: batch_action.sym, confirm: confirmation_text.presence, batch_action_item: "" })) %>
+          <% item_html = batch_action.link_html_options.merge(
+            role: "menuitem",
+            aria: { disabled: true, describedby: "batch-actions-disabled-hint" },
+            data: { action: batch_action.sym, confirm: confirmation_text.presence, batch_action_item: "" }
+          ) %>
+
+          <%= link_to(action_label, "#batch-action-menu", **item_html) %>
         </li>
       <% end %>
     </ul>

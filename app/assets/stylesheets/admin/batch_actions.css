@@ -31,24 +31,6 @@
       box-shadow: 0 0 0 2px var(--color-green-700);
     }
 
-    &:disabled {
-      pointer-events: none;
-      border-color: color-mix(in oklch, var(--color-gray-200) 70%, transparent);
-      color: var(--color-gray-400);
-
-      .batch-actions-dropdown-label {
-        display: none;
-      }
-
-      .batch-actions-dropdown-placeholder {
-        display: inline;
-      }
-    }
-
-    .batch-actions-dropdown-placeholder {
-      display: none;
-    }
-
     &:where(.dark, .dark *) {
       border-color: var(--color-gray-600);
       background-color: var(--color-gray-800);
@@ -62,12 +44,6 @@
       &:focus {
         color: var(--color-white);
         box-shadow: 0 0 0 2px var(--color-green-500);
-      }
-
-      &:disabled {
-        border-color: var(--color-gray-800);
-        background-color: var(--color-gray-900);
-        color: var(--color-gray-500);
       }
     }
   }
@@ -107,8 +83,22 @@
     }
   }
 
+  .batch-actions-dropdown-hint {
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.25rem 0.625rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--color-ink-muted);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   .batch-actions-dropdown-menu li > a {
-    display: block;
+    display: flex;
+    align-items: center;
     border-radius: 0.125rem;
     padding: 0.5rem 0.625rem;
     color: var(--color-gray-700);
@@ -119,6 +109,21 @@
       color: var(--color-gray-900);
     }
 
+    &:focus-visible {
+      outline: 2px solid var(--color-green-700);
+      outline-offset: -2px;
+    }
+
+    &[aria-disabled="true"] {
+      color: var(--color-gray-400);
+      cursor: default;
+
+      &:hover {
+        background-color: transparent;
+        color: var(--color-gray-400);
+      }
+    }
+
     &:where(.dark, .dark *) {
       color: var(--color-white);
 
@@ -126,6 +131,26 @@
         background-color: var(--color-gray-700);
         color: var(--color-white);
       }
+
+      &:focus-visible {
+        outline-color: var(--color-green-500);
+      }
+
+      &[aria-disabled="true"] {
+        color: var(--color-gray-400);
+
+        &:hover {
+          background-color: transparent;
+          color: var(--color-gray-400);
+        }
+      }
     }
+  }
+
+  .batch-actions-selection-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
   }
 }

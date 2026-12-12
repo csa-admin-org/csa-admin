@@ -50,7 +50,9 @@ class FormsHelperTest < ActionView::TestCase
     assert_includes hint, "public feed after the newsletter is sent"
     assert_includes hint, 'data-controller="tooltip"'
     assert_includes hint, "eye-icon"
-    assert_includes hint, 'role="button"'
+    assert_includes hint, 'tabindex="0"'
+    assert_includes hint, "keydown.esc-&gt;tooltip#hide"
+    assert_not_includes hint, 'role="button"'
     assert_not_includes hint, "<button"
     assert_not_includes hint, "public: true"
   end

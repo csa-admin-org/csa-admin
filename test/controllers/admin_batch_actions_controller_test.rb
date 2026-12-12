@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "open3"
 require "test_helper"
 
 class AdminBatchActionsControllerTest < ActionDispatch::IntegrationTest
@@ -7,16 +8,36 @@ class AdminBatchActionsControllerTest < ActionDispatch::IntegrationTest
     host! "admin.acme.test"
   end
 
-  test "batch actions dropdown is disabled with a select-rows placeholder" do
+  test "batch actions stay openable and explain themselves until a row is selected" do
     travel_to "2024-01-01"
     login admins(:super)
 
     get deliveries_path
 
     assert_response :success
-    assert_select ".batch-actions-dropdown-toggle[disabled]"
-    assert_select ".batch-actions-dropdown-placeholder",
-      text: I18n.t("active_admin.batch_actions.disabled_placeholder")
+    assert_select ".batch-actions-dropdown-toggle:not([disabled])[aria-haspopup=menu][aria-controls=batch-action-menu]"
+    assert_select ".batch-actions-dropdown-label",
+      text: I18n.t("active_admin.batch_actions.button_label")
+    assert_select "#batch-action-menu[role=menu][aria-labelledby=batch-actions-toggle]"
+    assert_select "#batch-actions-disabled-hint[role=presentation][data-batch-actions-hint]",
+      text: I18n.t("active_admin.batch_actions.disabled_hint")
+    assert_select "input.batch-actions-toggle-all[aria-label=?]",
+      I18n.t("active_admin.batch_actions.select_all")
+    assert_select "input.batch-actions-resource-selection[aria-label=?]",
+      I18n.t("active_admin.batch_actions.select_resource", model: Delivery.model_name.human)
+    assert_select "[data-batch-action-item][data-action=open_shop][role=menuitem][aria-disabled=true][aria-describedby=batch-actions-disabled-hint]",
+      text: I18n.t(
+        "active_admin.batch_actions.action_label",
+        title: I18n.t("active_admin.batch_actions.labels.open_shop")
+      )
+  end
+
+  test "batch actions JS guards disabled actions, empty toggle-all, and label clicks" do
+    output, status = Open3.capture2e(
+      { "NODE_OPTIONS" => "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON" },
+      "node", "--test",
+      Rails.root.join("test/javascript/batch_actions.test.mjs").to_s)
+    assert_equal 0, status.exitstatus, output
   end
 
   test "future fiscal year filter shows batch actions on all scope" do

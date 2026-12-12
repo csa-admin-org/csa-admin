@@ -14,8 +14,8 @@ export default class extends Controller {
     if (!row) return
 
     if (event.target.closest("a")) return
-    if (event.target.closest("button, form.button_to, [role='button']")) return
-    if (event.target.closest("input, select, textarea")) return
+    if (event.target.closest("button, form.button_to, [role='button'], .tooltip-trigger")) return
+    if (event.target.closest("input, select, textarea, label")) return
 
     event.preventDefault()
     event.stopPropagation()
@@ -42,7 +42,7 @@ export default class extends Controller {
     const row = event.target.closest("tr")
     if (!row) return
 
-    if (event.target.closest("input, select, textarea, button, form.button_to")) return
+    if (event.target.closest("input, select, textarea, label, button, form.button_to")) return
     if (event.target.closest(".tooltip-trigger, [role='button']")) return
 
     row.focus({ preventScroll: true })
@@ -52,7 +52,11 @@ export default class extends Controller {
     const row = event.target.closest("tr")
     if (!row) return
 
-    if (event.target.closest("input, select, textarea, button, form.button_to, [role='button']"))
+    if (
+      event.target.closest(
+        "input, select, textarea, label, button, form.button_to, [role='button'], .tooltip-trigger"
+      )
+    )
       return
 
     if (event.key === "Enter") {
@@ -73,7 +77,9 @@ export default class extends Controller {
     if (!row) return
 
     if (
-      event.target.closest("a, button, form.button_to, [role='button'], input, select, textarea")
+      event.target.closest(
+        "a, button, form.button_to, [role='button'], .tooltip-trigger, input, select, textarea, label"
+      )
     ) {
       this.cancelPrefetch()
       return

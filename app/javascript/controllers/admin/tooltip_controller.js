@@ -14,21 +14,25 @@ export default class extends Controller {
   connect() {
     this._handleDocumentClick = this._handleDocumentClick.bind(this)
     this._handleEscape = this._handleEscape.bind(this)
+    this._handleMenuKeydown = this._handleMenuKeydown.bind(this)
   }
 
   disconnect() {
-    this._close()
+    this._close({ restoreFocus: false })
   }
 
   show() {
+    if (this._ignoreFocus) return
     this._show()
   }
 
-  hide() {
+  hide(event) {
+    if (event?.key === "Escape") event.preventDefault()
     this._close()
   }
 
   preview() {
+    if (this._ignoreFocus) return
     this.cancelHidePreview()
     if (this._pinned) return
 
@@ -62,6 +66,15 @@ export default class extends Controller {
     }
   }
 
+  openMenu(event) {
+    event.preventDefault()
+    if (this._pinned) {
+      this._moveFocusIntoContent()
+    } else {
+      this.toggle()
+    }
+  }
+
   _show() {
     if (this.dismissibleValue) {
       this._closeOpenDismissibleTooltip()
@@ -78,7 +91,11 @@ export default class extends Controller {
     })
   }
 
-  _close() {
+  _close({ restoreFocus = true } = {}) {
+    const trigger = this._restoreFocusTo
+    const shouldRestore =
+      restoreFocus && this._pinned && trigger && this.element.contains(document.activeElement)
+    this._restoreFocusTo = null
     this._newShowRequest()
     this.cancelHidePreview()
     this._previewing = false
@@ -86,6 +103,11 @@ export default class extends Controller {
     this._hideContent()
     this._stopAutoUpdate()
     this._removeDismissListeners()
+    if (shouldRestore) {
+      this._ignoreFocus = true
+      trigger.focus()
+      this._ignoreFocus = false
+    }
   }
 
   _showContent() {
@@ -93,6 +115,33 @@ export default class extends Controller {
 
     this.contentTarget.classList.add("is-visible")
     this._syncExpandedState(true)
+    if (this._pinned) this._moveFocusIntoContent()
+  }
+
+  _moveFocusIntoContent() {
+    const role = this.contentTarget.getAttribute("role")
+    if (role !== "dialog" && role !== "menu") return
+
+    this._restoreFocusTo = this._triggerTarget()
+    const focusable =
+      role === "menu"
+        ? this._menuItems()[0]
+        : this.contentTarget.querySelector(
+            "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+          )
+    if (focusable) {
+      focusable.focus()
+      return
+    }
+
+    this.contentTarget.setAttribute("tabindex", "-1")
+    this.contentTarget.focus()
+  }
+
+  _menuItems() {
+    if (!this.hasContentTarget) return []
+
+    return [...this.contentTarget.querySelectorAll('[role="menuitem"]')]
   }
 
   _hideContent() {
@@ -127,7 +176,14 @@ export default class extends Controller {
   }
 
   _addDismissListeners() {
-    if (!this.dismissibleValue) return
+    if (!this.dismissibleValue) {
+      document.addEventListener("keydown", this._handleEscape)
+      return
+    }
+
+    if (this.hasContentTarget && this.contentTarget.getAttribute("role") === "menu") {
+      this.contentTarget.addEventListener("keydown", this._handleMenuKeydown)
+    }
 
     requestAnimationFrame(() => {
       if (openDismissibleTooltip !== this || this._isHidden()) return
@@ -140,6 +196,9 @@ export default class extends Controller {
   _removeDismissListeners() {
     if (openDismissibleTooltip === this) openDismissibleTooltip = null
 
+    if (this.hasContentTarget) {
+      this.contentTarget.removeEventListener("keydown", this._handleMenuKeydown)
+    }
     document.removeEventListener("click", this._handleDocumentClick)
     document.removeEventListener("keydown", this._handleEscape)
   }
@@ -149,7 +208,33 @@ export default class extends Controller {
   }
 
   _handleEscape(event) {
-    if (event.key === "Escape") this.hide()
+    if (event.key === "Escape") this.hide(event)
+  }
+
+  _handleMenuKeydown(event) {
+    const items = this._menuItems()
+    if (!items.length) return
+
+    const currentIndex = items.indexOf(document.activeElement)
+    if (event.key === "ArrowDown") {
+      event.preventDefault()
+      items[(currentIndex + 1) % items.length].focus()
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault()
+      items[(currentIndex - 1 + items.length) % items.length].focus()
+    } else if (event.key === "Home") {
+      event.preventDefault()
+      items[0].focus()
+    } else if (event.key === "End") {
+      event.preventDefault()
+      items[items.length - 1].focus()
+    } else if (event.key === " ") {
+      event.preventDefault()
+      const current = items[currentIndex]
+      if (current && current.getAttribute("aria-disabled") !== "true") current.click()
+    } else if (event.key === "Tab") {
+      this._close({ restoreFocus: false })
+    }
   }
 
   _startAutoUpdate(trigger) {

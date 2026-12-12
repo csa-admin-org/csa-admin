@@ -1,6 +1,20 @@
-<% if destroy_action_authorized?(resource) && !resource.class.in?([ Member, Membership, Delivery ]) %>
+<% show_row_destroy = !resource.class.in?([ Member, Membership, Delivery ]) &&
+  controller.action_methods.include?("destroy") &&
+  authorized?(:destroy, resource.class) &&
+  !(resource.respond_to?(:discarded?) && resource.discarded?) %>
+
+<% if show_row_destroy && destroy_action_authorized?(resource) %>
   <%= link_to resource_path(resource), method: :delete, class: "destructive-icon-action index-destructive-icon-action", data: { confirm: delete_confirmation_text }, title: delete_label, aria: { label: delete_label } do %>
     <%= icon "trash", class: "icon-5" %>
+  <% end %>
+<% elsif show_row_destroy %>
+  <%= tooltip(
+    dom_id(resource, :undeletable),
+    t("active_admin.delete_unavailable"),
+    trigger_class: "index-destructive-icon-action is-unavailable"
+  ) do %>
+    <%= icon "trash", class: "icon-5" %>
+    <span class="sr-only"><%= delete_label %></span>
   <% end %>
 <% end %>
 

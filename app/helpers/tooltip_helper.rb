@@ -14,10 +14,9 @@ module TooltipHelper
       content_tag(:span,
         class: trigger_classes,
         tabindex: 0,
-        role: "button",
         data: {
           "tooltip-target" => "trigger",
-          action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide"
+          action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide keydown.esc->tooltip#hide"
         },
         aria: { describedby: tooltip_id },
         onclick: "event.stopPropagation()"
@@ -53,7 +52,7 @@ module TooltipHelper
           "tooltip-target" => "trigger",
           action: actions.join(" ")
         },
-        aria: { controls: popover_id, expanded: false },
+        aria: { controls: popover_id, expanded: false, haspopup: "dialog" },
         onclick: "event.stopPropagation()"
       ) {
         icon icon_name, class: icon_class
@@ -64,7 +63,7 @@ module TooltipHelper
 
   def tooltip_element(content, id: nil)
     # span (not p/div): valid phrasing content inside Formtastic <p class="inline-hints">
-    _floating_element(id: id) { content_tag(:span, content, class: "tooltip-body") }
+    _floating_element(id: id, role: "tooltip") { content_tag(:span, content, class: "tooltip-body") }
   end
 
   def popover_element(id: nil, hover: false, &block)
@@ -75,20 +74,21 @@ module TooltipHelper
       focusout->tooltip#hidePreview
     ] if hover
 
-    _floating_element(id: id, action: actions&.join(" "), tag: :div) { capture(&block) }
+    _floating_element(id: id, action: actions&.join(" "), tag: :div, role: "dialog") { capture(&block) }
   end
 
   private
 
-  def _floating_element(id: nil, action: nil, tag: :span)
+  def _floating_element(id: nil, action: nil, tag: :span, role: "tooltip")
     data = { "tooltip-target" => "content" }
     data[:action] = action if action
 
     html_options = {
-      role: "tooltip",
+      role: role,
       class: "tooltip",
       data: data
     }
+    html_options[:aria] = { modal: false } if role == "dialog"
     html_options[:id] = id if id
     content_tag(tag, **html_options) do
       yield + content_tag(:span, nil, class: "tooltip-arrow", data: { "tooltip-target" => "arrow" })

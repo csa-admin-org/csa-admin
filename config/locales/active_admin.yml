@@ -180,12 +180,12 @@ _:
         _de: Sollen diese %{plural_model} wirklich gelöscht werden?
         _it: Siete sicuri di voler eliminare %{plural_model} ?
         _nl: Moeten deze %{plural_model} echt worden verwijderd?
-      disabled_placeholder:
-        _en: Select rows
-        _fr: Sélectionnez des lignes
-        _de: Zeilen auswählen
-        _it: Selezionate delle righe
-        _nl: Rijen selecteren
+      disabled_hint:
+        _en: Select rows first
+        _fr: Sélectionnez d'abord des lignes
+        _de: Zuerst Zeilen auswählen
+        _it: Selezionate prima delle righe
+        _nl: Eerst rijen selecteren
       labels:
         close_shop:
           _en: Close shop for
@@ -271,6 +271,18 @@ _:
           _de: Auf Warteliste setzen
           _it: Mettere in lista d'attesa
           _nl: Wachtlijst
+      select_all:
+        _en: Select all
+        _fr: Tout sélectionner
+        _de: Alle auswählen
+        _it: Selezionare tutto
+        _nl: Alles selecteren
+      select_resource:
+        _en: Select %{model}
+        _fr: Sélectionner %{model}
+        _de: "%{model} auswählen"
+        _it: Selezionare %{model}
+        _nl: "%{model} selecteren"
       selection_toggle_explanation:
         _en: "(Invert selection)"
         _fr: "(Inverser la sélection)"
@@ -389,6 +401,12 @@ _:
       _de: Löschen
       _it: Cancellare
       _nl: Verwijderen
+    delete_unavailable:
+      _en: Cannot be deleted
+      _fr: Suppression impossible
+      _de: Kann nicht gelöscht werden
+      _it: Impossibile eliminare
+      _nl: Kan niet worden verwijderd
     deleted:
       _en: Deleted
       _fr: Supprimé

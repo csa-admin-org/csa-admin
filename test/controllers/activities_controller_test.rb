@@ -9,6 +9,38 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     login admins(:super)
   end
 
+  test "index names selectable rows and keeps a delete slot when destroy is blocked" do
+    get activities_path, params: { scope: :past }
+
+    assert_response :success
+    blocked = activities(:harvest)
+    open = activities(:harvest_afternoon)
+    assert_not blocked.can_destroy?
+    assert open.can_destroy?
+
+    assert_select "input#batch_action_item_#{blocked.id}", count: 0
+    assert_select "input#batch_action_item_#{open.id}[aria-label=?]",
+      I18n.t("active_admin.batch_actions.select_resource", model: Activity.model_name.human)
+    assert_select ".tooltip-trigger.is-unavailable[aria-describedby=?]",
+      "tooltip-#{dom_id(blocked, :undeletable)}" do
+      assert_select ".sr-only", text: I18n.t("active_admin.delete_model")
+    end
+    assert_select "#tooltip-#{dom_id(blocked, :undeletable)}[role=tooltip]",
+      text: I18n.t("active_admin.delete_unavailable")
+    assert_select "a.index-destructive-icon-action[href=?]", activity_path(open)
+    assert_select "a.index-destructive-icon-action[href=?]", activity_path(blocked), count: 0
+  end
+
+  test "index omits blocked delete slots for read-only admins" do
+    login admins(:external)
+
+    get activities_path, params: { scope: :past }
+
+    assert_response :success
+    assert_select "a.index-destructive-icon-action", count: 0
+    assert_select ".tooltip-trigger.is-unavailable", count: 0
+  end
+
   test "new form selects bulk dates and disables unique date server-side" do
     get new_activity_path
 
