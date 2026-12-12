@@ -217,6 +217,32 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     assert_not_includes organization_settings_bank_connection_last_import(connection), "data"
   end
 
+  test "invalid response error explains the bank failure instead of the exception class" do
+    connection = BankConnection.new(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::BtfClient::InvalidResponseError",
+      last_error_message: "Invalid EBICS H005 response")
+    other = BankConnection.new(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "errored",
+      last_error_class: "Billing::EBICS::TechnicalError")
+
+    assert organization_settings_bank_connection_error?(connection)
+    assert_equal I18n.t("active_admin.resources.organization.bank_connection.error_labels.unexpected_response"),
+      organization_settings_bank_connection_error(connection)
+    assert_equal "Technical error", organization_settings_bank_connection_error(other)
+    assert_not_includes organization_settings_bank_connection_error(connection), "Invalid response error"
+    I18n.with_locale(:fr) do
+      assert_equal "La banque a renvoyé une réponse inattendue, probablement une restriction ou une panne de son côté. Les paiements seront récupérés dès que la connexion fonctionnera à nouveau.",
+        organization_settings_bank_connection_error(connection)
+    end
+  end
+
   test "latest error display does not expose raw provider messages" do
     healthy = BankConnection.new(provider: "bunq", health_status: "healthy", last_error_message: "hidden")
     capability_warning = BankConnection.new(

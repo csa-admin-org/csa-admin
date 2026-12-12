@@ -3923,6 +3923,13 @@ _:
             _de: Initialisierungsbrief herunterladen
             _it: Scaricare la lettera di inizializzazione
             _nl: Initialisatiebrief downloaden
+          error_labels:
+            unexpected_response:
+              _en: The bank returned an unexpected response, probably a restriction or an outage on its side. Payments will be retrieved as soon as the connection is working again.
+              _fr: La banque a renvoyé une réponse inattendue, probablement une restriction ou une panne de son côté. Les paiements seront récupérés dès que la connexion fonctionnera à nouveau.
+              _de: Die Bank hat eine unerwartete Antwort zurückgesendet, vermutlich eine Einschränkung oder eine Störung auf Bankseite. Die Zahlungen werden abgerufen, sobald die Verbindung wieder funktioniert.
+              _it: La banca ha restituito una risposta inattesa, probabilmente una restrizione o un guasto dal suo lato. I pagamenti verranno recuperati non appena la connessione funzionerà di nuovo.
+              _nl: De bank heeft een onverwacht antwoord teruggestuurd, waarschijnlijk een beperking of een storing bij de bank. De betalingen worden opgehaald zodra de verbinding weer werkt.
           health:
             _en: Health
             _fr: État

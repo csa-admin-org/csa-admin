@@ -467,6 +467,10 @@ module ActiveAdmin::OrganizationSettingsHelper
       return t("active_admin.resources.organization.bank_connection.setup_error_labels.#{key}")
     end
 
+    if connection.last_error_class == Billing::EBICS::BtfClient::InvalidResponseError.name
+      return t("active_admin.resources.organization.bank_connection.error_labels.unexpected_response")
+    end
+
     connection.last_error_class.to_s.demodulize.underscore.humanize.presence ||
       t("active_admin.resources.organization.bank_connection.onboarding_state.errored")
   end
