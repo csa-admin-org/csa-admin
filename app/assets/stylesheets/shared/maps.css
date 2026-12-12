@@ -5,6 +5,7 @@
 
   .maplibregl-ctrl-attrib {
     opacity: 0.65;
+    /* Physical on purpose: MapLibre pins attribution bottom-right in every direction. */
     border-top-left-radius: 0.35rem;
     font-size: 0.65rem;
   }

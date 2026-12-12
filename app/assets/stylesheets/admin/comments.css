@@ -33,7 +33,7 @@
   .comment-delete {
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     display: none;
     align-items: center;
     justify-content: center;

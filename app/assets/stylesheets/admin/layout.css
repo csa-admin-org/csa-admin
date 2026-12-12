@@ -720,7 +720,7 @@
     @media (width >= 48rem) {
       width: 1.375rem;
       height: 1.375rem;
-      min-width: 1.5rem;
+      min-width: 1.375rem;
       margin-inline-end: 0;
     }
   }

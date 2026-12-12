@@ -47,7 +47,7 @@
   .mobile-drawer-panel {
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     height: 100%;
     width: 85vw;
     max-width: 24rem;
@@ -61,6 +61,10 @@
     transition-property: transform;
     transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
     transition-duration: 200ms;
+
+    &:dir(rtl) {
+      transform: translateX(-100%);
+    }
 
     &.open {
       transform: translateX(0);

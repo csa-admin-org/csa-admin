@@ -18,7 +18,7 @@
     line-height: 1.5rem;
     color: var(--color-gray-900);
 
-    &:focus {
+    &:focus-visible {
       z-index: 10;
       border-color: var(--color-green-500);
       box-shadow: 0 0 0 1px var(--color-green-500);
@@ -30,7 +30,7 @@
       background-color: var(--color-gray-800);
       color: var(--color-white);
 
-      &:focus {
+      &:focus-visible {
         border-color: var(--color-green-600);
         box-shadow: 0 0 0 1px var(--color-green-600);
       }

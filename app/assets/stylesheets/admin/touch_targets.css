@@ -2,6 +2,12 @@
 
 @layer components {
   @media (pointer: coarse) {
+    .admin-nav-list {
+      @media (width >= 48rem) and (width < 64rem) {
+        column-gap: 0.25rem;
+      }
+    }
+
     .admin-bar-actions {
       @media (width < 48rem) {
         column-gap: 0;
@@ -13,10 +19,6 @@
       width: 2.75rem;
       height: 2.75rem;
       margin-block: -0.25rem;
-
-      @media (width >= 48rem) and (width < 64rem) {
-        width: 2.5rem;
-      }
     }
 
     .admin-menu-toggle {
@@ -85,6 +87,11 @@
     .formtastic .inputs .shop-tag-fields .shop-tag-emoji-grid {
       grid-template-columns: repeat(auto-fill, 2.75rem);
       width: min(22.875rem, 100cqi);
+    }
+
+    .formtastic .boolean label,
+    .formtastic .choice label {
+      min-height: 2.75rem;
     }
 
     .formtastic .inputs li.boolean.admin-formula-force > label,

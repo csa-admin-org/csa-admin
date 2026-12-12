@@ -26,7 +26,7 @@
   .logo-remove {
     position: absolute;
     top: -0.75rem;
-    right: -0.75rem;
+    inset-inline-end: -0.75rem;
     z-index: 50;
     cursor: pointer;
     color: var(--color-gray-500);
@@ -74,8 +74,7 @@
       }
 
       .panel-actions {
-        a,
-        button {
+        :is(a, button):where(:not(.btn)) {
           color: var(--color-orange-400);
 
           &:hover {
@@ -121,8 +120,7 @@
       }
 
       .panel-actions {
-        a,
-        button {
+        :is(a, button):where(:not(.btn)) {
           color: var(--color-red-400);
 
           &:hover {
@@ -230,8 +228,8 @@
       margin-inline-end: 0.75rem;
     }
 
-    a,
-    button {
+    /* Icon links only. A .btn keeps its own paint; :where keeps the old specificity. */
+    :is(a, button):where(:not(.btn)) {
       color: var(--color-gray-400);
 
       &:hover {
@@ -263,8 +261,8 @@
   /* Panel Content */
   .panel-body {
     overflow-x: auto;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
     border-style: none;
     padding: 0.5rem;
   }
@@ -311,7 +309,7 @@
   .registration-qr {
     position: absolute;
     bottom: 1.25rem;
-    right: 1.25rem;
+    inset-inline-end: 1.25rem;
     display: block;
     width: 6rem;
     height: 6rem;

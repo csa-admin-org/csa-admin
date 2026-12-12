@@ -229,35 +229,6 @@
     }
   }
 
-  .data-table {
-    width: 100%;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--color-gray-800);
-
-    &:where(.dark, .dark *) {
-      color: var(--color-gray-200);
-    }
-  }
-
-  .data-table :where(thead > tr > th) {
-    border-bottom-width: 1px;
-    background-color: var(--color-gray-50);
-    padding: 0.875rem 0.75rem;
-    text-align: start;
-    font-size: 0.75rem;
-    line-height: 1rem;
-    font-weight: 600;
-    color: var(--color-gray-700);
-    text-transform: uppercase;
-
-    &:where(.dark, .dark *) {
-      border-color: var(--color-gray-800);
-      background-color: color-mix(in oklch, var(--color-gray-800) 30%, transparent);
-      color: var(--color-gray-300);
-    }
-  }
-
   .data-table :where(thead > tr > th > a) {
     display: inline-flex;
     align-items: center;
@@ -290,119 +261,9 @@
     transform: rotate(180deg);
   }
 
-  .data-table :where(tbody > tr) {
-    border-bottom-width: 1px;
-
-    &:where(.dark, .dark *) {
-      border-color: var(--color-gray-800);
-    }
-  }
-
-  .data-table :where(td) {
-    padding: 1rem 0.75rem;
-    vertical-align: middle;
-  }
-
   /* Optical nudge: flex centers the SVG box above the text. */
   .period-created-at svg {
     translate: 0 0.5px;
-  }
-
-  .attributes-table {
-    margin-bottom: 1.5rem;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-gray-200);
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-
-    &:where(.dark, .dark *) {
-      border-color: var(--color-gray-800);
-    }
-  }
-
-  .attributes-table > :where(table) {
-    width: 100%;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--color-gray-800);
-
-    &:where(.dark, .dark *) {
-      color: var(--color-gray-200);
-    }
-  }
-
-  .attributes-table :where(tbody > tr) {
-    display: flex;
-    align-items: flex-start;
-    border-bottom-width: 1px;
-
-    & > :not(:last-child) {
-      margin-bottom: 0.125rem;
-    }
-
-    &:where(.dark, .dark *) {
-      border-color: var(--color-gray-800);
-    }
-  }
-
-  .attributes-table :where(tbody > tr > th) {
-    width: 8rem;
-    background-color: var(--color-gray-50);
-    text-align: start;
-    font-size: 0.75rem;
-    line-height: 1rem;
-    color: var(--color-gray-700);
-    text-transform: uppercase;
-
-    @media (width >= 40rem) {
-      width: 10rem;
-    }
-
-    &:where(.dark, .dark *) {
-      background-color: color-mix(in oklch, var(--color-gray-800) 60%, transparent);
-      color: var(--color-gray-300);
-    }
-  }
-
-  .attributes-table :where(tbody > tr > th, tbody > tr > td) {
-    padding: 0.75rem;
-  }
-
-  .attributes-table
-    :where(
-      tbody > tr[data-row="membership_renewed_attributes"],
-      tbody > tr[data-row="delivery_pdf_footer"],
-      tbody > tr[data-row="email_footer"],
-      tbody > tr[data-row="invoice_sepa_info"]
-    ) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .attributes-table
-    :where(
-      tbody > tr[data-row="membership_renewed_attributes"] > th,
-      tbody > tr[data-row="delivery_pdf_footer"] > th,
-      tbody > tr[data-row="email_footer"] > th,
-      tbody > tr[data-row="invoice_sepa_info"] > th
-    ) {
-    width: 100%;
-
-    @media (width >= 40rem) {
-      width: 100%;
-    }
-  }
-
-  .attributes-table
-    :where(
-      tbody > tr[data-row="membership_renewed_attributes"] > td,
-      tbody > tr[data-row="delivery_pdf_footer"] > td,
-      tbody > tr[data-row="email_footer"] > td,
-      tbody > tr[data-row="invoice_sepa_info"] > td
-    ) {
-    width: 100%;
-    padding-top: 0;
-    text-align: start;
   }
 
   .attributes-table-empty-value {
@@ -413,25 +274,40 @@
   }
 
   .data-table {
+    width: 100%;
     table-layout: fixed;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-gray-800);
 
     &.table-auto {
       table-layout: auto;
+    }
+
+    &:where(.dark, .dark *) {
+      color: var(--color-gray-200);
     }
 
     :where(thead > tr > th) {
       border-width: 0;
       background-color: transparent;
       padding: 0.5rem;
+      text-align: start;
       font-size: 1rem;
       line-height: 1.5rem;
       font-weight: 700;
+      color: var(--color-gray-700);
       white-space: normal;
       text-transform: none;
+
+      &:where(.dark, .dark *) {
+        color: var(--color-gray-300);
+      }
     }
 
     :where(td) {
       padding: 0.5rem;
+      vertical-align: middle;
       font-size: 1rem;
       line-height: 1.5rem;
     }
@@ -544,7 +420,7 @@
         position: absolute;
         content: "";
         top: -1rem;
-        left: -1rem;
+        inset-inline-start: -1rem;
         width: 3rem;
         height: 3rem;
       }
@@ -671,12 +547,22 @@
 
   .attributes-table {
     margin-bottom: 0;
+    overflow: hidden;
+    border-radius: var(--radius-md);
     border-style: none;
     padding-inline: 0.5rem;
     box-shadow: none;
 
     & > :where(table) {
       display: block;
+      width: 100%;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      color: var(--color-gray-800);
+
+      &:where(.dark, .dark *) {
+        color: var(--color-gray-200);
+      }
     }
 
     & :where(tbody) {
@@ -685,8 +571,14 @@
 
     & :where(tbody > tr) {
       display: flex;
+      align-items: flex-start;
+      border-bottom-width: 1px;
       border-style: dotted;
       border-color: var(--color-line);
+
+      & > :not(:last-child) {
+        margin-bottom: 0.125rem;
+      }
     }
 
     & :where(tbody > tr:last-child) {
@@ -789,6 +681,27 @@
         text-align: start;
       }
     }
+  }
+
+  .attributes-table
+    :where(
+      tbody > tr[data-row="membership_renewed_attributes"],
+      tbody > tr[data-row="delivery_pdf_footer"],
+      tbody > tr[data-row="email_footer"],
+      tbody > tr[data-row="invoice_sepa_info"]
+    ) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .attributes-table
+    :where(
+      tbody > tr[data-row="membership_renewed_attributes"] > td,
+      tbody > tr[data-row="delivery_pdf_footer"] > td,
+      tbody > tr[data-row="email_footer"] > td,
+      tbody > tr[data-row="invoice_sepa_info"] > td
+    ) {
+    width: 100%;
   }
 
   :is(.attributes-table, .data-table-invoice-total) td details > summary {

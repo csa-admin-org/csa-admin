@@ -161,7 +161,7 @@
 
   .bc-percentage-label {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     bottom: -0.875rem;
   }
 
