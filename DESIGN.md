@@ -12,7 +12,7 @@ Native no-build CSS served by Propshaft (`admin.css` / `member.css` importing `s
 - **Classes:** name the thing, not the paint (`.btn`, `.status-tag`, `.panel`). Prefix portal chrome (`member-app`, `member-nav`, `admin-*`) and Stimulus state maps (`member-menu-open`); page widgets stay unprefixed (`shop-cart`, `billing-card`).
 - **Utilities:** tiny helpers live in `shared/utilities.css` (`is-*`, `cluster`/`stack`, `icon-*`, type helpers). Do not grow a spacing scale in HTML. Tooltip/menu visibility is nested (`.tooltip.is-visible`).
 - **ActiveAdmin gem markup:** style with descendant selectors; do not fork gem templates to rename classes.
-- **Spacing & media queries:** members page gutter uses `--inline-space` (`1rem` mobile, `1ch` from `48rem`) with matching bleeds; Formtastic and tables stay `rem` (do not find-replace `rem`). Repeat breakpoint `rem` values in `@media` (`40rem` / `48rem` / `64rem` / `70rem`); `@custom-media` waits for a newer Safari floor (currently 16.6).
+- **Spacing & media queries:** members page gutter uses `--inline-space` (`1rem` mobile, `1ch` from `48rem`) with matching bleeds. Admin page gutter is `--admin-inline` on `body.admin` (`0.625rem`, `1.25rem` from `64rem`): header, grid, page warnings, and the stuck form-action bleed. Formtastic and tables stay `rem` (do not find-replace `rem`). Repeat breakpoint `rem` values in `@media` (`40rem` / `48rem` / `64rem` / `70rem`); `@custom-media` waits for a newer Safari floor (currently 16.6).
 
 ## Icons
 

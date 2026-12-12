@@ -1,8 +1,15 @@
-/* Admin chrome. Spacing is rem (look-lock). Prefix layout and Stimulus
-   hooks. Gem markup stays descendant-styled. */
+/* Admin chrome. Page-column gutter is --admin-inline (0.625rem, 1.25rem
+   from 64rem). Other spacing stays rem (look-lock). Prefix layout and
+   Stimulus hooks. Gem markup stays descendant-styled. */
 
 @layer components {
   body.admin {
+    --admin-inline: 0.625rem;
+
+    @media (width >= 64rem) {
+      --admin-inline: 1.25rem;
+    }
+
     display: flex;
     min-height: 100vh;
     flex-direction: column;
@@ -33,13 +40,12 @@
     flex-grow: 1;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-    padding-inline: 0.625rem;
+    padding-inline: var(--admin-inline);
 
     @media (width >= 64rem) {
       grid-auto-columns: minmax(0, 250px);
       grid-auto-flow: column;
       gap: 1.5rem;
-      padding-inline: 1.25rem;
     }
   }
 
@@ -477,7 +483,8 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.75rem 1.25rem;
+    padding-block: 0.75rem;
+    padding-inline: var(--admin-inline);
 
     @media (width >= 48rem) {
       flex-direction: row;
@@ -827,11 +834,7 @@
   }
 
   .admin-page-warning {
-    margin-inline: 0.625rem;
-
-    @media (width >= 64rem) {
-      margin-inline: 1.25rem;
-    }
+    margin-inline: var(--admin-inline);
   }
 
   .admin-auto-save-warning {

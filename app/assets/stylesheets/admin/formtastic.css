@@ -708,7 +708,7 @@
     }
 
     .actions.is-stuck {
-      margin-inline: -0.625rem;
+      margin-inline: calc(var(--admin-inline) * -1);
 
       @media (width >= 64rem) {
         margin-inline: 0;
@@ -732,8 +732,8 @@
       }
 
       @media (width >= 64rem) {
-        margin-inline: -1.25rem;
-        padding-inline: 1.25rem;
+        margin-inline: calc(var(--admin-inline) * -1);
+        padding-inline: var(--admin-inline);
       }
 
       &:where(.dark, .dark *) {

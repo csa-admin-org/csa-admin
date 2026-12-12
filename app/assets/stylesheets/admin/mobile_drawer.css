@@ -74,13 +74,11 @@
     }
   }
 
-  /* Inline mobile filters trigger above the index table (never floats over rows) */
+  /* Inline filters trigger. Narrow viewports park it on the right of the index toolbar. */
   .mobile-drawer-filters {
     order: -1;
     display: flex;
     justify-content: flex-end;
-    margin-top: -0.5rem;
-    margin-bottom: -0.25rem;
 
     @media (width >= 64rem) {
       display: none;
@@ -88,7 +86,50 @@
   }
 
   .mobile-drawer-filters-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 0.375rem;
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-md);
+    background-color: var(--color-white);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--color-gray-900);
+    white-space: nowrap;
+
+    @media (width < 40rem) {
+      padding: 0.375rem 0.5rem;
+      font-size: 0.8125rem;
+    }
+
+    &:hover {
+      background-color: var(--color-gray-100);
+    }
+
+    &:focus-visible {
+      z-index: 10;
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px var(--color-green-500);
+    }
+
+    &:where(.dark, .dark *) {
+      border-color: var(--color-gray-700);
+      background-color: var(--color-gray-900);
+      color: var(--color-gray-100);
+
+      &:hover {
+        background-color: var(--color-gray-800);
+        color: var(--color-gray-200);
+      }
+
+      &:focus-visible {
+        box-shadow: 0 0 0 2px var(--color-green-600);
+      }
+    }
 
     &.is-active {
       border-color: var(--color-green-500);

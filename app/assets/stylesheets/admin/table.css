@@ -42,11 +42,75 @@
   .index-data-table-toolbar {
     margin-bottom: 1rem;
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.375rem;
+
+    > .scopes {
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      .index-button-group {
+        flex-shrink: 0;
+        max-width: none;
+      }
+    }
+
+    /* Filters stay on the right. They share the scopes row when it fits,
+       and sit above it, still on the right, when the chips need the full width. */
+    @media (width < 64rem) {
+      &:has(> .mobile-drawer-filters) {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+
+        > .batch-actions-dropdown {
+          flex-shrink: 0;
+        }
+
+        > .mobile-drawer-filters {
+          order: 0;
+          margin-inline-start: auto;
+          flex-shrink: 0;
+        }
+
+        > .scopes {
+          flex: 1 1 auto;
+        }
+      }
+    }
 
     @media (width >= 64rem) {
-      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* Batch (and filters, when present) move above the scopes when one row overflows. */
+    &.is-toolbar-stacked {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+
+      > .batch-actions-dropdown {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+      }
+
+      > .mobile-drawer-filters {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        margin-inline-start: 0;
+      }
+
+      > .scopes {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
     }
 
     &:not(:has(.index-button-group > *)) {

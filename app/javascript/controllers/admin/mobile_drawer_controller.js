@@ -6,36 +6,60 @@ export default class extends Controller {
   static values = { sourceSelector: String }
 
   connect() {
-    this.isOpen = false
-    this.previousActiveElement = null
-    this.closeTimer = null
-    this.transitionEndHandler = null
+    if (!this.moving) {
+      this.isOpen = false
+      this.previousActiveElement = null
+      this.closeTimer = null
+      this.transitionEndHandler = null
+    }
 
     if (this.hasSourceSelectorValue) {
       this.sourceElement = document.querySelector(this.sourceSelectorValue)
     }
 
     this.mediaQuery = window.matchMedia("(width < 64rem)")
-    this.handleMediaChange = this.handleMediaChange.bind(this)
-    this.mediaQuery.addEventListener("change", this.handleMediaChange)
+    this.boundMediaChange ||= this.handleMediaChange.bind(this)
+    this.mediaQuery.addEventListener("change", this.boundMediaChange)
+
+    // Stimulus disconnects and reconnects when the element moves. The follow-up
+    // connect must not move it again.
+    if (this.moving) {
+      this.moving = false
+      this.watchToolbarFit()
+      return
+    }
+
     this.handleMediaChange()
+    this.watchToolbarFit()
   }
 
   disconnect() {
     if (this.mediaQuery) {
-      this.mediaQuery.removeEventListener("change", this.handleMediaChange)
+      this.mediaQuery.removeEventListener("change", this.boundMediaChange)
     }
+    if (this.moving) return
+
+    this.teardownToolbarFit()
     this.closeImmediately()
     this.restoreContent()
+    this.restoreDrawer()
   }
 
   handleMediaChange() {
     if (this.mediaQuery.matches) {
       this.moveContent()
+      this.relocateDrawer()
     } else {
       this.closeImmediately()
       this.restoreContent()
+      this.restoreDrawer()
     }
+    this.watchToolbarFit()
+  }
+
+  prepareCache() {
+    this.closeImmediately()
+    this.restoreDrawer()
   }
 
   moveContent() {
@@ -52,6 +76,92 @@ export default class extends Controller {
 
     this.sourceElement.append(...this.contentTarget.children)
     this.sourceElement.closest("[id$='_sidebar_section']")?.classList.remove("is-hidden")
+  }
+
+  // Below 64rem the filters trigger joins the index toolbar, on the right.
+  // The controller element moves with it so the button action stays inside.
+  relocateDrawer() {
+    if (!this.element.classList.contains("mobile-drawer-filters")) return
+    if (this.drawerHome) return
+
+    const grid = this.element.closest(".admin-grid")
+    const destination =
+      grid?.querySelector(".index-data-table-toolbar") || grid?.querySelector(".scopes")
+    if (!destination || destination.contains(this.element)) return
+
+    this.drawerHome = this.element.parentElement
+    this.drawerNext = this.element.nextSibling
+    this.moving = true
+    destination.append(this.element)
+  }
+
+  restoreDrawer() {
+    if (!this.drawerHome) return
+
+    this.teardownToolbarFit()
+    const home = this.drawerHome
+    const next = this.drawerNext
+    this.drawerHome = null
+    this.drawerNext = null
+    this.moving = true
+    home.insertBefore(this.element, next)
+  }
+
+  watchToolbarFit() {
+    if (!this.element.classList.contains("mobile-drawer-filters")) return
+
+    const toolbar =
+      this.element.closest(".admin-grid")?.querySelector(".index-data-table-toolbar") || null
+    if (this.toolbar !== toolbar) {
+      this.toolbarFitObserver?.disconnect()
+      this.toolbar = toolbar
+      if (toolbar) {
+        this.toolbarFitObserver = new ResizeObserver(() => this.updateToolbarFit())
+        this.toolbarFitObserver.observe(toolbar)
+      }
+    }
+    this.updateToolbarFit()
+  }
+
+  teardownToolbarFit() {
+    this.toolbarFitObserver?.disconnect()
+    this.toolbarFitObserver = null
+    this.toolbar?.classList.remove("is-toolbar-stacked")
+    this.toolbar = null
+  }
+
+  // One row when the chips fit beside batch actions and the filters trigger.
+  // Otherwise those controls move above the scopes, and the chips use the full width.
+  updateToolbarFit() {
+    const toolbar = this.toolbar
+    if (!toolbar?.isConnected) return
+
+    const scopes = toolbar.querySelector(":scope > .scopes")
+    const groups = scopes ? [...scopes.querySelectorAll(":scope > .index-button-group")] : []
+    if (!scopes || groups.length === 0) {
+      toolbar.classList.remove("is-toolbar-stacked")
+      return
+    }
+
+    const scopesGap = this.usedGap(scopes)
+    const scopesWidth = groups.reduce((sum, group, index) => {
+      return sum + group.offsetWidth + (index > 0 ? scopesGap : 0)
+    }, 0)
+    const batch = toolbar.querySelector(":scope > .batch-actions-dropdown")
+    const filters = toolbar.querySelector(":scope > .mobile-drawer-filters")
+    const siblings = [batch, scopes, filters].filter(Boolean)
+    const reserved = siblings.reduce((sum, sibling) => {
+      return sum + (sibling === scopes ? 0 : sibling.offsetWidth)
+    }, 0)
+    const available =
+      toolbar.clientWidth - reserved - this.usedGap(toolbar) * Math.max(0, siblings.length - 1)
+
+    toolbar.classList.toggle("is-toolbar-stacked", scopesWidth > available + 1)
+  }
+
+  usedGap(element) {
+    const gap = parseFloat(getComputedStyle(element).columnGap)
+    return Number.isFinite(gap) ? gap : 0
   }
 
   open(event) {
