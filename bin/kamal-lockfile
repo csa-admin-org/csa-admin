@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler"
+require "fileutils"
+
+APP_ROOT = File.expand_path("..", __dir__)
+
+def system!(*args)
+  system(*args, exception: true)
+end
+
+FileUtils.chdir APP_ROOT do
+  # bin/ci boots the root bundle, which exports BUNDLE_GEMFILE.
+  Bundler.with_unbundled_env do
+    system!(
+      { "BUNDLE_FROZEN" => "true", "BUNDLE_GEMFILE" => File.join(APP_ROOT, ".kamal/Gemfile") },
+      "bundle", "check"
+    )
+  end
+end

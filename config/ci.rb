@@ -13,6 +13,7 @@
 
 CI.run do
   step "Setup", "bin/setup", "--dependencies-only"
+  step "Kamal lockfile", "bin/kamal-lockfile"
 
   group "Style", parallel: 12 do
     step "Style: Prism", "bin/prism", "check"

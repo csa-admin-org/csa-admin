@@ -13,6 +13,18 @@ def system!(*args, **kwargs)
   system(*args, **kwargs, exception: true)
 end
 
+def frozen_bundle_check!(env = {})
+  # Deploy installs `.kamal/Gemfile.lock` with BUNDLE_FROZEN. `bundle check`
+  # exits 16 when the lockfile no longer matches, and 1 when the locked gems
+  # are not installed yet. Only the missing-gems case may install; a drifted
+  # lockfile must fail without being rewritten.
+  env = env.merge("BUNDLE_FROZEN" => "true")
+  return if system(env, "bundle", "check")
+  return system!(env, "bundle", "install") if $?.exitstatus == 1
+
+  exit $?.exitstatus
+end
+
 def mise_ruby_version
   File.read("mise.toml")[/^ruby\s*=\s*"([^"]+)"/, 1] or
     abort "Could not read ruby version from mise.toml"
@@ -225,12 +237,22 @@ FileUtils.chdir APP_ROOT do
   system! "bundle", "update", "--all", "--cooldown", cooldown
 
   puts "\n== Updating Kamal lockfile (cooldown: #{cooldown} days) =="
-  system! "bundle", "lock",
-    "--gemfile=.kamal/Gemfile",
+  # `bundle lock --update --bundler` writes the latest BUNDLED WITH while
+  # Bundler is still running the version pinned in this lockfile, so CHECKSUMS
+  # keeps `bundler (<old>)`. Deploy then fails in frozen mode. `bundle update
+  # --bundler` installs that bundler and re-execs under it before writing.
+  # Gem updates stay on `bundle lock` so cooldown and checksums apply without
+  # a second full install.
+  kamal = { "BUNDLE_GEMFILE" => ".kamal/Gemfile" }
+  system! kamal, "bundle", "update", "--bundler"
+  system! kamal, "bundle", "lock",
     "--update",
-    "--bundler",
     "--cooldown", cooldown,
     "--add-checksums"
+
+  puts "\n== Checking lockfiles (frozen) =="
+  frozen_bundle_check!
+  frozen_bundle_check!(kamal)
 
   puts "\n== Updating JS packages =="
   system! "bin/aube", "update"
