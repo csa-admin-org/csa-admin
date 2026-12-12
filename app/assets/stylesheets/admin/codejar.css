@@ -43,6 +43,24 @@
   }
 }
 
+.error .codejar-editor {
+  border-width: 2px;
+  border-color: var(--color-red-600);
+
+  &:focus {
+    border-color: var(--color-red-600);
+    box-shadow: none;
+  }
+
+  &:where(.dark, .dark *) {
+    border-color: var(--color-red-400);
+
+    &:focus {
+      border-color: var(--color-red-400);
+    }
+  }
+}
+
 .codejar-linenumbers-inner-wrap {
   position: absolute;
   top: 0;

@@ -120,3 +120,55 @@ Formtastic::Inputs::Base::Labelling.module_eval do
     }.merge(label_html)
   end
 end
+
+# Use the input's full DOM id for inline error elements so nested has_many rows
+# never emit duplicate error IDs, and wire aria-invalid + aria-describedby onto
+# every errored Formtastic input without turning semantic_errors into links.
+Formtastic::Inputs::Base::Errors.module_eval do
+  def error_dom_id
+    input_id = options.dig(:input_html, :id) || options.dig(:input_html, "id")
+    "#{input_id.presence || dom_id}_error"
+  end
+
+  def error_sentence_html
+    error_class = builder.default_inline_error_class
+    template.content_tag(:p, errors.to_sentence, id: error_dom_id, class: error_class)
+  end
+
+  def error_list_html
+    error_class = builder.default_error_list_class
+    list_elements = errors.map { |error| template.content_tag(:li, error.html_safe) }
+    template.content_tag(:ul, list_elements.join("\n").html_safe, id: error_dom_id, class: error_class)
+  end
+
+  def error_first_html
+    error_class = builder.default_inline_error_class
+    template.content_tag(:p, errors.first.html_safe, id: error_dom_id, class: error_class)
+  end
+end
+
+Formtastic::Inputs::Base::Aria.module_eval do
+  def error_aria_attributes
+    return {} unless errors?
+
+    {
+      "aria-describedby": describedby,
+      "aria-invalid": options.dig(:input_html, :"aria-invalid") || options.dig(:input_html, "aria-invalid") || "true"
+    }
+  end
+
+  def describedby
+    existing = options.dig(:input_html, :"aria-describedby") || options.dig(:input_html, "aria-describedby")
+    [ existing.presence, error_dom_id ].compact.join(" ")
+  end
+end
+
+module FormtasticSemanticErrorsAlert
+  def semantic_errors(*args)
+    html_options = args.extract_options!
+    html_options[:role] ||= "alert"
+    super(*args, html_options)
+  end
+end
+
+Formtastic::Helpers::ErrorsHelper.prepend(FormtasticSemanticErrorsAlert)

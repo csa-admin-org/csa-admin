@@ -68,10 +68,16 @@
     }
   }
 
+  .error,
   .field_with_errors {
     & lexxy-editor {
-      --lexxy-focus-ring-color: var(--color-red-500);
-      box-shadow: 0 0 0 2px var(--color-red-500);
+      --lexxy-focus-ring-color: var(--color-red-600);
+      box-shadow: 0 0 0 2px var(--color-red-600);
+
+      &:where(.dark, .dark *) {
+        --lexxy-focus-ring-color: var(--color-red-400);
+        box-shadow: 0 0 0 2px var(--color-red-400);
+      }
     }
   }
 

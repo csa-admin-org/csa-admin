@@ -6,15 +6,21 @@ class Tabs < ActiveAdmin::Component
   def tab(title, options = {}, &block)
     title = title.to_s.titleize if title.is_a? Symbol
     options = options.dup
+    hidden = options[:hidden] || false
+    options[:selected] = false if @errored_tab_selected
     assign_default_selection!(options)
     selected = options[:selected]
-    @menu << build_menu_item(title, options, &block)
+    menu_item = build_menu_item(title, options, &block)
+    @menu << menu_item
     options.delete(:html_options)
-    @tabs_content << build_content_item(title, options.merge(selected: selected), &block)
+    content_item = build_content_item(title, options.merge(selected: selected), &block)
+    @tabs_content << content_item
+    select_errored_tab!(menu_item, content_item, selected: selected) if !hidden && panel_has_errors?(content_item)
   end
 
   def build(attributes = {}, &block)
     @selected_assigned = false
+    @errored_tab_selected = false
     super(attributes)
     add_class "tabs"
     set_attribute :data, controller: "tabs"
@@ -67,5 +73,26 @@ class Tabs < ActiveAdmin::Component
 
   def fragmentize(string)
     "tabs-#{string.parameterize}-#{object_id}"
+  end
+
+  def panel_has_errors?(content_item)
+    content_item.to_s.match?(/<(?:li|ul|p|div)\b[^>]*class="[^"]*\b(?:error|errors|inline-errors|field_with_errors)\b/)
+  end
+
+  def select_errored_tab!(menu_item, content_item, selected:)
+    return if @errored_tab_selected
+
+    @errored_tab_selected = true
+    return if selected
+
+    @menu.children.each { |item| item.set_attribute(:"aria-selected", false) }
+    @tabs_content.children.each do |panel|
+      panel.add_class("is-hidden")
+      panel.set_attribute(:disabled, true)
+    end
+
+    menu_item.set_attribute(:"aria-selected", true)
+    content_item.remove_class("is-hidden")
+    content_item.remove_attribute(:disabled)
   end
 end

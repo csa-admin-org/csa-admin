@@ -18,22 +18,39 @@ export default class extends Controller {
     this.activeIndex = -1
     this.options = this.readOptions()
     this.onPointerDown = this.onPointerDown.bind(this)
+    this.onMorph = this.onMorph.bind(this)
 
     this.build()
     this.input.value = this.selectedLabel()
     this.toggleClear()
     document.addEventListener("pointerdown", this.onPointerDown)
+    document.addEventListener("turbo:morph", this.onMorph)
   }
 
   disconnect() {
     if (!this.enhanced) return
 
     document.removeEventListener("pointerdown", this.onPointerDown)
+    document.removeEventListener("turbo:morph", this.onMorph)
     this.field?.remove()
     this.list?.remove()
     this.element.classList.remove("searchable-select-native")
     this.element.tabIndex = 0
     this.element.removeAttribute("aria-hidden")
+    if (this.wasRequired) this.element.required = true
+  }
+
+  onMorph() {
+    if (!this.element.isConnected || !this.shouldEnhance()) return
+
+    this.options = this.readOptions()
+    if (!this.field?.isConnected) {
+      this.build()
+    } else {
+      this.syncNativeAttributes()
+    }
+    this.input.value = this.selectedLabel()
+    this.toggleClear()
   }
 
   shouldEnhance() {
@@ -94,15 +111,19 @@ export default class extends Controller {
 
     this.field.append(this.input, this.clearButton)
     this.element.after(this.field, this.list)
-    this.element.classList.add("searchable-select-native")
-    this.element.tabIndex = -1
-    this.element.setAttribute("aria-hidden", "true")
-
     this.input.id = `${this.element.id}-search`
-    const label = this.element.labels?.[0]
-    if (label) label.htmlFor = this.input.id
+    this.syncNativeAttributes()
 
-    this.input.addEventListener("focus", () => this.open())
+    this.input.addEventListener("focus", () => {
+      if (this.input.dataset.skipOpenOnFocus) {
+        delete this.input.dataset.skipOpenOnFocus
+        return
+      }
+      this.open()
+    })
+    this.input.addEventListener("click", () => {
+      if (this.list.hidden) this.open()
+    })
     this.input.addEventListener("blur", () => this.onBlur())
     this.input.addEventListener("keydown", (event) => this.onKeydown(event))
     // Not a submitted field. Keystrokes must not look like form edits.
@@ -116,6 +137,32 @@ export default class extends Controller {
       this.clearSelection()
     })
     this.list.addEventListener("pointerdown", (event) => this.onListPointerDown(event))
+  }
+
+  syncNativeAttributes() {
+    this.element.parentElement?.classList.add("searchable-select")
+    this.element.classList.add("searchable-select-native")
+    this.element.tabIndex = -1
+    this.element.setAttribute("aria-hidden", "true")
+
+    if (this.element.required) this.wasRequired = true
+    if (this.wasRequired) {
+      this.element.required = false
+      this.input.setAttribute("aria-required", "true")
+    } else {
+      this.input.removeAttribute("aria-required")
+    }
+
+    for (const attr of ["aria-invalid", "aria-describedby"]) {
+      const value = this.element.getAttribute(attr)
+      if (value) this.input.setAttribute(attr, value)
+      else this.input.removeAttribute(attr)
+    }
+
+    const label =
+      this.element.labels?.[0] ||
+      this.element.parentElement?.querySelector(`label[for="${CSS.escape(this.element.id)}"]`)
+    if (label) label.htmlFor = this.input.id
   }
 
   open() {

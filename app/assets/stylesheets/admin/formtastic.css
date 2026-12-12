@@ -770,6 +770,7 @@
     ul.errors {
       margin: 0;
       margin-block: 0.5rem;
+      scroll-margin-top: 6rem;
       display: flex;
       min-height: 3rem;
       flex-direction: column;
@@ -780,6 +781,10 @@
       padding: 0.75rem 1rem;
       font-weight: 700;
       color: var(--color-red-600);
+
+      &:focus {
+        outline: none;
+      }
 
       &:where(.dark, .dark *) {
         color: var(--color-red-300);
@@ -794,11 +799,16 @@
 
     .errors {
       margin-bottom: 1.5rem;
+      scroll-margin-top: 6rem;
       border-radius: 0.375rem;
       background-color: var(--color-red-50);
       padding: 1rem;
       font-weight: 700;
       color: var(--color-red-800);
+
+      &:focus {
+        outline: none;
+      }
 
       & > :not(:last-child) {
         margin-bottom: 0.5rem;
@@ -808,6 +818,10 @@
         background-color: var(--color-red-800);
         color: var(--color-red-300);
       }
+    }
+
+    li.error {
+      scroll-margin-top: 6rem;
     }
 
     .errors > li {
@@ -846,12 +860,18 @@
       }
     }
 
+    .error [type="date"],
+    .error [type="datetime-local"],
     .error [type="email"],
+    .error [type="month"],
     .error [type="number"],
     .error [type="password"],
+    .error [type="search"],
     .error [type="tel"],
     .error [type="text"],
+    .error [type="time"],
     .error [type="url"],
+    .error [type="week"],
     .error select,
     .error textarea {
       border-width: 2px;
@@ -868,6 +888,47 @@
         &:focus {
           border-color: var(--color-red-400);
         }
+      }
+    }
+
+    .error [type="checkbox"],
+    .error [type="radio"] {
+      border-width: 2px;
+      border-color: var(--color-red-600);
+
+      &:focus {
+        box-shadow:
+          0 0 0 2px var(--color-white),
+          0 0 0 4px var(--color-red-600);
+      }
+
+      &:where(.dark, .dark *) {
+        border-color: var(--color-red-400);
+
+        &:focus {
+          box-shadow:
+            0 0 0 2px var(--color-gray-900),
+            0 0 0 4px var(--color-red-400);
+        }
+      }
+    }
+
+    .error [type="file"] {
+      border: 2px solid var(--color-red-600);
+      border-radius: var(--radius-md);
+      padding: 0.25rem;
+
+      &:where(.dark, .dark *) {
+        border-color: var(--color-red-400);
+      }
+    }
+
+    .error [type="range"] {
+      outline: 2px solid var(--color-red-600);
+      outline-offset: 2px;
+
+      &:where(.dark, .dark *) {
+        outline-color: var(--color-red-400);
       }
     }
 

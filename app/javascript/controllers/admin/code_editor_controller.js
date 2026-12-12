@@ -24,19 +24,41 @@ export default class extends Controller {
     this.previewRevision = 0
     this.editors = new Map()
     this.beforeCache = this.teardownEditors.bind(this)
+    this.onMorph = this.onMorph.bind(this)
   }
 
   connect() {
     document.addEventListener("turbo:before-cache", this.beforeCache)
+    document.addEventListener("turbo:morph", this.onMorph)
+  }
+
+  onMorph() {
+    this.editorTargets.forEach((element) => {
+      const editor = this.editors.get(element)
+      if (!editor?.wrap?.isConnected) {
+        this.editorTargetConnected(element)
+      } else {
+        this.syncEditorAttributes(element, editor)
+      }
+    })
   }
 
   editorTargetConnected(element) {
     this.teardownEditor(element)
     this.removeCachedWrappers(element)
+    const wasRequired = element.required
+    if (wasRequired) {
+      element.required = false
+    }
     hide(element)
 
     const editDiv = document.createElement("div")
     editDiv.className = "codejar-editor"
+    if (wasRequired) editDiv.setAttribute("aria-required", "true")
+    for (const attr of ["aria-invalid", "aria-describedby"]) {
+      const value = element.getAttribute(attr)
+      if (value) editDiv.setAttribute(attr, value)
+    }
 
     const mode = element.dataset.mode || "markup"
     const languageClass = `language-${mode}`
@@ -79,8 +101,26 @@ export default class extends Controller {
 
     this.editors.set(element, {
       jar,
-      wrap: editDiv.closest(".codejar-wrap") || editDiv
+      editDiv,
+      wrap: editDiv.closest(".codejar-wrap") || editDiv,
+      wasRequired
     })
+  }
+
+  syncEditorAttributes(element, editor) {
+    if (element.required) editor.wasRequired = true
+    if (editor.wasRequired) {
+      element.required = false
+      editor.editDiv.setAttribute("aria-required", "true")
+    } else {
+      editor.editDiv.removeAttribute("aria-required")
+    }
+    hide(element)
+    for (const attr of ["aria-invalid", "aria-describedby"]) {
+      const value = element.getAttribute(attr)
+      if (value) editor.editDiv.setAttribute(attr, value)
+      else editor.editDiv.removeAttribute(attr)
+    }
   }
 
   editorTargetDisconnected(element) {
@@ -89,6 +129,7 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("turbo:before-cache", this.beforeCache)
+    document.removeEventListener("turbo:morph", this.onMorph)
     this.teardownEditors()
     this.fetchPreview.cancel?.()
     this.invalidatePreview()
@@ -160,6 +201,7 @@ export default class extends Controller {
 
     editor.jar.destroy()
     editor.wrap.remove()
+    if (editor.wasRequired) element.required = true
     this.editors.delete(element)
   }
 

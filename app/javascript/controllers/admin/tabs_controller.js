@@ -3,7 +3,28 @@ import { addClass, removeClass } from "components/utils"
 
 export default class extends Controller {
   connect() {
+    this.onMorph = this.onMorph.bind(this)
+    document.addEventListener("turbo:morph", this.onMorph)
+    this.activateInitialTab()
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:morph", this.onMorph)
+  }
+
+  onMorph() {
+    if (!this.element.isConnected) return
+    this.activateInitialTab()
+  }
+
+  activateInitialTab() {
     this._handleHiddenTabs()
+    const errored = this._erroredVisibleTab()
+    if (errored) {
+      this.showTab(errored.getAttribute("aria-controls"))
+      return
+    }
+
     const selected = this._selectedVisibleTab()
     if (selected) {
       this.showTab(selected.getAttribute("aria-controls"))
@@ -69,6 +90,17 @@ export default class extends Controller {
     return this._selectedTabs().find((tab) => this._isVisibleTab(tab))
   }
 
+  _erroredVisibleTab() {
+    const hasError = (tab) => {
+      const panel = document.getElementById(tab.getAttribute("aria-controls"))
+      return Boolean(panel?.querySelector("li.error, ul.errors, .field_with_errors"))
+    }
+    const selected = this._selectedVisibleTab()
+    if (selected && hasError(selected)) return selected
+
+    return this._tabs().find((tab) => this._isVisibleTab(tab) && hasError(tab))
+  }
+
   _firstVisibleTab() {
     return this._tabs().find((tab) => this._isVisibleTab(tab))
   }
@@ -112,6 +144,11 @@ export default class extends Controller {
   _requiredInputs(tabContent) {
     return Array.from(
       tabContent.querySelectorAll("li.required input, li.required select, li.required textarea")
-    ).filter((input) => !["hidden", "checkbox", "radio"].includes(input.type))
+    ).filter(
+      (input) =>
+        !["hidden", "checkbox", "radio"].includes(input.type) &&
+        !input.classList.contains("searchable-select-native") &&
+        input.dataset.codeEditorTarget !== "editor"
+    )
   }
 }
