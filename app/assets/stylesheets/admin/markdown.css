@@ -1,7 +1,25 @@
 @layer components {
+  /* The grid item's min-content size is the table. Without a floor of 0,
+     that width becomes the page scroll width and clips the header. */
+  @media (width < 64rem) {
+    .admin-grid:has(.markdown.content-page) {
+      min-width: 0;
+    }
+
+    .admin-grid:has(.markdown.content-page) > .main-content-container {
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+
   .markdown.content-page {
     @media (width >= 48rem) {
       padding-inline-end: 1rem;
+    }
+
+    @media (width < 64rem) {
+      min-width: 0;
+      max-width: 100%;
     }
   }
 
@@ -156,8 +174,33 @@
       line-height: 1.5rem;
     }
 
-    p + table {
+    p + table,
+    p + .markdown-table > table {
       margin-top: 0;
+    }
+
+    /* display: contents keeps the desktop box tree the same as a bare table. */
+    .markdown-table {
+      display: contents;
+    }
+
+    @media (width < 64rem) {
+      .markdown-table {
+        display: block;
+        max-width: 100%;
+        min-width: 0;
+        margin-block: 1rem;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+      }
+
+      p + .markdown-table {
+        margin-top: 0;
+      }
+
+      .markdown-table > table {
+        margin-block: 0;
+      }
     }
 
     table {

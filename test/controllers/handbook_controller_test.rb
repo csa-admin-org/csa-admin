@@ -24,6 +24,24 @@ class HandbookControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1.admin-page-title", text: I18n.t("features.price_reductions", locale: :fr)
   end
 
+  test "handbook tables are wrapped so they can scroll without widening the page" do
+    login admins(:super)
+
+    get handbook_page_path(:maps)
+
+    assert_response :success
+    assert_select ".markdown.content-page > .markdown-table > table", count: 1
+    assert_select ".markdown-table code", text: "?style=bright"
+    assert_select ".markdown-table code", text: "?marker_color=4f8a10"
+    assert_select ".markdown-table code", text: "?controls=geolocate,zoom"
+
+    get handbook_page_path(:emails)
+
+    assert_response :success
+    assert_select ".markdown.content-page > .markdown-table > table", count: 4
+    assert_select ".markdown-table code", text: "membership.activity_participations_demanded_count"
+  end
+
   test "mobile pages drawer exposes dialog semantics and aria states" do
     login admins(:super)
 

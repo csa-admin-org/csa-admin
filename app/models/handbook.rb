@@ -68,7 +68,9 @@ class Handbook
   def doc
     @doc ||= begin
       html = Kramdown::Document.new(ERB.new(filtered_markdown).result(@context)).to_html
-      Nokogiri::HTML::DocumentFragment.parse(html)
+      fragment = Nokogiri::HTML::DocumentFragment.parse(html)
+      fragment.css("table").each { |table| wrap_table(table) }
+      fragment
     end
   end
 
@@ -119,5 +121,13 @@ class Handbook
 
   def filtered_markdown
     @filtered_markdown ||= self.class.filter_country_sections(File.read(filepath))
+  end
+
+  # A scroll container so a wide markdown table cannot stretch the page.
+  def wrap_table(table)
+    wrapper = table.document.create_element("div")
+    wrapper["class"] = "markdown-table"
+    table.replace(wrapper)
+    wrapper.add_child(table)
   end
 end

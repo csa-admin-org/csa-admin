@@ -224,6 +224,17 @@ class HandbookTest < ActiveSupport::TestCase
     assert_not_includes handbook.body, "<h1"
     assert_includes handbook.body, "Announcements are short messages"
     assert_includes handbook.body, "How It Works"
+    assert_not_includes handbook.body, "markdown-table"
+  end
+
+  test "body wraps markdown tables in a scroll container" do
+    doc = Nokogiri::HTML::DocumentFragment.parse(Handbook.new("billing", binding).body)
+    tables = doc.css("table")
+
+    assert_predicate tables, :any?
+    assert tables.all? { |table|
+      table.parent.name == "div" && table.parent["class"] == "markdown-table"
+    }
   end
 
   test "demo_only? returns true for setup page" do
