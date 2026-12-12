@@ -36,6 +36,8 @@ class DemoPageVisitTrackingTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_select "strong", text: /Welcome to the demo/
+      assert_select ".admin-info-pane svg", count: 1
+      assert_select ".admin-info-pane-icon svg", count: 1
     end
   end
 

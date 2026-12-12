@@ -285,3 +285,16 @@ ActiveAdmin.setup do |config|
   #
   config.order_clause = ActiveAdmin::DeliveryOrderClause
 end
+
+# Rails also registers app/admin/concerns (`app` glob `{*,*/concerns}`).
+# ActiveAdmin only drops app/admin, then reloads component classes with `load`
+# while Zeitwerk replaces the concern modules. `include Pane` stacks a new
+# ancestor on every reload, and Pane#build runs once per ancestor — one extra
+# pane icon each time. Load the concerns with ActiveAdmin, before the
+# alphabetically earlier component files reference them.
+admin_concerns = File.expand_path("app/admin/concerns", Rails.root)
+ActiveSupport::Dependencies.autoload_paths.delete(admin_concerns)
+
+ActiveAdmin.before_load do
+  Dir["#{admin_concerns}/**/*.rb"].sort.each { |file| require file }
+end
