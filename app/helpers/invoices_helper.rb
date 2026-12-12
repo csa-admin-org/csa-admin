@@ -7,6 +7,14 @@ module InvoicesHelper
     }.sort_by { |a| a.first }
   end
 
+  def new_invoice_entity_type_collection
+    types = []
+    types << [ activities_human_name, "ActivityParticipation" ] if feature?("activity")
+    types << [ t_invoice_entity_type("Share"), "Share" ] if feature?("shares")
+    types << [ t_invoice_entity_type("Other"), "Other" ]
+    types
+  end
+
   def membership_invoice_cancel_confirm(invoice)
     if invoice.membership_type? && invoice.entity&.current_or_future_year?
       t("active_admin.shared.action_items.cancel_membership_invoice_confirm")

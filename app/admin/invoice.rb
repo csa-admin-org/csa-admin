@@ -477,7 +477,21 @@ ActiveAdmin.register Invoice do
         f.input :member_id, as: :hidden
       end
       f.hidden_field :entity_id
-      f.hidden_field :entity_type
+      if f.object.new_record? && !f.object.entity
+        f.input :entity_type,
+          as: :select,
+          collection: new_invoice_entity_type_collection,
+          prompt: t("invoices.entity_type_prompt"),
+          required: false,
+          input_html: {
+            data: {
+              controller: "invoice-entity-type",
+              action: "change->invoice-entity-type#showTab"
+            }
+          }
+      else
+        f.hidden_field :entity_type
+      end
       f.input :date, as: :date_picker
       unless f.object.persisted?
         f.input :comment, as: :text, input_html: { rows: 4 }
@@ -542,6 +556,11 @@ ActiveAdmin.register Invoice do
         tab t_invoice_entity_type("Other"), id: "items",
           selected: invoice_tab == :items,
           hidden: f.object.entity.is_a?(ActivityParticipation) do
+          if f.object.errors[:items].any?
+            li(class: "error") do
+              para(f.object.errors[:items].to_sentence, class: "inline-errors", id: "invoice_items_error")
+            end
+          end
           if feature?("vat")
             f.input :vat_rate, as: :number, min: 0, max: 100, step: 0.01
           end

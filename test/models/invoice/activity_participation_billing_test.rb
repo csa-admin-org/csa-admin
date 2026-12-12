@@ -33,6 +33,16 @@ class Invoice::ActivityParticipationBillingTest < ActiveSupport::TestCase
     assert_includes invoice.errors[:activity_price], "is not a number"
   end
 
+  test "activity invoice requires a participant count" do
+    invoice = Invoice.new(
+      member: members(:john),
+      date: Date.current,
+      entity_type: "ActivityParticipation")
+
+    assert_not invoice.valid?
+    assert_includes invoice.errors[:missing_activity_participations_count], "can't be blank"
+  end
+
   test "sets entity_type to ActivityParticipation with missing_activity_participations_count" do
     invoice = Invoice.new(
       missing_activity_participations_count: 2,

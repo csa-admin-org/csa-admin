@@ -293,6 +293,110 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{sepa_pain_all_invoices_path(scope: "open")}']", text: "SEPA Direct Debit (XML)"
   end
 
+  test "new invoice form offers an object type select" do
+    login admins(:ultra)
+
+    get new_invoice_path
+
+    assert_response :success
+    assert_select "select#invoice_entity_type[data-controller='invoice-entity-type'][data-action='change->invoice-entity-type#showTab']"
+    assert_select "select#invoice_entity_type option", text: I18n.t("invoices.entity_type_prompt")
+    assert_select "select#invoice_entity_type option", text: I18n.t("activities.halfday_work.other")
+    assert_select "select#invoice_entity_type option", text: I18n.t("invoices.entity_type.other")
+    assert_select "select#invoice_entity_type option", text: I18n.t("invoices.entity_type.share"), count: 0
+  end
+
+  test "new invoice for a participation keeps the object type hidden" do
+    participation = activity_participations(:john_harvest)
+    login admins(:ultra)
+
+    get new_invoice_path(activity_participation_id: participation.id)
+
+    assert_response :success
+    assert_select "select#invoice_entity_type", count: 0
+    assert_select "input[type=hidden][name='invoice[entity_type]'][value='ActivityParticipation']"
+  end
+
+  test "empty invoice create asks to choose an object type" do
+    login admins(:ultra)
+
+    assert_no_difference -> { Invoice.count } do
+      post invoices_path, params: {
+        invoice: {
+          member_id: members(:john).id,
+          date: "2024-06-01",
+          entity_type: ""
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "ul.errors li", text: "Object must be chosen"
+    assert_select "li#invoice_entity_type_input.error p#invoice_entity_type_error.inline-errors", text: "must be chosen"
+    assert_select "select#invoice_entity_type[aria-invalid='true'][aria-describedby='invoice_entity_type_error']"
+    assert_not_includes response.body, "is not included in the list"
+  end
+
+  test "activity invoice without a participant count highlights that field" do
+    login admins(:ultra)
+
+    assert_no_difference -> { Invoice.count } do
+      post invoices_path, params: {
+        invoice: {
+          member_id: members(:john).id,
+          date: "2024-06-01",
+          entity_type: "ActivityParticipation"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li#invoice_missing_activity_participations_count_input p.inline-errors", text: /can't be blank/
+    assert_select "#activity_participation:not(.is-hidden)"
+    assert_not_includes response.body, "is not included in the list"
+  end
+
+  test "other invoice without items highlights the items section" do
+    login admins(:ultra)
+
+    assert_no_difference -> { Invoice.count } do
+      post invoices_path, params: {
+        invoice: {
+          member_id: members(:john).id,
+          date: "2024-06-01",
+          entity_type: "Other"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "ul.errors li", text: "Items can't be blank"
+    assert_select "#items:not(.is-hidden) p#invoice_items_error.inline-errors", text: "can't be blank"
+    assert_not_includes response.body, "is not included in the list"
+  end
+
+  test "item rows choose an other invoice when the object type is left blank" do
+    login admins(:ultra)
+
+    assert_difference -> { Invoice.count }, 1 do
+      post invoices_path, params: {
+        invoice: {
+          member_id: members(:john).id,
+          date: "2024-06-01",
+          entity_type: "",
+          items_attributes: {
+            "0" => { description: "Tomatoes", amount: "12.5" }
+          }
+        }
+      }
+    end
+
+    invoice = Invoice.order(:id).last
+    assert_redirected_to invoice_path(invoice)
+    assert_equal "Other", invoice.entity_type
+    assert_equal 12.5, invoice.amount
+  end
+
   test "blank nested item create renders validation errors" do
     login admins(:ultra)
 
@@ -301,6 +405,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
         invoice: {
           member_id: members(:john).id,
           date: "2024-06-01",
+          entity_type: "",
           items_attributes: {
             "0" => { description: "", amount: "" }
           }
@@ -311,6 +416,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "li#invoice_items_attributes_0_description_input p.inline-errors", text: /can't be blank/
     assert_select "li#invoice_items_attributes_0_amount_input p.inline-errors", text: /can't be blank/
+    assert_not_includes response.body, "must be chosen"
   end
 
   test "blank nested item update renders validation errors" do

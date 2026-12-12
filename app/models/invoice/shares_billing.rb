@@ -6,6 +6,7 @@ module Invoice::SharesBilling
   included do
     validates :shares_number,
       numericality: { other_than: 0, allow_blank: true }
+    validates :shares_number, presence: true, if: :share_type?, on: :create
     validates :shares_number, absence: true, unless: :share_type?
     validates :items, absence: true, if: :share_type?
 

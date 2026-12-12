@@ -4751,6 +4751,14 @@ _:
                 _it: è già utilizzato da un altro indirizzo temporaneo
                 _nl: wordt al door een ander tijdelijk adres gebruikt
         invoice:
+          attributes:
+            entity_type:
+              blank:
+                _en: must be chosen
+                _fr: doit être choisi
+                _de: muss ausgewählt werden
+                _it: deve essere scelto
+                _nl: moet worden gekozen
           memberships_amount_too_high:
             _en: Total membership billing is too high
             _fr: Le total de la facturation des abonnements est trop élevé

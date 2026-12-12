@@ -14,6 +14,10 @@ module Invoice::ActivityParticipationBilling
     validates :missing_activity_participations_count,
       numericality: { greater_than_or_equal_to: 1, allow_blank: true }
     validates :missing_activity_participations_count,
+      presence: true,
+      if: :activity_participation_type?,
+      on: :create
+    validates :missing_activity_participations_count,
       absence: true,
       unless: :activity_participation_type?
     validates :items, absence: true, if: :activity_participation_type?

@@ -45,6 +45,12 @@ _:
         _de: Anteilschein
         _it: Quota sociale cooperativa
         _nl: Coöperatief aandeel
+    entity_type_prompt:
+      _en: Choose
+      _fr: Choisir
+      _de: Auswählen
+      _it: Scegliere
+      _nl: Kiezen
     pdf:
       all_taxes_included:
         _en: All taxes included

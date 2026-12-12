@@ -74,6 +74,29 @@ class Invoice::EntityTypeTest < ActiveSupport::TestCase
     assert_not invoice.membership_type?
   end
 
+  test "blank entity type asks for a choice" do
+    invoice = Invoice.new(member: members(:john), date: Date.current)
+
+    assert_not invoice.valid?
+    assert_includes invoice.errors[:entity_type], "must be chosen"
+    assert_equal [ "Object must be chosen" ], invoice.errors.full_messages_for(:entity_type)
+    assert_not_includes invoice.errors.full_messages, "Object is not included in the list"
+  end
+
+  test "unknown entity type is rejected" do
+    invoice = Invoice.new(member: members(:john), date: Date.current, entity_type: "Member")
+
+    assert_not invoice.valid?
+    assert_includes invoice.errors[:entity_type], "is not included in the list"
+  end
+
+  test "other invoice requires an item" do
+    invoice = Invoice.new(member: members(:john), date: Date.current, entity_type: "Other")
+
+    assert_not invoice.valid?
+    assert_includes invoice.errors[:items], "can't be blank"
+  end
+
   test "entity_types returns all possible types" do
     types = Invoice.entity_types
 

@@ -22,7 +22,9 @@ module Invoice::EntityType
     scope :same_entity, ->(invoice) { where(member_id: invoice.member_id, entity: invoice.entity) }
     scope :annual_fee, -> { where.not(annual_fee: nil) }
 
-    validates :entity_type, inclusion: { in: proc { Invoice.entity_types } }
+    validates :entity_type, presence: true
+    validates :entity_type, inclusion: { in: proc { Invoice.entity_types }, allow_blank: true }
+    validates :items, presence: true, if: :other_type?, on: :create
   end
 
   class_methods do
