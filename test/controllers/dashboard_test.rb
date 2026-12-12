@@ -335,4 +335,21 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "footer.admin-guest-footer", count: 1
     assert_select "h1", count: 1
   end
+
+  test "renders zero counts, stacked basket size headers, and unified export links" do
+    travel_to "2024-04-01"
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    assert_select ".count-value", text: "0"
+    assert_select ".count-value", text: "–", count: 0
+    assert_select "th .basket-size-names > span", minimum: 2
+    assert_select ".panel-actions a.export-link", text: "CSV" do |links|
+      assert_select links.first, "svg.export-link-icon"
+    end
+    assert_select ".panel-actions a.export-link", text: "XLSX"
+    assert_select ".panel-actions a.export-link", text: "PDF"
+  end
 end

@@ -19,7 +19,10 @@ class CapHelperTest < ActionView::TestCase
         html = cap_token_field
 
         assert_includes html, "data-cap-api-endpoint-value=\"https://cap.csa-admin.org/development-site-key/\""
-        assert_includes html, "data-cap-verifying-message-value=\"Verifying…\""
+        assert_includes html, "data-cap-verifying-message-value=\"Checking…\""
+        assert_includes html, "data-cap-try-again-message-value=\"Try again\""
+        assert_includes html, "Checking…"
+        assert_includes html, "cap-status"
         assert_includes html, "data-cap-failed-message-value=\"Security verification failed. Please reload the page.\""
         assert_includes html, "data-cap-target=\"tooltipTemplate\""
         assert_includes html, "data-tooltip-target=\"content\""

@@ -10,7 +10,9 @@ total_label = if Current.org.delivery_basket_count_scope == :all
 else
   t("active_admin.page.index.total", number: "")
 end
-bs_names = counts.basket_sizes.map(&:name).map { |name| content_tag :span, name, class: "is-nowrap" }
+size_header = content_tag(:span, class: "basket-size-names") do
+  safe_join(counts.basket_sizes.map { |basket_size| content_tag(:span, basket_size.name) })
+end
 show_shop_orders = feature?("shop") && delivery.shop_open && scope != :absent
 counts_by_depot = counts.all
 summary_sections = delivery.basket_summary_sections.filter_map do |section|
@@ -60,7 +62,7 @@ if counts.present?
     end
     if counts.sum.positive?
       column Basket.model_name.human(count: 2), :count, class: "text-right col-basket-count"
-      column "#{bs_names.join("&nbsp;/ ")}".html_safe, :baskets_count, class: "text-right col-basket-sizes"
+      column size_header, :baskets_count, class: "text-right col-basket-sizes is-nowrap"
     end
   end
 
@@ -72,7 +74,7 @@ if counts.present?
       end
       if counts.sum.positive?
         column nil, :count, class: "text-right col-basket-count"
-        column nil, :baskets_count, class: "text-right col-basket-sizes"
+        column nil, :baskets_count, class: "text-right col-basket-sizes is-nowrap"
       end
     end
   end
@@ -84,7 +86,7 @@ if counts.present?
     end
     if counts.sum.positive?
       column(class: "text-right text-lg col-basket-count") { counts.sum }
-      column(class: "text-right text-lg col-basket-sizes") { counts.sum_detail }
+      column(class: "text-right text-lg col-basket-sizes is-nowrap") { counts.sum_detail }
     end
   end
 end

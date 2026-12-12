@@ -9,7 +9,7 @@ module ActiveAdmin::CounterHelper
       else; count
       end
     content_tag :span, class: "count" do
-      concat content_tag(:span, count.zero? ? "–" : formatted_count, class: "count-value #{"count-zero" if count.zero?}")
+      concat content_tag(:span, formatted_count, class: "count-value")
       concat content_tag(:span, title, class: "count-title")
     end
   end

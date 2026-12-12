@@ -139,6 +139,9 @@ class ShopOrdersControllerTest < ActionDispatch::IntegrationTest
     get shop_orders_path
 
     assert_response :success
+    assert_select ".paginated-collection-footer a.export-link", text: "CSV"
+    assert_select ".paginated-collection-footer a.export-link", text: "XLSX"
+    assert_select "a.action-item-button", text: "XLSX", count: 0
     assert_select "a[href*='#{delivery_shop_orders_path(format: :pdf)}']", false
 
     delivery = deliveries(:monday_1)

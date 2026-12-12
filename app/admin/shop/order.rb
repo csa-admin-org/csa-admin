@@ -393,13 +393,6 @@ ActiveAdmin.register Shop::Order do
     end
   end
 
-  action_item :order_items_xlsx, only: :index do
-    permitted_params = params.permit(:scope, q: {}).to_h
-    action_link "XLSX", shop_orders_path(**permitted_params, format: :xlsx),
-      icon: "file-down",
-      target: "_blank"
-  end
-
   batch_action :invoice, if: ->(_attr) {
     authorized?(:batch_action, Shop::Order) && Current.org.iban? && params[:scope].in?([ nil, "pending" ])
   }, confirm: true do |selection|

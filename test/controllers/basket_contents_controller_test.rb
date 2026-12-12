@@ -88,14 +88,14 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".download-hint", text: hint
-    assert_select ".paginated-collection-footer a[href*='.xlsx']", text: "XLSX"
+    assert_select ".paginated-collection-footer a.export-link[href*='.xlsx']", text: "XLSX"
 
     get basket_contents_path(q: { during_year: year })
 
     assert_response :success
     assert_select ".download-hint", text: hint, count: 0
-    assert_select ".paginated-collection-footer a[href*='.xlsx']", count: 0
-    assert_select ".paginated-collection-footer a[href*='.csv']" do |links|
+    assert_select ".paginated-collection-footer a.export-link[href*='.xlsx']", count: 0
+    assert_select ".paginated-collection-footer a.export-link[href*='.csv']" do |links|
       assert_not_includes links.first["href"], "delivery_id_eq"
     end
     assert_includes delivery_dates, ActionController::Base.helpers.strip_tags(deliveries(:monday_1).display_name(format: :number))

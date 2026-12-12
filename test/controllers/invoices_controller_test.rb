@@ -451,6 +451,23 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert invoice.pdf_current?
   end
 
+  test "date filter labels the start and the end and footer lists CSV and ZIP exports" do
+    login admins(:ultra)
+
+    get invoices_path
+
+    assert_response :success
+    assert_select "span#q_date_label.label", text: "Date"
+    assert_select ".filters-form-input-group[role='group'][aria-labelledby='q_date_label']" do
+      assert_select "label.filters-form-range-label[for='q_date_gteq']", text: "From"
+      assert_select "label.filters-form-range-label[for='q_date_lteq']", text: "To"
+      assert_select "input#q_date_gteq[type=date]"
+      assert_select "input#q_date_lteq[type=date]"
+    end
+    assert_select ".paginated-collection-footer a.export-link", text: "CSV"
+    assert_select ".paginated-collection-footer a.export-link", text: "ZIP"
+  end
+
   private
 
   def assert_cancel_confirm(invoice, expected)

@@ -145,7 +145,11 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
 
     get members_path
     assert_response :success
+    assert_select ".paginated-collection-footer a.export-link", text: "CSV" do |links|
+      assert_select links.first, "svg.export-link-icon"
+    end
     assert_select ".paginated-collection-footer a[href*='.xlsx']", count: 0
+    assert_select ".download-hint", count: 0
 
     get members_path(scope: :waiting)
     assert_response :success
@@ -157,6 +161,16 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     get members_path(format: :csv)
     assert_response :success
     assert response.body.b.start_with?("\xEF\xBB\xBF".b)
+  end
+
+  test "filtered empty index uses the same empty state as a blank page" do
+    login admins(:super)
+
+    get members_path, params: { q: { name_cont: "zzzz-no-such-member" } }
+
+    assert_response :success
+    assert_select ".empty-state-title", text: /No Members found/
+    assert_select ".empty-state-title.is-empty", count: 0
   end
 
   test "show displays unsubscribed badge for ManualSuppression without reactivate" do

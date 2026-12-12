@@ -1,19 +1,21 @@
 # frozen_string_literal: true
 
 module LinksHelper
-  def icon_file_link(type, url, size: 6, title: nil, **options)
-    title ||= type.upcase
+  def icon_file_link(type, url, size: nil, title: nil, **options)
+    label = type.to_s.upcase
+    title ||= label
     options = with_blank_target_rel(options)
+    css = [ "export-link", options.delete(:class) ].compact.join(" ")
     content_tag :span, class: "icon-file-link" do
-      link_to(url, title: title, class: "icon-file-link-anchor", **options) do
-        icon("file-down", class: "icon-file-link-icon is-#{size}") +
-          content_tag(:span, type.upcase, class: "icon-file-link-label")
+      link_to(url, title: title, class: css, **options) do
+        icon("file-down", class: "export-link-icon") +
+          content_tag(:span, label, class: "export-link-label")
       end
     end
   end
 
   def icon_file_links(*links)
-    content_tag(:div, class: "icon-file-links") do
+    content_tag(:div, class: "export-links icon-file-links") do
       safe_join(links)
     end
   end

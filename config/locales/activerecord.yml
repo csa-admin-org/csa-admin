@@ -5566,6 +5566,19 @@ _:
           _de: Artikel
           _it: Articoli
           _nl: Items
+      m_session:
+        one:
+          _en: Session
+          _fr: Session
+          _de: Sitzung
+          _it: Sessione
+          _nl: Sessie
+        other:
+          _en: Sessions
+          _fr: Sessions
+          _de: Sitzungen
+          _it: Sessioni
+          _nl: Sessies
       mail_delivery:
         one:
           _en: Delivery

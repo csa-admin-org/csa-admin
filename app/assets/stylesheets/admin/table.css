@@ -37,16 +37,6 @@
     &:where(.dark, .dark *) {
       color: var(--color-gray-200);
     }
-
-    &.is-empty {
-      font-weight: 500;
-      color: var(--color-gray-400);
-      font-style: italic;
-
-      &:where(.dark, .dark *) {
-        color: var(--color-gray-500);
-      }
-    }
   }
 
   .index-data-table-toolbar {
@@ -1033,6 +1023,20 @@
 
     tbody tr:first-child {
       border-top-width: 0;
+    }
+  }
+
+  .basket-size-names {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    font-weight: 600;
+    white-space: normal;
+
+    > span {
+      white-space: nowrap;
     }
   }
 

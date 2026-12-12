@@ -8,6 +8,16 @@
     &.is-rows {
       grid-auto-flow: row;
       grid-template-columns: repeat(3, minmax(0, 1fr));
+
+      .count {
+        text-wrap: balance;
+      }
+
+      @media (width >= 64rem) {
+        &:has(> :nth-child(5):last-child) {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
     }
 
     a {

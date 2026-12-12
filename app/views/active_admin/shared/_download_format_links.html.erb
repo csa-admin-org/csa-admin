@@ -1,0 +1,9 @@
+<% params = request.query_parameters.except :format, :commit %>
+
+<div class="export-links">
+  <% formats.each do |format| %>
+    <%= link_to url_for(params: params, format: format), class: "export-link" do %>
+      <%= icon("file-down", class: "export-link-icon") %><%= format.to_s.upcase %>
+    <% end %>
+  <% end %>
+</div>

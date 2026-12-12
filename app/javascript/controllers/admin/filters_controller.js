@@ -6,6 +6,14 @@ export default class extends Controller {
     this._disableFormClearLinkWhenNoActiveFilters()
   }
 
+  disconnect() {
+    if (this.formClear && this.clearClickHandler) {
+      this.formClear.removeEventListener("click", this.clearClickHandler)
+    }
+    this.formClear = null
+    this.clearClickHandler = null
+  }
+
   submit(event) {
     const form = event.target.closest("form")
     if (!form) return
@@ -71,9 +79,23 @@ export default class extends Controller {
 
   _disableFormClearLinkWhenNoActiveFilters() {
     const activeFilters = this.element.querySelectorAll(".active")
-    const formClear = document.querySelector(".filters-form-clear")
-    if (activeFilters.length === 0) {
-      formClear.classList.add("disabled")
+    const formClear = this.element.querySelector(".filters-form-clear")
+    if (!formClear) return
+
+    const idle = activeFilters.length === 0
+    formClear.classList.toggle("disabled", idle)
+    if (idle) {
+      formClear.setAttribute("aria-disabled", "true")
+    } else {
+      formClear.removeAttribute("aria-disabled")
     }
+
+    if (this.clearClickHandler) return
+
+    this.formClear = formClear
+    this.clearClickHandler = (event) => {
+      if (formClear.getAttribute("aria-disabled") === "true") event.preventDefault()
+    }
+    formClear.addEventListener("click", this.clearClickHandler)
   }
 }

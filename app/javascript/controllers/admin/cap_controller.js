@@ -1,13 +1,14 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["token", "tooltipTemplate"]
+  static targets = ["token", "tooltipTemplate", "status"]
   static values = {
     apiEndpoint: String,
     wasmUrl: String,
     verifyingMessage: String,
     failedMessage: String,
-    unavailableMessage: String
+    unavailableMessage: String,
+    tryAgainMessage: String
   }
 
   connect() {
@@ -53,14 +54,18 @@ export default class extends Controller {
       this.cap ||= new window.Cap({ apiEndpoint: this.apiEndpointValue })
       const result = await this.cap.solve()
 
+      if (!this.element.isConnected) return
+
       if (result?.success && result.token) {
         this.tokenTarget.value = result.token
         this.removeSubmitTooltip()
+        this.clearStatus()
         this.enableSubmit()
       } else {
         this.failed()
       }
     } catch (error) {
+      if (!this.element.isConnected) return
       console.warn("Cap verification failed", error)
       this.failed()
     } finally {
@@ -86,20 +91,52 @@ export default class extends Controller {
 
   unavailable() {
     this.disableSubmit()
-    this.showStatus(this.unavailableMessageValue, "error")
+    this.showStatus(this.unavailableMessageValue)
   }
 
   failed() {
+    this.cap?.reset()
     this.disableSubmit()
-    this.showStatus(this.failedMessageValue)
+    this.showStatus(this.failedMessageValue, {
+      statusMessage: this.tryAgainMessageValue,
+      retry: true
+    })
   }
 
-  showStatus(message) {
+  showStatus(message, { statusMessage = message, retry = false } = {}) {
+    this.renderStatus(statusMessage, { retry })
+
     const tooltip = this.ensureSubmitTooltip()
     if (!tooltip) return
 
     const messageEl = tooltip.querySelector(".tooltip-body")
     if (messageEl) messageEl.textContent = message
+  }
+
+  renderStatus(message, { retry = false } = {}) {
+    if (!this.hasStatusTarget) return
+
+    this.statusTarget.hidden = false
+    this.statusTarget.replaceChildren()
+
+    if (retry) {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = "cap-status-retry"
+      button.dataset.action = "cap#solve"
+      button.textContent = message
+      this.statusTarget.append(button)
+      return
+    }
+
+    this.statusTarget.textContent = message
+  }
+
+  clearStatus() {
+    if (!this.hasStatusTarget) return
+
+    this.statusTarget.replaceChildren()
+    this.statusTarget.hidden = true
   }
 
   ensureSubmitTooltip() {
