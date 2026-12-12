@@ -19,20 +19,20 @@ ActiveAdmin.register_page "Analytics" do
     charts = controller.analytics_charts
     sections = controller.analytics_sections
 
-    div class: "mobile-drawer", data: {
+    div class: "mobile-drawer mobile-drawer-pages", data: {
       controller: "mobile-drawer",
-      action: "keydown.esc@window->mobile-drawer#close keydown.tab@window->mobile-drawer#trapFocus keydown.shift+tab@window->mobile-drawer#trapFocus turbo:before-cache@document->mobile-drawer#closeImmediately"
+      action: "keydown.esc@window->mobile-drawer#close keydown.tab@window->mobile-drawer#trapFocus keydown.shift+tab@window->mobile-drawer#trapFocus turbo:before-cache@document->mobile-drawer#prepareCache"
     } do
       button \
         type: "button",
-        class: "mobile-drawer-btn",
+        class: "mobile-drawer-pages-btn",
         data: { "mobile-drawer-target": "trigger", action: "mobile-drawer#open" },
         aria: {
           expanded: "false",
           controls: "mobile-drawer-analytics-panel",
           label: t("active_admin.shared.sidebar_section.pages")
         } do
-        icon "square-menu", class: "mobile-drawer-btn-icon", aria_hidden: true
+        icon "square-menu", class: "icon-5", aria_hidden: true
       end
 
       div \

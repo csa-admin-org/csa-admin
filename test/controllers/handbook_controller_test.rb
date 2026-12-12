@@ -30,8 +30,9 @@ class HandbookControllerTest < ActionDispatch::IntegrationTest
     get handbook_page_path(:getting_started)
 
     assert_response :success
-    assert_select ".mobile-drawer[data-controller='mobile-drawer']" do
-      assert_select "button.mobile-drawer-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-handbook-panel']"
+    assert_select ".mobile-drawer.mobile-drawer-pages[data-controller='mobile-drawer']" do
+      assert_select "button.mobile-drawer-pages-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-handbook-panel']"
+      assert_select "button.mobile-drawer-btn", count: 0
       assert_select "#mobile-drawer-handbook-panel.mobile-drawer-panel[role='dialog'][aria-modal='true'][aria-labelledby='mobile-drawer-handbook-title'][tabindex='-1']" do
         assert_select "h3#mobile-drawer-handbook-title.admin-drawer-title"
         assert_select "button.admin-drawer-close[type='button']"

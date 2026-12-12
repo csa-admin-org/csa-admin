@@ -29,22 +29,21 @@ ActiveAdmin.register_page "Handbook" do
       end
     end
 
-    # Mobile floating menu button + modal (visible only below lg breakpoint)
-    div class: "mobile-drawer", data: {
+    # Mobile pages menu. The trigger joins the title row; the drawer still opens from the right.
+    div class: "mobile-drawer mobile-drawer-pages", data: {
       controller: "mobile-drawer",
-      action: "keydown.esc@window->mobile-drawer#close keydown.tab@window->mobile-drawer#trapFocus keydown.shift+tab@window->mobile-drawer#trapFocus turbo:before-cache@document->mobile-drawer#closeImmediately"
+      action: "keydown.esc@window->mobile-drawer#close keydown.tab@window->mobile-drawer#trapFocus keydown.shift+tab@window->mobile-drawer#trapFocus turbo:before-cache@document->mobile-drawer#prepareCache"
     } do
-      # Floating trigger button
       button \
         type: "button",
-        class: "mobile-drawer-btn",
+        class: "mobile-drawer-pages-btn",
         data: { "mobile-drawer-target": "trigger", action: "mobile-drawer#open" },
         aria: {
           expanded: "false",
           controls: "mobile-drawer-handbook-panel",
           label: t("active_admin.shared.sidebar_section.pages")
         } do
-        icon "square-menu", class: "mobile-drawer-btn-icon", aria_hidden: true
+        icon "square-menu", class: "icon-5", aria_hidden: true
       end
 
       # Modal overlay

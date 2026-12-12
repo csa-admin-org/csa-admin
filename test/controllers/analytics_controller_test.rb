@@ -126,8 +126,9 @@ class AnalyticsControllerTest < ActionDispatch::IntegrationTest
     get analytics_page_path(:memberships)
 
     assert_response :success
-    assert_select ".mobile-drawer[data-controller='mobile-drawer']" do
-      assert_select "button.mobile-drawer-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-analytics-panel']"
+    assert_select ".mobile-drawer.mobile-drawer-pages[data-controller='mobile-drawer']" do
+      assert_select "button.mobile-drawer-pages-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-analytics-panel']"
+      assert_select "button.mobile-drawer-btn", count: 0
       assert_select "#mobile-drawer-analytics-panel.mobile-drawer-panel[role='dialog'][aria-modal='true'][aria-labelledby='mobile-drawer-analytics-title'][tabindex='-1']" do
         assert_select "h3#mobile-drawer-analytics-title.admin-drawer-title"
         assert_select "button.admin-drawer-close[type='button']"

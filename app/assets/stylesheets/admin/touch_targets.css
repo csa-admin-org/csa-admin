@@ -34,6 +34,19 @@
       margin: -0.5rem;
     }
 
+    .mobile-drawer-pages-btn {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .admin-page-menu-bar {
+      min-height: 3.25rem;
+    }
+
+    .mobile-drawer-pages.is-stuck .mobile-drawer-pages-btn {
+      top: calc(var(--admin-bar-offset, 3.25rem) + 0.25rem);
+    }
+
     .admin-breadcrumb-item > a {
       display: inline-flex;
       align-items: center;

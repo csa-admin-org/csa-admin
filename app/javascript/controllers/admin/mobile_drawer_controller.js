@@ -20,6 +20,10 @@ export default class extends Controller {
     this.mediaQuery = window.matchMedia("(width < 64rem)")
     this.boundMediaChange ||= this.handleMediaChange.bind(this)
     this.mediaQuery.addEventListener("change", this.boundMediaChange)
+    if (this.element.classList.contains("mobile-drawer-pages")) {
+      this.onPageHash ||= () => requestAnimationFrame(() => this.syncStuckToTitle())
+      window.addEventListener("hashchange", this.onPageHash)
+    }
 
     // Stimulus disconnects and reconnects when the element moves. The follow-up
     // connect must not move it again.
@@ -37,6 +41,7 @@ export default class extends Controller {
     if (this.mediaQuery) {
       this.mediaQuery.removeEventListener("change", this.boundMediaChange)
     }
+    window.removeEventListener("hashchange", this.onPageHash)
     if (this.moving) return
 
     this.teardownToolbarFit()
@@ -59,6 +64,10 @@ export default class extends Controller {
 
   prepareCache() {
     this.closeImmediately()
+    if (this.element.classList.contains("mobile-drawer-pages")) {
+      this.teardownPageMenu()
+      return
+    }
     this.restoreDrawer()
   }
 
@@ -79,8 +88,13 @@ export default class extends Controller {
   }
 
   // Below 64rem the filters trigger joins the index toolbar, on the right.
-  // The controller element moves with it so the button action stays inside.
+  // Page menus join the title row. The controller element moves with the
+  // button so the action stays inside.
   relocateDrawer() {
+    if (this.element.classList.contains("mobile-drawer-pages")) {
+      this.relocatePagesDrawer()
+      return
+    }
     if (!this.element.classList.contains("mobile-drawer-filters")) return
     if (this.drawerHome) return
 
@@ -96,6 +110,7 @@ export default class extends Controller {
   }
 
   restoreDrawer() {
+    this.teardownPageMenu()
     if (!this.drawerHome) return
 
     this.teardownToolbarFit()
@@ -105,6 +120,147 @@ export default class extends Controller {
     this.drawerNext = null
     this.moving = true
     home.insertBefore(this.element, next)
+  }
+
+  // The pages trigger lives in the title row. After the title scrolls away,
+  // the same button pins to a slim bar under the header.
+  relocatePagesDrawer() {
+    const titleRow = document.querySelector(".admin-page-title-row")
+    if (!titleRow) return
+
+    if (!titleRow.contains(this.element)) {
+      if (!this.drawerHome) {
+        this.drawerHome = this.element.parentElement
+        this.drawerNext = this.element.nextSibling
+      }
+      this.moving = true
+      titleRow.append(this.element)
+    }
+
+    this.watchPageTitle()
+  }
+
+  watchPageTitle() {
+    if (!this.mediaQuery?.matches) return
+
+    const title = document.querySelector(".admin-page-title")
+    if (!title) return
+
+    this.syncAdminBarOffset()
+    this.watchAdminBar()
+
+    const rootMargin = `-${this.adminBarHeight()}px 0px 0px 0px`
+    if (this.titleObserver && this.titleRootMargin === rootMargin) return
+
+    this.titleObserver?.disconnect()
+    this.titleRootMargin = rootMargin
+    this.titleObserver = new IntersectionObserver(
+      ([entry]) => {
+        this.onTitleIntersection(entry)
+      },
+      { rootMargin, threshold: 0 }
+    )
+    this.titleObserver.observe(title)
+    this.syncStuckToTitle()
+  }
+
+  watchAdminBar() {
+    if (this.adminBarObserver) return
+
+    const adminBar = document.querySelector(".admin-bar")
+    if (!adminBar) return
+
+    this.adminBarObserver = new ResizeObserver(() => {
+      this.syncAdminBarOffset()
+      this.watchPageTitle()
+    })
+    this.adminBarObserver.observe(adminBar)
+  }
+
+  onTitleIntersection(entry) {
+    if (!this.mediaQuery?.matches) return
+
+    const barHeight = this.adminBarHeight()
+    const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.bottom <= barHeight + 1
+    this.toggleMenuBar(scrolledPast)
+  }
+
+  // Hash jumps from the open drawer used to scroll while the body was
+  // scroll-locked, so the title observer never moved the bar into place.
+  syncStuckToTitle() {
+    if (!this.element.classList.contains("mobile-drawer-pages")) return
+    if (!this.mediaQuery?.matches) return
+
+    const title = document.querySelector(".admin-page-title")
+    if (!title) return
+
+    this.toggleMenuBar(title.getBoundingClientRect().bottom <= this.adminBarHeight() + 1)
+  }
+
+  toggleMenuBar(stuck) {
+    this.element.classList.toggle("is-stuck", stuck)
+    if (!stuck) {
+      if (this.menuBar) this.menuBar.hidden = true
+      return
+    }
+
+    const bar = this.ensureMenuBar()
+    this.syncAdminBarOffset()
+    this.syncMenuBarTitle()
+    bar.hidden = false
+  }
+
+  ensureMenuBar() {
+    if (this.menuBar?.isConnected) return this.menuBar
+
+    const bar = document.createElement("div")
+    bar.className = "admin-page-menu-bar"
+    bar.hidden = true
+
+    const label = document.createElement("p")
+    label.className = "admin-page-menu-bar-title"
+    label.setAttribute("aria-hidden", "true")
+    bar.append(label)
+
+    const header = document.querySelector(".admin-page-header")
+    if (header) header.after(bar)
+    else document.querySelector(".admin-main")?.prepend(bar)
+
+    this.menuBar = bar
+    this.menuBarTitle = label
+    this.syncAdminBarOffset()
+    return bar
+  }
+
+  syncMenuBarTitle() {
+    if (!this.menuBarTitle) return
+
+    const text = document.querySelector(".admin-page-title")?.textContent || ""
+    this.menuBarTitle.textContent = text.replace(/\s+/g, " ").trim()
+  }
+
+  syncAdminBarOffset() {
+    document.body.style.setProperty("--admin-bar-offset", `${this.adminBarHeight()}px`)
+  }
+
+  adminBarHeight() {
+    const bar = document.querySelector(".admin-bar")
+    return bar ? Math.round(bar.getBoundingClientRect().height) : 0
+  }
+
+  teardownPageMenu() {
+    this.element.classList.remove("is-stuck")
+    this.titleObserver?.disconnect()
+    this.titleObserver = null
+    this.titleRootMargin = null
+    this.adminBarObserver?.disconnect()
+    this.adminBarObserver = null
+    this.menuBar?.remove()
+    this.menuBar = null
+    this.menuBarTitle = null
+    if (this.element.classList.contains("mobile-drawer-pages")) {
+      document.body.style.removeProperty("--admin-bar-offset")
+    }
   }
 
   watchToolbarFit() {
@@ -258,8 +414,41 @@ export default class extends Controller {
     }
   }
 
-  navigate() {
+  navigate(event) {
+    const hash = this.samePageHash(event)
+    if (hash && this.element.classList.contains("mobile-drawer-pages")) {
+      event.preventDefault()
+      this.closeImmediately()
+      this.scrollToPageHash(hash)
+      return
+    }
+
     this.close(null, { restoreFocus: false })
+  }
+
+  samePageHash(event) {
+    const link = event?.target?.closest?.("a")
+    if (!link?.href) return null
+
+    const url = new URL(link.href, window.location.href)
+    if (url.pathname !== window.location.pathname || url.hash.length < 2) return null
+    return url.hash
+  }
+
+  scrollToPageHash(hash) {
+    let id = hash.slice(1)
+    try {
+      id = decodeURIComponent(id)
+    } catch {
+      // Keep the raw fragment when it is not valid encoding.
+    }
+
+    const target = document.getElementById(id)
+    if (!target) return
+
+    if (window.location.hash !== hash) history.pushState(null, "", hash)
+    target.scrollIntoView({ block: "start" })
+    this.syncStuckToTitle()
   }
 
   restoreFocus() {

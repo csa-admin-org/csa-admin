@@ -1,38 +1,31 @@
 @layer components {
-  /* Shared mobile drawer: floating button + slide-in panel */
+  /* Shared mobile drawer. Filters and page menus use an outline trigger; the panel still slides in from the right. */
   .mobile-drawer {
     @media (width >= 64rem) {
       display: none;
     }
   }
 
-  .mobile-drawer-btn {
-    position: fixed;
-    right: 1.25rem;
-    z-index: 40;
+  /* Page menu (handbook, analytics) sits on the right of the title row. */
+  .mobile-drawer-pages {
     display: flex;
-    width: 3rem;
-    height: 3rem;
+    flex-shrink: 0;
     align-items: center;
-    justify-content: center;
-    border-radius: 0.75rem;
-    background-color: var(--color-green-600);
-    color: var(--color-white);
-    box-shadow:
-      0 10px 15px -3px rgb(0 0 0 / 0.1),
-      0 4px 6px -4px rgb(0 0 0 / 0.1);
-    bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+    margin-inline-start: auto;
 
-    &:active {
-      background-color: var(--color-green-700);
+    @media (width >= 64rem) {
+      display: none;
+    }
+  }
+
+  @media (width < 64rem) {
+    .admin-page-title-row:has(> .mobile-drawer-pages) {
+      flex-wrap: nowrap;
+      align-items: center;
     }
 
-    &:where(.dark, .dark *) {
-      background-color: var(--color-green-600);
-
-      &:active {
-        background-color: var(--color-green-700);
-      }
+    .admin-page-title-row:has(> .mobile-drawer-pages) > .admin-page-title {
+      flex: 1 1 auto;
     }
   }
 
@@ -85,7 +78,8 @@
     }
   }
 
-  .mobile-drawer-filters-btn {
+  .mobile-drawer-filters-btn,
+  .mobile-drawer-pages-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -93,17 +87,8 @@
     border: 1px solid var(--color-gray-200);
     border-radius: var(--radius-md);
     background-color: var(--color-white);
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 500;
     color: var(--color-gray-900);
     white-space: nowrap;
-
-    @media (width < 40rem) {
-      padding: 0.375rem 0.5rem;
-      font-size: 0.8125rem;
-    }
 
     &:hover {
       background-color: var(--color-gray-100);
@@ -140,6 +125,66 @@
         color: var(--color-green-400);
       }
     }
+  }
+
+  .mobile-drawer-filters-btn {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+
+    @media (width < 40rem) {
+      padding: 0.375rem 0.5rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  .mobile-drawer-pages-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    padding: 0;
+  }
+
+  /* Once the page title has left the viewport, keep the menu reachable. */
+  .admin-page-menu-bar {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0;
+    top: var(--admin-bar-offset, 3.25rem);
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-canvas-admin);
+    padding-inline-start: var(--admin-inline);
+    padding-inline-end: calc(var(--admin-inline) + 2.75rem + 0.75rem);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
+
+    &:where(.dark, .dark *) {
+      box-shadow: none;
+    }
+
+    @media (width >= 64rem) {
+      display: none;
+    }
+  }
+
+  .admin-page-menu-bar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .mobile-drawer-pages.is-stuck .mobile-drawer-pages-btn {
+    position: fixed;
+    z-index: 41;
+    top: calc(var(--admin-bar-offset, 3.25rem) + 0.375rem);
+    inset-inline-end: var(--admin-inline);
   }
 
   /* Hide the sidebar pages panel on mobile (it's in the drawer instead) */

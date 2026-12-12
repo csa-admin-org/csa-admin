@@ -43,6 +43,13 @@
     scroll-margin-top: 6rem;
   }
 
+  /* Clear the sticky header and the pages menu bar on narrow screens. */
+  @media (width < 64rem) {
+    .analytics-charts .settings-anchor {
+      scroll-margin-top: calc(var(--admin-bar-offset, 4rem) + 4rem);
+    }
+  }
+
   .analytics-chart {
     position: relative;
     width: 100%;
