@@ -65,7 +65,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     get invoice_path(invoice)
 
     assert_response :success
-    assert_select ".table-more a[href='#{mail_deliveries_path(mailable_type: "Invoice", mailable_id: invoice.id)}'][title='show more']"
+    assert_select ".table-more a.table-more-link[href='#{mail_deliveries_path(mailable_type: "Invoice", mailable_id: invoice.id)}']", text: "Show all"
   end
 
   test "pdf action stays on show while the PDF is stale" do

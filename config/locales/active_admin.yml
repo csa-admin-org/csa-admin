@@ -2584,6 +2584,12 @@ _:
             _de: "%{count} stornierte"
             _it: "%{count} annullati"
             _nl: "%{count} geannuleerd"
+        paid_over_total:
+          _en: Paid / Total
+          _fr: Payé / Total
+          _de: Bezahlt / Gesamt
+          _it: Pagato / Totale
+          _nl: Betaald / Totaal
         payment_matching:
           _en: Payments are imported nightly. Only transfers with this reference are matched.
           _fr: Les paiements sont importés chaque nuit. Seuls les virements avec cette référence sont rapprochés.

@@ -70,7 +70,7 @@
 
     &.btn-light {
       font-weight: 400;
-      color: var(--color-gray-400);
+      color: var(--color-ink-muted);
     }
   }
 
@@ -175,15 +175,15 @@
   a.btn[data-turbo-method="delete"],
   .actions input[type="submit"],
   .actions button {
-    border: 1px solid var(--color-green-500);
-    background-color: var(--color-green-500);
+    border: 1px solid var(--color-accent-strong);
+    background-color: var(--color-accent-strong);
     padding-inline: 1rem;
     font-weight: 700;
     color: var(--color-white);
 
     &:hover {
-      border-color: var(--color-green-600);
-      background-color: var(--color-green-600);
+      border-color: var(--color-green-700);
+      background-color: var(--color-green-700);
       color: var(--color-white);
     }
 
@@ -192,28 +192,24 @@
     }
 
     &:where(.dark, .dark *) {
-      border-color: var(--color-green-600);
-      background-color: var(--color-green-600);
-      color: var(--color-white);
-
       &:hover {
-        border-color: var(--color-green-700);
-        background-color: var(--color-green-700);
+        border-color: var(--color-green-800);
+        background-color: var(--color-green-800);
         color: var(--color-white);
       }
 
       &:focus-visible {
-        box-shadow: 0 0 0 4px var(--color-green-800);
+        box-shadow: 0 0 0 4px var(--color-green-900);
       }
     }
 
     &.destructive {
-      border: 1px solid var(--color-red-500);
-      background-color: var(--color-red-500);
+      border: 1px solid var(--color-red-600);
+      background-color: var(--color-red-600);
 
       &:hover {
-        border-color: var(--color-red-600);
-        background-color: var(--color-red-600);
+        border-color: var(--color-red-700);
+        background-color: var(--color-red-700);
       }
 
       &:focus-visible {

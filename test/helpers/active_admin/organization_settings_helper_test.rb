@@ -19,6 +19,13 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     assert_not organization_setting_section_editable?(section)
   end
 
+  test "bank connection panel title tags missing connection as unconfigured" do
+    html = organization_setting_section_panel_title(:bank_connection)
+
+    assert_includes html, 'data-status="unconfigured"'
+    assert_includes html, I18n.t("active_admin.resources.organization.not_configured")
+  end
+
   test "active EBICS connection display exposes protocol and compact health only" do
     org(country_code: "CH", features: [], sepa_creditor_identifier: nil)
     connection = BankConnection.create!(

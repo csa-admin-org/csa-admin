@@ -380,7 +380,7 @@ ActiveAdmin.register Member do
             table_for(invoices.limit(10), class: "table-auto", row_html: ->(invoice) { { class: invoice.canceled? ? "row-canceled" : "" } }) do
               column(:id, class: "") { |i| auto_link i, i.id, data: { "table-row-action": "show" } }
               column(:date, class: "text-right") { |i| l(i.date, format: :number) }
-              column(:amount, class: "text-right") { |i|
+              column(t(".paid_over_total"), class: "text-right is-nowrap") { |i|
                 content_tag(:span, class: "row-actions") do
                 [
                     i.canceled? ? content_tag(:span, "– /", class: "text-sm is-nowrap") : content_tag(:span, "#{ccur(i, :paid_amount, unit: false)} /", class: "text-sm is-nowrap is-muted"),

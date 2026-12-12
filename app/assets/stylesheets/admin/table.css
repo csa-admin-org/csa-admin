@@ -335,11 +335,7 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-style: italic;
-    color: var(--color-gray-400);
-
-    &:where(.dark, .dark *) {
-      color: color-mix(in oklch, var(--color-gray-400) 70%, transparent);
-    }
+    color: var(--color-ink-muted);
   }
 
   .data-table {
@@ -853,6 +849,11 @@
     margin-top: 0.5rem;
     display: flex;
     justify-content: center;
+  }
+
+  .table-more-link {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 
   .row-next {

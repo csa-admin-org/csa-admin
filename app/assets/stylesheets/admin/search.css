@@ -59,9 +59,11 @@
   mark {
     border-radius: 0.125rem;
     background-color: var(--color-yellow-200);
+    color: inherit;
 
     &:where(.dark, .dark *) {
       background-color: color-mix(in oklch, var(--color-yellow-400) 30%, transparent);
+      color: var(--color-yellow-100);
     }
   }
 

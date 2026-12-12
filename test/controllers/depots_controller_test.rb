@@ -51,6 +51,22 @@ class DepotsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, I18n.t("active_admin.filters.labels.with_map_coordinates", locale: admins(:super).language)
   end
 
+  test "depot show and edit coordinate map pass dark MapLibre style URL" do
+    org(features: Current.org.features | [ :maps ], maps_style: "positron")
+    depot = depots(:farm)
+    depot.update_columns(latitude: 46.992979, longitude: 6.931932)
+    login admins(:super)
+
+    get depot_path(depot)
+    assert_response :success
+    assert_select "[data-controller='depot-coordinate-map'][data-depot-coordinate-map-style-url-value='https://tiles.openfreemap.org/styles/positron'][data-depot-coordinate-map-dark-style-url-value='https://tiles.openfreemap.org/styles/dark']"
+
+    org(maps_style: "fiord")
+    get edit_depot_path(depot)
+    assert_response :success
+    assert_select "[data-controller='depot-coordinate-map'][data-depot-coordinate-map-style-url-value='https://tiles.openfreemap.org/styles/fiord'][data-depot-coordinate-map-dark-style-url-value='https://tiles.openfreemap.org/styles/fiord']"
+  end
+
   test "manual depot geocoding is only available when maps are enabled" do
     org(features: Current.org.features - [ :maps ])
     login admins(:super)

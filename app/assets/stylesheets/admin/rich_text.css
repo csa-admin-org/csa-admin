@@ -114,8 +114,14 @@
       margin-bottom: 1rem;
     }
 
+    hr {
+      border: 0;
+      border-top: 1px solid var(--color-line);
+      margin-block: 1.5rem;
+    }
+
     blockquote {
-      border: 0 solid var(--color-gray-300);
+      border: 0 solid var(--color-line);
       border-inline-start-width: 0.25em;
       font-style: italic;
       margin-block: 1rem;
@@ -131,7 +137,7 @@
 
     th,
     td {
-      border: 1px solid var(--color-gray-300);
+      border: 1px solid var(--color-line);
       padding: 0.5rem;
       text-align: start;
       vertical-align: top;
@@ -139,8 +145,12 @@
 
     th,
     .lexxy-content__table-cell--header {
-      background-color: var(--color-gray-100);
+      background-color: var(--color-fill);
       font-weight: 500;
+
+      &:where(.dark, .dark *) {
+        background-color: var(--color-fill-muted);
+      }
     }
 
     /* Filename captions stay hidden. */
@@ -216,7 +226,7 @@ lexxy-editor .horizontal-divider {
 }
 
 lexxy-editor .horizontal-divider hr {
-  border-block-end-color: var(--color-gray-300);
+  border-block-end-color: var(--color-line);
   inline-size: 100%;
 }
 
@@ -381,17 +391,22 @@ lexxy-editor .lexxy-alternative-text-dialog button {
 
 lexxy-editor .lexxy-alternative-text-dialog__save,
 lexxy-editor .lexxy-editor__toolbar-dropdown--link button[value="link"] {
-  border: 1px solid var(--color-green-500);
-  background-color: var(--color-green-500);
+  border: 1px solid var(--color-accent-strong);
+  background-color: var(--color-accent-strong);
   font-weight: 700;
   color: var(--color-white);
 }
 
 lexxy-editor .lexxy-alternative-text-dialog__save:hover,
 lexxy-editor .lexxy-editor__toolbar-dropdown--link button[value="link"]:hover {
-  border-color: var(--color-green-600);
-  background-color: var(--color-green-600);
+  border-color: var(--color-green-700);
+  background-color: var(--color-green-700);
   color: var(--color-white);
+
+  &:where(.dark, .dark *) {
+    border-color: var(--color-green-800);
+    background-color: var(--color-green-800);
+  }
 }
 
 lexxy-editor .lexxy-editor__toolbar-dropdown--link [data-dropdown-panel] {

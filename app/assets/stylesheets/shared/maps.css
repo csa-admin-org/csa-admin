@@ -1,0 +1,93 @@
+@layer components {
+  .maplibregl-marker {
+    cursor: pointer;
+  }
+
+  .maplibregl-ctrl-attrib {
+    opacity: 0.65;
+    border-top-left-radius: 0.35rem;
+    font-size: 0.65rem;
+  }
+}
+
+/* Unlayered so MapLibre overrides beat the dynamically loaded maplibre-gl.css. */
+:is(.depot-map, .depot-coordinate-map) {
+  .maplibregl-popup-content {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+
+    &:where(.dark, .dark *) {
+      border: 1px solid var(--color-line);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+    }
+  }
+
+  .maplibregl-popup-close-button {
+    &:where(.dark, .dark *) {
+      color: var(--color-ink-muted);
+
+      &:hover {
+        background-color: transparent;
+        color: var(--color-ink);
+      }
+    }
+  }
+
+  .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-bottom-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-top-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-right-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+    &:where(.dark, .dark *) {
+      border-left-color: var(--color-surface);
+    }
+  }
+
+  .maplibregl-ctrl-group {
+    &:where(.dark, .dark *) {
+      background-color: var(--color-surface);
+      box-shadow: 0 0 0 1px var(--color-line);
+
+      button + button {
+        border-top-color: var(--color-line);
+      }
+
+      button:not(:disabled):hover {
+        background-color: var(--color-fill-muted);
+      }
+
+      button .maplibregl-ctrl-icon {
+        filter: invert(1);
+      }
+    }
+  }
+
+  .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in oklch, var(--color-surface) 85%, transparent);
+      color: var(--color-ink-muted);
+
+      a {
+        color: var(--color-ink-soft);
+      }
+    }
+  }
+}

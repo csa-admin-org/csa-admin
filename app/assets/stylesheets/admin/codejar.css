@@ -82,14 +82,10 @@
 .codejar-linenumber {
   position: relative;
   top: 0;
-  color: var(--color-gray-400) !important;
+  color: var(--color-ink-muted) !important;
   padding-right: 0.5rem;
   text-align: right;
   user-select: none;
-
-  &:where(.dark, .dark *) {
-    color: var(--color-gray-500) !important;
-  }
 }
 
 .codejar-editor .token.comment,

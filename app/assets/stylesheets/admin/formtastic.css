@@ -44,8 +44,8 @@
       color: var(--color-red-800);
 
       &:where(.dark, .dark *) {
-        border-color: var(--color-red-300);
-        background-color: var(--color-red-800);
+        border-color: color-mix(in oklch, var(--color-red-400) 45%, transparent);
+        background-color: var(--color-red-950);
         color: var(--color-red-300);
       }
 
@@ -705,17 +705,16 @@
 
     .actions.is-stuck > ol {
       margin-inline: -1.25rem;
-      border-top-left-radius: 0.75rem;
-      background-color: #fcfefc;
+      border-start-start-radius: 0.75rem;
+      background-color: var(--color-canvas-admin);
       padding: 0.625rem;
       padding-inline: 1.25rem;
       box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
 
       &:where(.dark, .dark *) {
         border-top-width: 1px;
-        border-left-width: 1px;
+        border-inline-start-width: 1px;
         border-color: var(--color-gray-800);
-        background-color: #030712;
         box-shadow: 0 -4px 16px rgb(0 0 0 / 40%);
       }
     }

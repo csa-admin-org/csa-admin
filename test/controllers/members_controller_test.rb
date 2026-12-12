@@ -201,6 +201,16 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "td", text: I18n.l(2.hours.ago, format: :medium)
   end
 
+  test "show member invoices panel labels the paid over total column" do
+    member = members(:john)
+    login admins(:super)
+
+    get member_path(member)
+
+    assert_response :success
+    assert_select "th", text: I18n.t("active_admin.resource.show.paid_over_total", locale: admins(:super).language)
+  end
+
   test "show still offers reactivate for a hard bounce" do
     member = members(:john)
     suppression = suppress_email(member.emails_array.first)

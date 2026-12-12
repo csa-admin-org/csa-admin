@@ -65,6 +65,7 @@
     }
 
     /* Yellow statuses - warning/attention */
+    &[data-status="open"],
     &[data-status="support"],
     &[data-status="required"],
     &[data-status="future"],
@@ -143,10 +144,7 @@
     &[data-status="bounced"],
     &[data-status="spam_complaint"],
     &[data-status="invalid_address"],
-    &[data-status="no"],
-    &[data-status="disabled"],
     &[data-status="failed"],
-    &[data-status="open"],
     &[data-status="errored"],
     &[data-status="rejected"] {
       background-color: var(--color-red-100);
@@ -161,6 +159,8 @@
     }
 
     /* Grey/Neutral statuses - inactive/disabled */
+    &[data-status="no"],
+    &[data-status="disabled"],
     &[data-status="canceled"],
     &[data-status="absent"],
     &[data-status="hidden"],

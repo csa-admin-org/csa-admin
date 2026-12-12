@@ -81,9 +81,7 @@ module ActiveAdmin::OrganizationSettingsHelper
     content_tag(:span, class: "cluster") do
       safe_join([
         title,
-        organization_settings_status_tag(
-          I18n.t("active_admin.resources.organization.not_configured"),
-          status: :disabled)
+        organization_settings_missing_status_tag
       ])
     end
   end

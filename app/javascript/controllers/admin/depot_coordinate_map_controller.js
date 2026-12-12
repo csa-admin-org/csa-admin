@@ -20,6 +20,7 @@ export default class extends Controller {
     geocodeUnavailableMessage: String,
     markerTitle: String,
     styleUrl: String,
+    darkStyleUrl: String,
     locale: Object,
     scriptUrl: String,
     stylesheetUrl: String,
@@ -36,6 +37,7 @@ export default class extends Controller {
         if (this.disconnected || !this.hasMapTarget) return
 
         this.initializeMap()
+        this.observeTheme()
       })
       .catch((error) => this.showUnavailable(error))
   }
@@ -44,6 +46,8 @@ export default class extends Controller {
     this.disconnected = true
     this.abortController?.abort()
     this.abortController = null
+    this.themeObserver?.disconnect()
+    this.themeObserver = null
     this.marker?.remove()
     this.marker = null
     this.map?.remove()
@@ -52,10 +56,11 @@ export default class extends Controller {
 
   initializeMap() {
     const position = this.currentPosition
+    this.currentStyleUrl = this.activeStyleUrl
 
     this.map = new window.maplibregl.Map({
       container: this.mapTarget,
-      style: this.styleUrlValue,
+      style: this.currentStyleUrl,
       center: position || [0, 0],
       zoom: position ? PICKER_ZOOM : 1,
       attributionControl: false,
@@ -81,6 +86,29 @@ export default class extends Controller {
     } else {
       this.showEmpty()
     }
+  }
+
+  observeTheme() {
+    this.themeObserver = new MutationObserver(() => this.syncTheme())
+    this.themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    })
+  }
+
+  syncTheme() {
+    const nextStyleUrl = this.activeStyleUrl
+    if (this.map && nextStyleUrl && nextStyleUrl !== this.currentStyleUrl) {
+      this.currentStyleUrl = nextStyleUrl
+      this.map.setStyle(nextStyleUrl)
+    }
+  }
+
+  get activeStyleUrl() {
+    if (document.documentElement.classList.contains("dark") && this.hasDarkStyleUrlValue) {
+      return this.darkStyleUrlValue
+    }
+    return this.styleUrlValue
   }
 
   bindInputs() {

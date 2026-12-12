@@ -51,7 +51,7 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#bank_connection .panel-title", text: /#{I18n.t("active_admin.resource.form.bank_connection")}/
-    assert_select "#bank_connection .panel-title .status-tag[data-status='disabled']", text: I18n.t("active_admin.resources.organization.not_configured")
+    assert_select "#bank_connection .panel-title .status-tag[data-status='unconfigured']", text: I18n.t("active_admin.resources.organization.not_configured")
     assert_select "#bank_connection a[href='#{new_bank_connection_path}']", false
     assert_not_includes response.body, edit_organization_path(:bank_connection)
   end
