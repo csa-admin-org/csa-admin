@@ -54,15 +54,15 @@ ActiveAdmin.register Shop::Order do
     title
   } do
     selectable_column(class: "w-px") if params[:scope].in?([ nil, "pending" ])
-    column :id
-    column :created_at, ->(order) { l(order.date, format: :number) }, class: "text-right"
+    column :id, class: "col-secondary"
+    column :created_at, ->(order) { l(order.date, format: :number) }, class: "text-right col-secondary"
     column :member, sortable: "members.name"
     if params.dig(:q, :_delivery_gid_eq).present?
-      column :depot, sortable: "depots.name"
+      column :depot, sortable: "depots.name", class: "col-secondary"
     else
-      column :delivery, ->(order) { auto_link order.delivery, order.delivery.display_name  }, sortable: "delivery_id"
+      column :delivery, ->(order) { auto_link order.delivery, order.delivery.display_name  }, sortable: "delivery_id", class: "col-secondary"
     end
-    column :amount, ->(order) { cur(order.amount, unit: false) }, class: "text-right"
+    column :amount, ->(order) { cur(order.amount, unit: false) }, class: "text-right tabular-nums"
     column :state, class: "text-right" do |order|
       if order.group_invoice? && order.pending?
         tooltip("shop-order-#{order.id}-period", group_invoice_waiting_tooltip(order)) do
@@ -73,7 +73,7 @@ ActiveAdmin.register Shop::Order do
         aligned_status_tag(order.state, label: order.state_i18n_name)
       end
     end
-    actions do |order|
+    actions class: "col-secondary" do |order|
       text_node link_to(new_shop_order_path(shop_order_id: order.id), title: t(".duplicate")) {
         icon "copy", class: "icon-5"
       }

@@ -3,9 +3,11 @@
 @layer components {
   .tooltip {
     position: fixed;
+    top: 0;
+    left: 0;
     z-index: 50;
     width: max-content;
-    max-width: 24rem;
+    max-width: min(24rem, calc(100vw - 1rem));
     border-radius: 0.5rem;
     background-color: var(--color-gray-900);
     padding: 0.5rem 0.75rem;
@@ -16,6 +18,7 @@
     text-wrap: pretty;
     color: var(--color-white);
     visibility: hidden;
+    pointer-events: none;
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
     opacity: 0;
     transition: opacity 150ms;
@@ -26,6 +29,7 @@
 
     &.is-visible {
       visibility: visible;
+      pointer-events: auto;
       opacity: 1;
     }
   }

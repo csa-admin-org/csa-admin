@@ -65,17 +65,17 @@ ActiveAdmin.register Invoice do
       [ :csv ]
     end
    } do
-    column :id
+    column :id, class: "col-secondary"
     column :date, ->(i) { l i.date, format: :number }, class: "text-right tabular-nums"
     column :member, sortable: "members.name"
     if feature?("local_currency")
-      column :currency_code
+      column :currency_code, class: "col-secondary"
     end
     column :amount, ->(invoice) { ccur(invoice, :amount, unit: false) }, class: "text-right tabular-nums"
-    column :paid_amount, ->(invoice) { invoice.canceled? ? "–" : ccur(invoice, :paid_amount, unit: false) }, class: "text-right tabular-nums"
-    column :overdue_notices_count, ->(invoice) { invoice.sepa? ? "–" : invoice.overdue_notices_count }, class: "text-right"
+    column :paid_amount, ->(invoice) { invoice.canceled? ? "–" : ccur(invoice, :paid_amount, unit: false) }, class: "text-right tabular-nums col-secondary"
+    column :overdue_notices_count, ->(invoice) { invoice.sepa? ? "–" : invoice.overdue_notices_count }, class: "text-right col-secondary"
     column :state, ->(invoice) { aligned_status_tag(invoice.state) }, class: "text-right"
-    actions do |invoice|
+    actions class: "col-secondary" do |invoice|
       link_to_invoice_pdf(invoice)
     end
   end

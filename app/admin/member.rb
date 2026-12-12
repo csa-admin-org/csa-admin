@@ -58,7 +58,7 @@ ActiveAdmin.register Member do
   filter :balance_amount, as: :numeric
 
   index do
-    column :id
+    column :id, class: "col-secondary"
     if params[:scope] == "waiting"
       column "#", ->(member) { waiting_member_position(member) },
         sortable: :waiting_started_at,
@@ -95,7 +95,7 @@ ActiveAdmin.register Member do
       column :city, ->(member) { display_member_city_with_zip(member) }
     end
     column :state, ->(member) { aligned_status_tag(member.state) }, class: "text-right"
-    actions
+    actions class: "col-secondary"
   end
 
   csv do

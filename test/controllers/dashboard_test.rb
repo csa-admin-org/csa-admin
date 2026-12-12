@@ -282,7 +282,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".mobile-drawer-filters[data-controller='mobile-drawer']" do
-      assert_select "button.mobile-drawer-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-filters-panel']"
+      assert_select "button.mobile-drawer-filters-btn[type='button'][aria-expanded='false'][aria-controls='mobile-drawer-filters-panel']"
       assert_select "#mobile-drawer-filters-panel.mobile-drawer-panel[role='dialog'][aria-modal='true'][aria-labelledby='mobile-drawer-filters-title'][tabindex='-1']" do
         assert_select "h3#mobile-drawer-filters-title.admin-drawer-title"
         assert_select "button.admin-drawer-close[type='button']"

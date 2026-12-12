@@ -35,18 +35,18 @@ ActiveAdmin.register Delivery do
     if future_fiscal_year_filter? || (feature?("shop") && coming_delivery_scope?)
       selectable_column(class: "w-px")
     end
-    column "#", ->(delivery) { delivery_number_tag(delivery) }, class: "w-px text-right"
-    column t("delivery.cweek_label"), ->(delivery) { delivery_cweek_tag(delivery) }, class: "w-px text-right"
+    column "#", ->(delivery) { delivery_number_tag(delivery) }, class: "w-px text-right col-secondary"
+    column t("delivery.cweek_label"), ->(delivery) { delivery_cweek_tag(delivery) }, class: "w-px text-right col-secondary"
     column :date, ->(delivery) { l(delivery.date, format: :medium).upcase_first }, class: "text-right is-nowrap"
     if BasketComplement.kept.any?
-      column(:basket_complements) { |d| d.basket_complements.map(&:name).to_sentence }
+      column(:basket_complements, class: "col-secondary") { |d| d.basket_complements.map(&:name).to_sentence }
     end
     if feature?("shop")
       column :shop, ->(delivery) {
         aligned_status_tag(delivery.shop_configured_open?)
       }, class: "text-right w-px"
     end
-    actions class: "w-px" do |delivery|
+    actions class: "w-px col-secondary" do |delivery|
       icon_file_links(
         icon_file_link(:csv, baskets_path(q: { delivery_id_eq: delivery.id }, format: :csv), size: 5, title: Delivery.human_attribute_name(:summary)),
         icon_file_link(:xlsx, delivery_path(delivery, format: :xlsx), size: 5, title: Delivery.human_attribute_name(:summary)),

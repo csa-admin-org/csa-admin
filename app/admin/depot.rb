@@ -34,10 +34,10 @@ ActiveAdmin.register Depot do
   includes :memberships, :delivery_cycles
   index do
     selectable_column(class: "w-px")
-    column :id
+    column :id, class: "col-secondary"
     column :name, ->(d) { display_name_with_public_name(d) }, sortable: true
     if DepotGroup.any?
-      column :group
+      column :group, class: "col-secondary"
     end
     if Depot.prices?
       column :price, ->(d) { cur(d.price, precision: 3) }, class: "text-right tabular-nums is-nowrap"
@@ -49,13 +49,13 @@ ActiveAdmin.register Depot do
             delivery_cycle_link(cycle)
           }.join.html_safe
         end
-      }, class: "text-right"
+      }, class: "text-right col-secondary"
     end
     column :visible, ->(d) { aligned_status_tag(d.visible?) }, class: "text-right"
     if Current.org.feature?("maps")
-      column t("active_admin.resources.depot.map"), ->(d) { aligned_status_tag(d.maps_visible?) }, class: "text-right"
+      column t("active_admin.resources.depot.map"), ->(d) { aligned_status_tag(d.maps_visible?) }, class: "text-right col-secondary"
     end
-    actions
+    actions class: "col-secondary"
   end
 
   member_action :move_to, method: :patch do

@@ -74,11 +74,31 @@
     }
   }
 
-  /* Filters: stack above handbook button when both are present on the same page */
-  .admin-grid:has(.mobile-drawer:not(.mobile-drawer-filters))
-    .mobile-drawer-filters
-    .mobile-drawer-btn {
-    bottom: max(5rem, calc(3.75rem + env(safe-area-inset-bottom, 0px)));
+  /* Inline mobile filters trigger above the index table (never floats over rows) */
+  .mobile-drawer-filters {
+    order: -1;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -0.5rem;
+    margin-bottom: -0.25rem;
+
+    @media (width >= 64rem) {
+      display: none;
+    }
+  }
+
+  .mobile-drawer-filters-btn {
+    gap: 0.375rem;
+
+    &.is-active {
+      border-color: var(--color-green-500);
+      color: var(--color-green-700);
+
+      &:where(.dark, .dark *) {
+        border-color: var(--color-green-600);
+        color: var(--color-green-400);
+      }
+    }
   }
 
   /* Hide the sidebar pages panel on mobile (it's in the drawer instead) */

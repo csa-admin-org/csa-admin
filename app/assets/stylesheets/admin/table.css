@@ -148,6 +148,31 @@
   .index-as-table {
     position: relative;
     overflow-x: auto;
+    background-image:
+      linear-gradient(to right, var(--color-surface), var(--color-surface)),
+      linear-gradient(to right, var(--color-surface), var(--color-surface)),
+      linear-gradient(to right, rgb(0 0 0 / 0.12), transparent),
+      linear-gradient(to left, rgb(0 0 0 / 0.12), transparent);
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-repeat: no-repeat;
+    background-size:
+      1.25rem 100%,
+      1.25rem 100%,
+      0.75rem 100%,
+      0.75rem 100%;
+    background-attachment: local, local, scroll, scroll;
+
+    &:where(.dark, .dark *) {
+      background-image:
+        linear-gradient(to right, var(--color-surface), var(--color-surface)),
+        linear-gradient(to right, var(--color-surface), var(--color-surface)),
+        linear-gradient(to right, rgb(0 0 0 / 0.45), transparent),
+        linear-gradient(to left, rgb(0 0 0 / 0.45), transparent);
+    }
   }
 
   .data-table {
@@ -362,14 +387,6 @@
       line-height: 1.5rem;
     }
 
-    :where(tbody > tr > td a) {
-      white-space: nowrap;
-
-      @media (width >= 48rem) {
-        white-space: normal;
-      }
-    }
-
     tbody tr {
       border-style: dotted;
     }
@@ -414,28 +431,55 @@
 
     .data-table :where(thead > tr > th) {
       background-color: transparent;
-      padding-inline: 0.75rem;
-      font-size: 1.125rem;
-      line-height: 1.75rem;
-      font-weight: 500;
+      padding-inline: 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      font-weight: 600;
       white-space: nowrap;
+
+      @media (width >= 40rem) {
+        padding-inline: 0.625rem;
+        font-size: 1rem;
+        line-height: 1.5rem;
+        font-weight: 500;
+      }
+
+      @media (width >= 64rem) {
+        padding-inline: 0.75rem;
+        font-size: 1.125rem;
+        line-height: 1.75rem;
+      }
     }
 
     .data-table :where(tbody > tr > td) {
-      padding-inline: 0.75rem;
+      padding-inline: 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+
+      @media (width >= 40rem) {
+        padding-inline: 0.625rem;
+        font-size: 1rem;
+        line-height: 1.5rem;
+      }
+
+      @media (width >= 64rem) {
+        padding-inline: 0.75rem;
+      }
     }
 
-    :where(.data-table tbody > tr > td) {
+    .data-table :where(tbody > tr > td.tabular-nums) {
       white-space: nowrap;
+    }
 
-      @media (width >= 48rem) {
-        white-space: normal;
+    @media (width < 40rem) {
+      .data-table :is(th, td).col-secondary {
+        display: none;
       }
     }
 
     .data-table tbody tr:nth-child(odd) {
       border-style: dotted;
-      background-color: var(--color-neutral-50);
+      background-color: color-mix(in oklch, var(--color-neutral-500) 4%, transparent);
 
       &:where(.dark, .dark *) {
         background-color: color-mix(in oklch, var(--color-gray-800) 30%, transparent);
@@ -947,6 +991,58 @@
 
   .col-num {
     width: 9rem;
+  }
+
+  .delivery-baskets {
+    .col-name {
+      width: 34%;
+
+      @media (width >= 40rem) {
+        width: 40%;
+      }
+    }
+
+    .col-basket-count {
+      width: 17%;
+
+      @media (width >= 40rem) {
+        width: 16%;
+      }
+    }
+
+    .col-basket-sizes {
+      width: 32%;
+
+      @media (width >= 40rem) {
+        width: 28%;
+      }
+    }
+
+    @media (width < 40rem) {
+      :where(thead > tr > th, tbody > tr > td) {
+        padding-inline: 0.25rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+      }
+
+      :where(tbody > tr > td.col-basket-sizes) {
+        white-space: nowrap;
+      }
+    }
+  }
+
+  .delivery-complements {
+    .col-name {
+      width: auto;
+    }
+
+    @media (width < 40rem) {
+      :where(thead > tr > th, tbody > tr > td) {
+        padding-inline: 0.25rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+      }
+    }
   }
 
   .delivery-summary {

@@ -33,7 +33,7 @@
 
   .mail-preview-pane {
     flex: 1;
-    min-width: 32rem;
+    min-width: min(32rem, 100%);
     max-width: 100%;
   }
 

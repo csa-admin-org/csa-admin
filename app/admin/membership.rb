@@ -88,10 +88,10 @@ ActiveAdmin.register Membership do
 
   includes :member, :price_reduction
   index do
-    column :id
+    column :id, class: "col-secondary"
     column :member, sortable: "members.name"
     column :started_on, ->(m) { l(m.started_on, format: :number) }, class: "text-right tabular-nums"
-    column :ended_on, ->(m) { l(m.ended_on, format: :number) }, class: "text-right tabular-nums"
+    column :ended_on, ->(m) { l(m.ended_on, format: :number) }, class: "text-right tabular-nums col-secondary"
     if feature?("activity")
       column activities_human_name, ->(m) {
         link_to(
@@ -100,12 +100,12 @@ ActiveAdmin.register Membership do
             member_id_eq: m.member_id,
             during_year: m.fiscal_year
           }, scope: "all"))
-      }, sortable: "activity_participations_demanded", class: "text-right"
+      }, sortable: "activity_participations_demanded", class: "text-right col-secondary"
     end
     column :baskets_count,
       ->(m) { "#{m.past_baskets_count} / #{m.baskets_count}" },
-      class: "text-right"
-    actions
+      class: "text-right tabular-nums"
+    actions class: "col-secondary"
   end
 
   sidebar :activity_participations, only: :index, if: -> {

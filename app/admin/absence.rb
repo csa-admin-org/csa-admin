@@ -47,7 +47,7 @@ ActiveAdmin.register Absence do
 
   includes :member, :session, { baskets: :membership }
   index download_links: [ :csv, :xlsx ] do
-    column :id
+    column :id, class: "col-secondary"
     column :member, ->(absence) {
       with_note_icon absence.note, reply: absence.note_reply_args do
         link_with_session absence.member, absence.session
@@ -70,8 +70,8 @@ ActiveAdmin.register Absence do
     }, class: "text-right"
     column :memberships, ->(absence) {
       absence.baskets.map(&:membership).uniq.map { |m| auto_link m, m.id }.join(", ").html_safe
-    }, class: "text-right"
-    actions
+    }, class: "text-right col-secondary"
+    actions class: "col-secondary"
   end
 
   csv do

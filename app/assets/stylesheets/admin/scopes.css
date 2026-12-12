@@ -3,9 +3,23 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
+    max-width: 100%;
 
     .index-button-group {
-      row-gap: 0.25rem;
+      flex-wrap: nowrap;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .index-button {
+      white-space: nowrap;
+      flex-shrink: 0;
+
+      @media (width < 40rem) {
+        padding: 0.375rem 0.5rem;
+        font-size: 0.8125rem;
+      }
     }
   }
 
@@ -21,6 +35,10 @@
     line-height: 1;
     font-weight: 500;
     color: var(--color-green-800);
+
+    @media (width < 40rem) {
+      margin-inline-start: 0.375rem;
+    }
 
     &:where(.dark, .dark *) {
       background-color: var(--color-green-800);

@@ -65,9 +65,9 @@ ActiveAdmin.register ActivityParticipation do
     }, sortable: "activities.date", class: "text-right"
     column :participants_short, ->(ap) {
       ap.participants_count
-    }, sortable: "participants_count", class: "text-right"
+    }, sortable: "participants_count", class: "text-right col-secondary"
     column :state, ->(ap) { aligned_status_tag(ap.state) }, class: "text-right"
-    actions
+    actions class: "col-secondary"
   end
 
   batch_action :validate, if: proc {

@@ -15,7 +15,7 @@ export default class extends Controller {
       this.sourceElement = document.querySelector(this.sourceSelectorValue)
     }
 
-    this.mediaQuery = window.matchMedia("(max-width: 1023px)")
+    this.mediaQuery = window.matchMedia("(width < 64rem)")
     this.handleMediaChange = this.handleMediaChange.bind(this)
     this.mediaQuery.addEventListener("change", this.handleMediaChange)
     this.handleMediaChange()

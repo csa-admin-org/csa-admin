@@ -487,6 +487,7 @@
 
   .admin-page-header-main {
     display: flex;
+    min-width: 0;
     flex-grow: 1;
     flex-direction: column;
     gap: 0.25rem;
@@ -526,18 +527,30 @@
   }
 
   .admin-page-title {
+    min-width: 0;
     text-align: start;
-    font-size: 2.25rem;
-    line-height: 2.5rem;
+    font-size: clamp(1.75rem, 5vw, 2.25rem);
+    line-height: 1.15;
     font-weight: 100;
+    overflow-wrap: break-word;
+
+    @media (width >= 40rem) {
+      font-size: 2.25rem;
+      line-height: 2.5rem;
+    }
   }
 
   .admin-page-year {
     display: inline;
-    font-size: 2.25rem;
-    line-height: 2.5rem;
+    font-size: clamp(1.75rem, 5vw, 2.25rem);
+    line-height: 1.15;
     font-weight: 100;
     color: var(--color-ink-muted);
+
+    @media (width >= 40rem) {
+      font-size: 2.25rem;
+      line-height: 2.5rem;
+    }
   }
 
   .admin-page-year.is-end {
@@ -814,7 +827,11 @@
   }
 
   .admin-page-warning {
-    margin-inline: 1.25rem;
+    margin-inline: 0.625rem;
+
+    @media (width >= 64rem) {
+      margin-inline: 1.25rem;
+    }
   }
 
   .admin-auto-save-warning {
@@ -1006,9 +1023,13 @@
 
   .admin-menu {
     position: fixed;
+    top: 0;
+    left: 0;
     z-index: 50;
     min-width: max-content;
+    max-width: calc(100vw - 1rem);
     visibility: hidden;
+    pointer-events: none;
     border-radius: 0.25rem;
     background-color: var(--color-white);
     text-align: end;
@@ -1032,6 +1053,7 @@
 
     &.is-visible {
       visibility: visible;
+      pointer-events: auto;
       opacity: 1;
     }
 
@@ -1160,7 +1182,7 @@
 
   .admin-guest {
     display: flex;
-    height: 100vh;
+    min-height: 100dvh;
     flex-direction: column;
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;

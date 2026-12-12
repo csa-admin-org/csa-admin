@@ -1,13 +1,18 @@
 @layer components {
   .formtastic .inputs :is(.admin-formula, .activity-participations-formula) {
     display: grid;
-    grid-template-columns: max-content max-content max-content minmax(0, 1fr);
+    grid-template-columns: minmax(0, max-content) auto minmax(0, max-content) minmax(0, 1fr);
     justify-content: start;
     align-items: center;
     width: 100%;
+    max-width: 100%;
     padding-block: 0.75rem;
     column-gap: 0.5rem;
     row-gap: 0;
+
+    @media (width < 40rem) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
   }
 
   .formtastic .inputs :is(.admin-formula-annually, .activity-participations-annually) {
@@ -27,7 +32,7 @@
     [type="number"] {
     grid-column: 1;
     grid-row: 2;
-    width: 6.5rem;
+    width: min(6.5rem, 100%);
     max-width: 6.5rem;
   }
 
@@ -68,7 +73,7 @@
   }
 
   .formtastic .inputs .admin-formula-result.admin-formula-result-money input {
-    width: 7.5rem;
+    width: min(7.5rem, 100%);
     max-width: 7.5rem;
   }
 
@@ -88,7 +93,8 @@
     grid-column: 1 / -1;
     grid-row: 4;
     margin-top: 0.85rem;
-    width: max-content;
+    width: fit-content;
+    max-width: 100%;
     gap: 0.375rem;
     font-size: 0.875rem;
     line-height: 1.25rem;

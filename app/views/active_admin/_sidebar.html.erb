@@ -2,6 +2,7 @@
   <% filters_section = sidebar_sections_for_action.find { |s| s.name == "filters" }
     has_filters = filters_section && active_admin_config.respond_to?(:filters) && active_admin_config.filters.any? %>
   <% if has_filters %>
+    <% filters_count = active_filters_count %>
     <div
       class="mobile-drawer mobile-drawer-filters"
       data-controller="mobile-drawer"
@@ -10,14 +11,18 @@
     >
       <button
         type="button"
-        class="mobile-drawer-btn"
+        class="<%= [ "btn", "mobile-drawer-filters-btn", ("is-active" if filters_count.positive?) ].compact.join(" ") %>"
         data-mobile-drawer-target="trigger"
         data-action="mobile-drawer#open"
         aria-expanded="false"
         aria-controls="mobile-drawer-filters-panel"
-        aria-label="<%= I18n.t("active_admin.sidebars.filters") %>"
       >
-        <%= icon "funnel", class: "mobile-drawer-btn-icon", aria_hidden: true %>
+        <%= icon "funnel", class: "icon-4", aria_hidden: true %>
+        <span><%= I18n.t("active_admin.sidebars.filters") %></span>
+
+        <% if filters_count.positive? %>
+          <span class="scopes-count"><%= filters_count %></span>
+        <% end %>
       </button>
 
       <div

@@ -35,14 +35,14 @@ ActiveAdmin.register Activity do
       resource_selection_cell(a) if a.can_destroy?
     end
     column :date, ->(a) { l a.date, format: :medium }, sortable: :date, class: "text-right is-nowrap"
-    column :period, ->(a) { a.period }, class: "text-right tabular-nums"
+    column :period, ->(a) { a.period }, class: "text-right tabular-nums col-secondary"
     column :title, ->(a) { a.title }
-    column :place, ->(a) { display_place(a) }
+    column :place, ->(a) { display_place(a) }, class: "col-secondary"
     column :participants_short, ->(a) {
       text = [ a.participations.sum(&:participants_count), a.participants_limit || "∞" ].join("&nbsp;/&nbsp;").html_safe
       link_to text, activity_participations_path(q: { activity_id_eq: a.id }, scope: :all)
     }, class: "text-right"
-    column :visible, ->(a) { aligned_status_tag(a.visible?) }, class: "text-right"
+    column :visible, ->(a) { aligned_status_tag(a.visible?) }, class: "text-right col-secondary"
     actions
   end
 

@@ -9,6 +9,10 @@
     pointer-events: none;
   }
 
+  html:has(.formtastic fieldset.actions) {
+    scroll-padding-bottom: 5rem;
+  }
+
   /* Base Form Styles */
   .formtastic {
     font-size: 0.875rem;
@@ -82,9 +86,17 @@
 
     .inputs ol,
     .inputs [role="tabpanel"] {
+      min-width: 0;
+      max-width: 100%;
+
       & > :not(:last-child) {
         margin-bottom: 0.5rem;
       }
+    }
+
+    .inputs ol > li {
+      min-width: 0;
+      max-width: 100%;
     }
 
     .inputs ol > p {
@@ -231,6 +243,7 @@
     .fieldset-title {
       position: absolute;
       top: 0.75rem;
+      inset-inline: 1rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
@@ -244,11 +257,14 @@
     .fieldset-title,
     .has-many-fields-title {
       margin-bottom: 0.75rem;
-      width: 100%;
       border-style: none;
       font-size: 1.125rem;
       line-height: 1.75rem;
       font-weight: 700;
+    }
+
+    .has-many-fields-title {
+      width: 100%;
     }
 
     .fieldset-title-icon {
@@ -703,19 +719,43 @@
       gap: 1rem;
     }
 
+    .actions.is-stuck {
+      margin-inline: -0.625rem;
+
+      @media (width >= 64rem) {
+        margin-inline: 0;
+      }
+    }
+
     .actions.is-stuck > ol {
-      margin-inline: -1.25rem;
-      border-start-start-radius: 0.75rem;
+      width: 100%;
+      justify-content: space-between;
+      border-top: 1px solid var(--color-line);
       background-color: var(--color-canvas-admin);
-      padding: 0.625rem;
-      padding-inline: 1.25rem;
+      padding: 0.625rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom, 0px));
       box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
 
+      @media (width >= 40rem) {
+        width: auto;
+        justify-content: flex-start;
+        border-top: 0;
+        border-start-start-radius: 0.75rem;
+        padding-inline: 1rem;
+      }
+
+      @media (width >= 64rem) {
+        margin-inline: -1.25rem;
+        padding-inline: 1.25rem;
+      }
+
       &:where(.dark, .dark *) {
-        border-top-width: 1px;
-        border-inline-start-width: 1px;
         border-color: var(--color-gray-800);
         box-shadow: 0 -4px 16px rgb(0 0 0 / 40%);
+
+        @media (width >= 40rem) {
+          border-top: 1px solid var(--color-gray-800);
+          border-inline-start: 1px solid var(--color-gray-800);
+        }
       }
     }
 

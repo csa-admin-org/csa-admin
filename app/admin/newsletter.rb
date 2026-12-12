@@ -28,7 +28,7 @@ ActiveAdmin.register Newsletter do
 
   includes :publication
   index download_links: false do
-    column :id
+    column :id, class: "col-secondary"
     column :subject, ->(n) {
       span class: "cluster" do
         span n.subject
@@ -40,7 +40,7 @@ ActiveAdmin.register Newsletter do
         end
       end
     }, sortable: true
-    column :audience, ->(n) { n.audience_name }
+    column :audience, ->(n) { n.audience_name }, class: "col-secondary"
     column :sent_at, ->(n) {
       span class: "is-nowrap" do
         if n.sent?
@@ -55,7 +55,7 @@ ActiveAdmin.register Newsletter do
         end
       end
     }, class: "text-right"
-    actions do |newsletter|
+    actions class: "col-secondary" do |newsletter|
       link_to new_newsletter_path(newsletter_id: newsletter.id), title: t(".duplicate") do
         icon "copy", class: "icon-5"
       end

@@ -45,13 +45,13 @@ ActiveAdmin.register Payment do
 
   includes :member, :invoice
   index do
-    column :id
+    column :id, class: "col-secondary"
     column :member, sortable: "members.name"
     column :date, ->(p) { l p.date, format: :number }, class: "text-right tabular-nums"
-    column :invoice_id, ->(p) { p.invoice_id ? auto_link(p.invoice, p.invoice_id) : "–" }, class: "text-right"
+    column :invoice_id, ->(p) { p.invoice_id ? auto_link(p.invoice, p.invoice_id) : "–" }, class: "text-right col-secondary"
     column :amount, ->(p) { ccur(p, :amount, unit: false) }, class: "text-right tabular-nums"
     column :type, ->(p) { aligned_status_tag(p.state) }, class: "text-right"
-    actions do |payment|
+    actions class: "col-secondary" do |payment|
       link_to_invoice_pdf(payment.invoice) if payment.invoice_id?
     end
   end

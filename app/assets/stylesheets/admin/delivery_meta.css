@@ -41,7 +41,9 @@
   }
 
   .admin-page-title .delivery-name {
+    flex-wrap: wrap;
     gap: 0.45rem;
+    white-space: normal;
   }
 
   .panel-title .delivery-name {
