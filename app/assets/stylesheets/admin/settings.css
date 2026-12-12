@@ -191,12 +191,15 @@
     align-items: flex-start;
     gap: 0.5rem;
 
+    /* Long single words (German compounds) hyphenate instead of running into the action icons. */
     h3 {
       margin: 0;
       min-width: 0;
       font-size: inherit;
       line-height: inherit;
       font-weight: inherit;
+      overflow-wrap: break-word;
+      hyphens: auto;
     }
 
     h3 .cluster {

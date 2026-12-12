@@ -1030,32 +1030,43 @@
     width: 9rem;
   }
 
-  .delivery-baskets {
-    .col-name {
-      width: 34%;
+  /* Size from the panel, not the viewport: the two-column tablet dashboard is narrower than a phone panel. */
+  .delivery-basket-counts {
+    container-type: inline-size;
+  }
 
-      @media (width >= 40rem) {
-        width: 40%;
-      }
+  .delivery-baskets {
+    /* Fixed layout keeps the stacked tables aligned, so long localized headers break instead of spilling into the next column. */
+    :where(thead > tr > th) {
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+
+    .col-name {
+      width: 40%;
     }
 
     .col-basket-count {
-      width: 17%;
-
-      @media (width >= 40rem) {
-        width: 16%;
-      }
+      width: 16%;
     }
 
     .col-basket-sizes {
-      width: 32%;
-
-      @media (width >= 40rem) {
-        width: 28%;
-      }
+      width: 28%;
     }
 
-    @media (width < 40rem) {
+    @container (width < 36rem) {
+      .col-name {
+        width: 34%;
+      }
+
+      .col-basket-count {
+        width: 19%;
+      }
+
+      .col-basket-sizes {
+        width: 28%;
+      }
+
       :where(thead > tr > th, tbody > tr > td) {
         padding-inline: 0.25rem;
         font-size: 0.875rem;
@@ -1073,7 +1084,7 @@
       width: auto;
     }
 
-    @media (width < 40rem) {
+    @container (width < 36rem) {
       :where(thead > tr > th, tbody > tr > td) {
         padding-inline: 0.25rem;
         font-size: 0.875rem;

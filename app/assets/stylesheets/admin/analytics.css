@@ -13,14 +13,13 @@
   }
 
   .counts.analytics-counts {
-    display: flex;
-    flex-wrap: wrap;
     justify-content: center;
     column-gap: 2.5rem;
     row-gap: 1rem;
-    grid-template-columns: none;
-    grid-auto-columns: auto;
-    grid-auto-flow: row;
+
+    & > li {
+      flex: none;
+    }
 
     @media (width >= 40rem) {
       column-gap: 3.5rem;

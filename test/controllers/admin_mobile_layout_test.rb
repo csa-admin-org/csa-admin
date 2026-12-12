@@ -77,8 +77,8 @@ class AdminMobileLayoutTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select "table.delivery-baskets:not(.delivery-summary):not(.delivery-totals) th.col-basket-sizes", count: 1
-    assert_select "table.delivery-baskets.delivery-totals td.col-basket-sizes", count: 1
-    assert_select "table.table-auto.delivery-complements", count: 1
+    assert_select ".delivery-basket-counts table.delivery-baskets:not(.delivery-summary):not(.delivery-totals) th.col-basket-sizes", count: 1
+    assert_select ".delivery-basket-counts table.delivery-baskets.delivery-totals td.col-basket-sizes", count: 1
+    assert_select ".delivery-basket-counts table.table-auto.delivery-complements", count: 1
   end
 end
