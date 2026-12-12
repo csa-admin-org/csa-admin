@@ -297,8 +297,6 @@ context.instance_eval do
       },
       class: "bc-submit"
     }
-    li class: "cancel" do
-      link_to t("active_admin.cancel"), basket_contents_path(q: { delivery_id_eq: f.object.delivery_id })
-    end
+    f.cancel_link basket_contents_path(q: { delivery_id_eq: f.object.delivery_id })
   end
 end

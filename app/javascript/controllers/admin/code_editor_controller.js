@@ -47,18 +47,12 @@ export default class extends Controller {
     this.teardownEditor(element)
     this.removeCachedWrappers(element)
     const wasRequired = element.required
-    if (wasRequired) {
-      element.required = false
-    }
     hide(element)
 
     const editDiv = document.createElement("div")
     editDiv.className = "codejar-editor"
-    if (wasRequired) editDiv.setAttribute("aria-required", "true")
-    for (const attr of ["aria-invalid", "aria-describedby"]) {
-      const value = element.getAttribute(attr)
-      if (value) editDiv.setAttribute(attr, value)
-    }
+    editDiv.setAttribute("role", "textbox")
+    editDiv.setAttribute("aria-multiline", "true")
 
     const mode = element.dataset.mode || "markup"
     const languageClass = `language-${mode}`
@@ -87,24 +81,32 @@ export default class extends Controller {
         indentOn: /[{([]$/,
         addClosing: true,
         history: true,
-        catchTab: true,
+        catchTab: false,
         preserveIdent: true
       }
     )
 
     jar.updateCode(element.value)
 
+    const wrap = editDiv.closest(".codejar-wrap") || editDiv
+    wrap.querySelector(".codejar-linenumbers-inner-wrap")?.setAttribute("aria-hidden", "true")
+    wrap.querySelector(".codejar-linenumbers")?.setAttribute("aria-hidden", "true")
+
     jar.onUpdate((code) => {
       element.value = code
       this.updatePreview()
     })
 
-    this.editors.set(element, {
+    const editor = {
       jar,
       editDiv,
-      wrap: editDiv.closest(".codejar-wrap") || editDiv,
-      wasRequired
-    })
+      wrap,
+      wasRequired,
+      label: null,
+      onLabelClick: null
+    }
+    this.syncEditorAttributes(element, editor)
+    this.editors.set(element, editor)
   }
 
   syncEditorAttributes(element, editor) {
@@ -120,6 +122,37 @@ export default class extends Controller {
       const value = element.getAttribute(attr)
       if (value) editor.editDiv.setAttribute(attr, value)
       else editor.editDiv.removeAttribute(attr)
+    }
+    this.syncEditorLabel(element, editor)
+  }
+
+  syncEditorLabel(element, editor) {
+    const label = this.labelFor(element)
+    if (editor.label && editor.label !== label && editor.onLabelClick) {
+      editor.label.removeEventListener("click", editor.onLabelClick)
+      editor.label = null
+      editor.onLabelClick = null
+    }
+
+    if (label) {
+      if (!label.id && element.id) label.id = `${element.id}_label`
+      if (label.id) editor.editDiv.setAttribute("aria-labelledby", label.id)
+      editor.editDiv.removeAttribute("aria-label")
+      if (editor.label !== label) {
+        const onLabelClick = (event) => {
+          event.preventDefault()
+          editor.editDiv.focus()
+        }
+        label.addEventListener("click", onLabelClick)
+        editor.label = label
+        editor.onLabelClick = onLabelClick
+      }
+    } else {
+      for (const attr of ["aria-label", "aria-labelledby"]) {
+        const value = element.getAttribute(attr)
+        if (value) editor.editDiv.setAttribute(attr, value)
+        else editor.editDiv.removeAttribute(attr)
+      }
     }
   }
 
@@ -199,10 +232,20 @@ export default class extends Controller {
     const editor = this.editors.get(element)
     if (!editor) return
 
+    if (editor.label && editor.onLabelClick) {
+      editor.label.removeEventListener("click", editor.onLabelClick)
+    }
     editor.jar.destroy()
     editor.wrap.remove()
     if (editor.wasRequired) element.required = true
     this.editors.delete(element)
+  }
+
+  labelFor(element) {
+    if (element.labels?.[0]) return element.labels[0]
+    if (!element.id) return null
+
+    return document.querySelector(`label[for="${CSS.escape(element.id)}"]`)
   }
 
   removeCachedWrappers(element) {

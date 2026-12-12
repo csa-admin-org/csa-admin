@@ -348,6 +348,23 @@ class Members::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "span.error#member_zip-error"
   end
 
+  test "edit renders accessible theme icon select" do
+    member = members(:john)
+    login(member)
+
+    get edit_members_account_path
+
+    assert_response :success
+    assert_select "label#member_theme_label[for='member_theme_button']" do
+      assert_select "abbr[title=?]", I18n.t("formtastic.required")
+    end
+    assert_select "button#member_theme_button[aria-haspopup='listbox'][aria-expanded='false'][aria-controls='member_theme_listbox'][aria-labelledby='member_theme_label member_theme_value']"
+    assert_select "div#member_theme_listbox[role='listbox'][aria-labelledby='member_theme_label']" do
+      assert_select "button[role='option'][tabindex='-1']", count: 3
+      assert_select "button[role='option'][data-value='#{member.theme}'][aria-selected='true']", count: 1
+    end
+  end
+
   test "show renders divider outside account lists" do
     login(members(:john))
 

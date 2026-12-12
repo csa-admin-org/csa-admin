@@ -25,6 +25,12 @@ _:
         _de: Auf die Karte klicken oder den Marker ziehen, um den gespeicherten Breiten- und Längengrad feinzujustieren.
         _it: Cliccate sulla mappa o trascinate il marcatore per regolare con precisione latitudine e longitudine salvate.
         _nl: Klik op de kaart of versleep de marker om de opgeslagen breedte- en lengtegraad nauwkeurig af te stellen.
+      title:
+        _en: Depot map
+        _fr: Carte du dépôt
+        _de: Depotkarte
+        _it: Mappa del punto di ritiro
+        _nl: Depotkaart
       unavailable:
         _en: The map could not be loaded. The coordinates can still be edited manually.
         _fr: La carte n'a pas pu être chargée. Les coordonnées peuvent toujours être modifiées manuellement.

@@ -205,6 +205,12 @@ lexxy-editor ol > li {
   margin-bottom: 0;
 }
 
+@media (width < 40rem) {
+  lexxy-editor lexxy-toolbar {
+    flex-wrap: wrap;
+  }
+}
+
 lexxy-editor .horizontal-divider {
   padding-block: 0.65em;
 }

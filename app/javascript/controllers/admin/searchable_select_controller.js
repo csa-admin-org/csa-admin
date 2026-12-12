@@ -1,6 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 const RESULT_LIMIT = 20
+const MAX_DROPDOWN_HEIGHT = 256
+const MIN_DROPDOWN_HEIGHT = 120
+const FLIP_THRESHOLD = 160
+const VIEWPORT_PADDING = 8
 
 export default class extends Controller {
   static values = {
@@ -19,12 +23,15 @@ export default class extends Controller {
     this.options = this.readOptions()
     this.onPointerDown = this.onPointerDown.bind(this)
     this.onMorph = this.onMorph.bind(this)
+    this.onViewportChange = this.onViewportChange.bind(this)
 
     this.build()
     this.input.value = this.selectedLabel()
     this.toggleClear()
     document.addEventListener("pointerdown", this.onPointerDown)
     document.addEventListener("turbo:morph", this.onMorph)
+    window.addEventListener("scroll", this.onViewportChange, { passive: true })
+    window.addEventListener("resize", this.onViewportChange, { passive: true })
   }
 
   disconnect() {
@@ -32,6 +39,8 @@ export default class extends Controller {
 
     document.removeEventListener("pointerdown", this.onPointerDown)
     document.removeEventListener("turbo:morph", this.onMorph)
+    window.removeEventListener("scroll", this.onViewportChange)
+    window.removeEventListener("resize", this.onViewportChange)
     this.field?.remove()
     this.list?.remove()
     this.element.classList.remove("searchable-select-native")
@@ -105,12 +114,21 @@ export default class extends Controller {
     this.list = document.createElement("div")
     this.list.className = "searchable-select-list"
     this.list.hidden = true
-    this.list.setAttribute("role", "listbox")
-    this.list.id = `${this.element.id}-listbox`
-    this.input.setAttribute("aria-controls", this.list.id)
 
-    this.field.append(this.input, this.clearButton)
-    this.element.after(this.field, this.list)
+    this.listbox = document.createElement("div")
+    this.listbox.setAttribute("role", "listbox")
+    this.listbox.id = `${this.element.id}-listbox`
+    this.input.setAttribute("aria-controls", this.listbox.id)
+
+    this.statusNote = document.createElement("div")
+    this.statusNote.className = "searchable-select-note"
+    this.statusNote.setAttribute("role", "status")
+    this.statusNote.setAttribute("aria-live", "polite")
+
+    this.list.append(this.listbox, this.statusNote)
+
+    this.field.append(this.input, this.clearButton, this.list)
+    this.element.after(this.field)
     this.input.id = `${this.element.id}-search`
     this.syncNativeAttributes()
 
@@ -132,10 +150,8 @@ export default class extends Controller {
       this.onInput()
     })
     this.input.addEventListener("change", (event) => event.stopPropagation())
-    this.clearButton.addEventListener("pointerdown", (event) => {
-      event.preventDefault()
-      this.clearSelection()
-    })
+    this.clearButton.addEventListener("pointerdown", (event) => event.preventDefault())
+    this.clearButton.addEventListener("click", () => this.clearSelection())
     this.list.addEventListener("pointerdown", (event) => this.onListPointerDown(event))
   }
 
@@ -161,8 +177,13 @@ export default class extends Controller {
 
     const label =
       this.element.labels?.[0] ||
-      this.element.parentElement?.querySelector(`label[for="${CSS.escape(this.element.id)}"]`)
-    if (label) label.htmlFor = this.input.id
+      this.element.parentElement?.querySelector(`label[for="${CSS.escape(this.element.id)}"]`) ||
+      this.element.parentElement?.querySelector(`label[for="${CSS.escape(this.input.id)}"]`)
+    if (label) {
+      label.htmlFor = this.input.id
+      if (!label.id && this.element.id) label.id = `${this.element.id}-label`
+      if (label.id) this.listbox.setAttribute("aria-labelledby", label.id)
+    }
   }
 
   open() {
@@ -210,8 +231,10 @@ export default class extends Controller {
 
   onKeydown(event) {
     if (event.key === "Escape") {
-      event.preventDefault()
-      this.close()
+      if (!this.list.hidden) {
+        event.preventDefault()
+        this.close()
+      }
       return
     }
 
@@ -267,6 +290,10 @@ export default class extends Controller {
     this.close()
   }
 
+  onViewportChange() {
+    if (!this.list.hidden) this.positionList()
+  }
+
   clearSelection() {
     this.element.value = ""
     this.element.dispatchEvent(new Event("change", { bubbles: true }))
@@ -284,9 +311,7 @@ export default class extends Controller {
     this.element.dispatchEvent(new Event("change", { bubbles: true }))
     this.input.value = option.label
     this.query = ""
-    this.list.hidden = true
-    this.input.setAttribute("aria-expanded", "false")
-    this.input.removeAttribute("aria-activedescendant")
+    this.hideList()
     this.toggleClear()
   }
 
@@ -294,12 +319,37 @@ export default class extends Controller {
     this.list.hidden = false
     this.input.setAttribute("aria-expanded", "true")
     this.render(this.matches())
+    this.positionList()
   }
 
   hideList() {
     this.list.hidden = true
+    this.list.classList.remove("is-flipped")
+    this.list.style.maxHeight = ""
     this.input.setAttribute("aria-expanded", "false")
     this.input.removeAttribute("aria-activedescendant")
+  }
+
+  positionList() {
+    const fieldRect = this.field.getBoundingClientRect()
+    const adminBar = document.querySelector(".admin-bar")
+    const topBound = adminBar ? Math.max(0, adminBar.getBoundingClientRect().bottom) : 0
+    const stickyActions = this.element.closest("form")?.querySelector("fieldset.actions.is-stuck")
+    const bottomBound = stickyActions
+      ? Math.min(window.innerHeight, stickyActions.getBoundingClientRect().top)
+      : window.innerHeight
+
+    const spaceBelow = bottomBound - fieldRect.bottom - VIEWPORT_PADDING
+    const spaceAbove = fieldRect.top - topBound - VIEWPORT_PADDING
+    const flip = spaceBelow < FLIP_THRESHOLD && spaceAbove > spaceBelow
+
+    this.list.classList.toggle("is-flipped", flip)
+    const available = flip ? spaceAbove : spaceBelow
+    const maxHeight = Math.max(
+      MIN_DROPDOWN_HEIGHT,
+      Math.min(MAX_DROPDOWN_HEIGHT, Math.floor(available))
+    )
+    this.list.style.maxHeight = `${maxHeight}px`
   }
 
   recentOptions() {
@@ -319,47 +369,52 @@ export default class extends Controller {
   render(matches) {
     const visible = matches.slice(0, RESULT_LIMIT)
     const truncated = matches.length > RESULT_LIMIT
-    this.list.replaceChildren()
+    this.listbox.replaceChildren()
 
     if (visible.length === 0) {
-      this.list.append(this.note(this.query ? this.emptyValue : this.placeholderValue))
+      this.input.removeAttribute("aria-activedescendant")
+      this.statusNote.textContent = this.query ? this.emptyValue : this.placeholderValue
       return
     }
 
-    if (!this.query && visible[0]?.group) this.list.append(this.groupHeading(visible[0].group))
+    let container = this.listbox
+    if (!this.query && visible[0]?.group) {
+      const group = document.createElement("div")
+      group.setAttribute("role", "group")
+      const heading = this.groupHeading(visible[0].group)
+      heading.id = `${this.listbox.id}-group-0`
+      group.setAttribute("aria-labelledby", heading.id)
+      group.append(heading)
+      this.listbox.append(group)
+      container = group
+    }
 
     visible.forEach((option, index) => {
       const row = document.createElement("div")
       row.className = "searchable-select-option"
       row.setAttribute("role", "option")
       row.dataset.value = option.value
-      row.id = `${this.list.id}-option-${index}`
+      row.id = `${this.listbox.id}-option-${index}`
       row.textContent = option.label
       row.setAttribute("aria-selected", index === this.activeIndex ? "true" : "false")
       if (index === this.activeIndex) {
         row.classList.add("is-active")
         this.input.setAttribute("aria-activedescendant", row.id)
       }
-      this.list.append(row)
+      container.append(row)
     })
 
-    if (truncated) this.list.append(this.note(this.moreValue))
+    this.statusNote.textContent = truncated ? this.moreValue : ""
 
-    this.list.querySelector(".is-active")?.scrollIntoView({ block: "nearest" })
+    this.listbox.querySelector(".is-active")?.scrollIntoView({ block: "nearest" })
   }
 
   groupHeading(label) {
     const heading = document.createElement("div")
     heading.className = "searchable-select-group"
+    heading.setAttribute("role", "presentation")
     heading.textContent = label
     return heading
-  }
-
-  note(text) {
-    const row = document.createElement("div")
-    row.className = "searchable-select-note"
-    row.textContent = text
-    return row
   }
 
   toggleClear() {

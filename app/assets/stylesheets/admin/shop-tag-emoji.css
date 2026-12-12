@@ -117,14 +117,25 @@
       cursor: pointer;
 
       &:hover,
+      &:focus-visible,
       &.is-selected {
         background-color: var(--color-gray-100);
       }
 
+      &:focus-visible {
+        outline: 2px solid var(--color-green-500);
+        outline-offset: -2px;
+      }
+
       &:where(.dark, .dark *) {
         &:hover,
+        &:focus-visible,
         &.is-selected {
           background-color: var(--color-gray-700);
+        }
+
+        &:focus-visible {
+          outline-color: var(--color-green-400);
         }
       }
     }

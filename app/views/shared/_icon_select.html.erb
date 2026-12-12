@@ -14,10 +14,15 @@
     wrapper_class – optional extra CSS classes on the outer wrapper
 -%>
 <% selected = options.find { |o| o[:value] == value } || options.first %>
+<% base_id = sanitize_to_id(id.presence || name) %>
+<% label_id = "#{base_id}_label" %>
+<% button_id = "#{base_id}_button" %>
+<% value_id = "#{base_id}_value" %>
+<% listbox_id = "#{base_id}_listbox" %>
 
 <div
   data-controller="icon-select"
-  data-action="click@document->icon-select#closeOnClickOutside keydown.esc@document->icon-select#close"
+  data-action="click@document->icon-select#closeOnClickOutside keydown.esc@document->icon-select#closeOnEscape"
   <% if id %>
     id="<%= id %>"
   <% end %>
@@ -25,11 +30,11 @@
     class="<%= wrapper_class %>"
   <% end %>
 >
-  <label>
+  <label id="<%= label_id %>" for="<%= button_id %>">
     <%= label_text %>
 
     <% if required %>
-      <abbr title="required">*</abbr>
+      <abbr title="<%= t("formtastic.required") %>">*</abbr>
     <% end %>
   </label>
 
@@ -43,8 +48,13 @@
   <div class="icon-select">
     <button
       type="button"
+      id="<%= button_id %>"
+      aria-labelledby="<%= label_id %> <%= value_id %>"
+      aria-haspopup="listbox"
+      aria-expanded="false"
+      aria-controls="<%= listbox_id %>"
       data-icon-select-target="button"
-      data-action="icon-select#toggle"
+      data-action="icon-select#toggle keydown->icon-select#onButtonKeydown"
       class="icon-select-button select-chevron"
     >
       <span class="icon-select-label">
@@ -52,26 +62,36 @@
           <%= icon(selected[:icon_name], class: "icon-select-icon") %>
         </span>
 
-        <span data-icon-select-target="label"><%= selected[:label] %></span>
+        <span id="<%= value_id %>" data-icon-select-target="label"><%= selected[:label] %></span>
       </span>
     </button>
 
-    <ul
+    <div
+      id="<%= listbox_id %>"
+      role="listbox"
+      aria-labelledby="<%= label_id %>"
       data-icon-select-target="dropdown"
       class="icon-select-dropdown is-hidden"
     >
       <% options.each do |opt| %>
-        <li
-          data-action="click->icon-select#select"
+        <% is_selected = opt[:value] == selected[:value] %>
+
+        <button
+          type="button"
+          role="option"
+          tabindex="-1"
+          aria-selected="<%= is_selected %>"
+          data-icon-select-target="option"
+          data-action="click->icon-select#select keydown->icon-select#onOptionKeydown"
           data-value="<%= opt[:value] %>"
           data-label="<%= opt[:label] %>"
           data-icon-name="<%= opt[:icon_name] %>"
-          class="icon-select-option <%= " is-selected" if opt[:value] == value %>"
+          class="icon-select-option<%= " is-selected" if is_selected %>"
         >
           <%= icon(opt[:icon_name], class: "icon-select-icon") %>
           <span><%= opt[:label] %></span>
-        </li>
+        </button>
       <% end %>
-    </ul>
+    </div>
   </div>
 </div>

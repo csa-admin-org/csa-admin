@@ -200,6 +200,13 @@ _:
         _de: Produzent nicht definiert
         _it: Produttore non definito
         _nl: Producent niet gedefinieerd
+    tag:
+      clear_emoji:
+        _en: Clear emoji
+        _fr: Effacer l'emoji
+        _de: Emoji entfernen
+        _it: Cancellare l'emoji
+        _nl: Emoji wissen
     title:
       _en: Farm shop
       _fr: Épicerie

@@ -28,6 +28,18 @@ class DepotsControllerTest < ActionDispatch::IntegrationTest
     Geocoding::Nominatim.define_singleton_method(:search, original)
   end
 
+  test "edit renders accessible depot map region and geocode status" do
+    org(features: Current.org.features | [ :maps ])
+    login admins(:super)
+
+    get edit_depot_path(depots(:farm))
+
+    assert_response :success
+    assert_select ".depot-coordinate-map[role='region'][aria-label=?]",
+      I18n.t("maps.admin_depot_map.title")
+    assert_select "[data-depot-coordinate-map-target='geocodeStatus'][role='status']"
+  end
+
   test "enabled maps feature shows depot map filters" do
     org(features: Current.org.features | [ :maps ])
     login admins(:super)

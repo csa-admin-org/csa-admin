@@ -656,6 +656,32 @@
       }
     }
 
+    li.has-many-delete {
+      display: block;
+      padding-block: 0.75rem 0;
+
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: auto;
+        cursor: pointer;
+        color: var(--color-ink-muted);
+
+        &:hover,
+        &:has(input:checked) {
+          color: var(--color-red-600);
+        }
+
+        &:where(.dark, .dark *) {
+          &:hover,
+          &:has(input:checked) {
+            color: var(--color-red-400);
+          }
+        }
+      }
+    }
+
     /* Buttons and Actions */
     .buttons,
     .actions {

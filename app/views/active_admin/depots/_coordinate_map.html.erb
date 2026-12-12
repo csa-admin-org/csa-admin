@@ -22,6 +22,8 @@
 >
   <div
     class="depot-coordinate-map <%= " is-hidden" unless depot.map_coordinates? %>"
+    role="region"
+    aria-label="<%= t("maps.admin_depot_map.title") %>"
     data-depot-coordinate-map-target="map"
   ></div>
 
@@ -48,6 +50,7 @@
 
       <span
         class="inline-hints"
+        role="status"
         data-depot-coordinate-map-target="geocodeStatus"
       >
         <%= t("maps.admin_depot_map.geocode_hint") %>

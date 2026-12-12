@@ -64,18 +64,36 @@
 
   .icon-select-option {
     display: flex;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
     cursor: pointer;
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
+    text-align: start;
+    font: inherit;
+    color: inherit;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background-color: var(--color-gray-100);
     }
 
+    &:focus-visible {
+      outline: 2px solid var(--color-green-500);
+      outline-offset: -2px;
+    }
+
     &:where(.dark, .dark *) {
-      &:hover {
+      &:hover,
+      &:focus-visible {
         background-color: var(--color-gray-700);
+      }
+
+      &:focus-visible {
+        outline-color: var(--color-green-400);
       }
     }
 

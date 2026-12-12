@@ -47,6 +47,23 @@ class AdminsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-warning-pane a[href=?][data-turbo-method=delete]", email_suppression_path(suppression)
   end
 
+  test "edit renders accessible theme icon select for current admin" do
+    admin = admins(:super)
+    login admin
+
+    get edit_admin_path(admin)
+
+    assert_response :success
+    assert_select "label#admin_theme_label[for='admin_theme_button']" do
+      assert_select "abbr[title=?]", I18n.t("formtastic.required")
+    end
+    assert_select "button#admin_theme_button[aria-haspopup='listbox'][aria-expanded='false'][aria-controls='admin_theme_listbox'][aria-labelledby='admin_theme_label admin_theme_value']"
+    assert_select "div#admin_theme_listbox[role='listbox'][aria-labelledby='admin_theme_label']" do
+      assert_select "button[role='option'][tabindex='-1']", count: 3
+      assert_select "button[role='option'][data-value='#{admin.theme}'][aria-selected='true']", count: 1
+    end
+  end
+
   test "edit shows resend invitation when the admin never signed in" do
     login admins(:super)
 

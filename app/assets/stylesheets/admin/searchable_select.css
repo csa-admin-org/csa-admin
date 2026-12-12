@@ -66,6 +66,8 @@
 
   .searchable-select-list {
     position: absolute;
+    top: 100%;
+    left: 0;
     z-index: 40;
     margin-top: 0.25rem;
     max-height: 16rem;
@@ -77,6 +79,13 @@
     box-shadow:
       0 10px 15px -3px rgb(0 0 0 / 0.1),
       0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+    &.is-flipped {
+      top: auto;
+      bottom: 100%;
+      margin-top: 0;
+      margin-bottom: 0.25rem;
+    }
 
     &:where(.dark, .dark *) {
       border-color: var(--color-gray-600);
@@ -119,6 +128,10 @@
     font-size: 0.75rem;
     line-height: 1rem;
     color: var(--color-ink-muted);
+
+    &:empty {
+      display: none;
+    }
   }
 
   .formtastic .error .searchable-select-input {

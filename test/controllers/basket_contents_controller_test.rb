@@ -553,6 +553,9 @@ class BasketContentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#basket-content-form"
+    assert_select "fieldset.actions li.action.cancel a.cancel-link" do
+      assert_select "svg", count: 1
+    end
   end
 
   test "edit form frame applies product defaults when product changes" do
