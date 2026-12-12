@@ -541,7 +541,7 @@
   .price-chip {
     display: inline-flex;
     align-items: center;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     padding: 0.125rem 0.375rem;
     font-size: 0.75rem;
     line-height: 1rem;
@@ -583,7 +583,7 @@
     width: 1rem;
     height: 1rem;
     margin-inline-start: -0.4375rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
 
     &.is-up {
       background-color: var(--color-green-200);

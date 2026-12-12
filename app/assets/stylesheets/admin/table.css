@@ -68,7 +68,7 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: stretch;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
   }
 
   .index-button-group > :where(*:not(:first-child)) {
@@ -90,13 +90,13 @@
     text-decoration-line: none;
 
     &:first-child {
-      border-start-start-radius: 0.375rem;
-      border-end-start-radius: 0.375rem;
+      border-start-start-radius: var(--radius-md);
+      border-end-start-radius: var(--radius-md);
     }
 
     &:last-child {
-      border-start-end-radius: 0.375rem;
-      border-end-end-radius: 0.375rem;
+      border-start-end-radius: var(--radius-md);
+      border-end-end-radius: var(--radius-md);
     }
 
     &:hover {
@@ -254,15 +254,10 @@
     translate: 0 0.5px;
   }
 
-  .data-table-resource-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
   .attributes-table {
     margin-bottom: 1.5rem;
     overflow: hidden;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-gray-200);
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 
@@ -783,18 +778,6 @@
       white-space: nowrap;
       color: var(--color-ink-muted);
       font-variant-numeric: tabular-nums;
-    }
-  }
-
-  .partially-hidden {
-    & table {
-      tr:nth-child(n + 10) {
-        border-width: 0;
-      }
-
-      tr:nth-child(n + 11) {
-        display: none;
-      }
     }
   }
 

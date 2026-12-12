@@ -175,8 +175,7 @@ ActiveAdmin.register Basket do
                 prompt: true,
                 input_html: {
                   data: {
-                    action: "form-reset#reset",
-                    form_select_options_filter_target: "select"
+                    action: "form-reset#reset"
                   }
                 }
               ff.input :price,

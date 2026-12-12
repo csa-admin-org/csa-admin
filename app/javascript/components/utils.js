@@ -23,20 +23,6 @@ export const removeValues = (elementOrSelector) => {
   }
 }
 
-export const resetValues = (elementOrSelector, value) => {
-  const els = getElements(elementOrSelector)
-  for (const el of els) {
-    if (el.value == "") el.value = value
-  }
-}
-
-export const setValues = (elementOrSelector, value) => {
-  const els = getElements(elementOrSelector)
-  for (const el of els) {
-    el.value = value
-  }
-}
-
 export const addClass = (elementOrSelector, className) => {
   const els = getElements(elementOrSelector)
   for (const el of els) {

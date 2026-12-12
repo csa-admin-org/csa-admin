@@ -31,7 +31,7 @@
   .searchable-select-clear {
     position: absolute;
     top: 0;
-    right: 0.05rem;
+    inset-inline-end: 0.05rem;
     bottom: 0;
     display: flex;
     width: 2.25rem;
@@ -73,7 +73,7 @@
     max-height: 16rem;
     width: 100%;
     overflow: auto;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-gray-200);
     background-color: var(--color-white);
     box-shadow:

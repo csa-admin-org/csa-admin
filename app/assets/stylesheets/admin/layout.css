@@ -210,7 +210,7 @@
     display: flex;
     width: 100%;
     align-items: center;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     padding: 0.375rem 0.5rem;
     font-weight: 600;
     color: var(--color-white);
@@ -266,8 +266,8 @@
     display: inline-flex;
     align-items: center;
     height: 100%;
-    border-start-start-radius: 0.375rem;
-    border-end-start-radius: 0.375rem;
+    border-start-start-radius: var(--radius-md);
+    border-end-start-radius: var(--radius-md);
     padding-block: 0.25rem;
     padding-inline: 0.5rem 0.125rem;
     color: inherit;
@@ -283,8 +283,8 @@
     align-items: center;
     justify-content: center;
     height: 100%;
-    border-start-end-radius: 0.375rem;
-    border-end-end-radius: 0.375rem;
+    border-start-end-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
     padding-block: 0.25rem;
     padding-inline: 0.125rem 0.375rem;
     color: inherit;
@@ -343,7 +343,7 @@
       row-gap: 0.25rem;
       min-width: 9rem;
       visibility: hidden;
-      border-radius: 0.375rem;
+      border-radius: var(--radius-md);
       background-color: var(--color-accent-strong);
       padding: 0.625rem;
       font-weight: 600;
@@ -377,7 +377,7 @@
   .admin-nav-dropdown-link {
     display: flex;
     align-items: center;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     padding: 0.25rem 0.5rem;
     color: var(--color-white);
     text-decoration-line: none;
@@ -466,7 +466,7 @@
     width: 0.625rem;
     height: 0.625rem;
     border: 2px solid var(--color-accent-strong);
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background-color: var(--color-red-500);
   }
 
@@ -943,7 +943,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     padding: 0.125rem 0.5rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -976,7 +976,7 @@
     width: 0.75rem;
     height: 0.75rem;
     border: 2px solid var(--color-canvas-admin);
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     background-color: var(--color-red-400);
 
     &:where(.dark, .dark *) {
@@ -994,7 +994,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-md);
     padding: 0.25rem 0.5rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -1030,7 +1030,7 @@
     max-width: calc(100vw - 1rem);
     visibility: hidden;
     pointer-events: none;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     background-color: var(--color-white);
     text-align: end;
     color: var(--color-gray-700);
@@ -1074,7 +1074,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: 0.5rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     padding: 0.375rem 0.625rem;
     color: var(--color-gray-500);
     text-decoration-line: none;
@@ -1118,7 +1118,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     padding: 0.375rem 0.625rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -1387,7 +1387,7 @@
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .admin-billing-snapshots-trigger:hover {
