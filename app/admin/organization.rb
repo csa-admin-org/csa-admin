@@ -15,46 +15,73 @@ ActiveAdmin.register Organization do
   end
 
   show title: proc { t("active_admin.resources.organization.edit_model") } do |org|
-    div class: "settings-page", "data-controller" => "settings-anchor" do
-      div class: "settings-grid" do
-        organization_enabled_setting_sections(org).each do |section|
-          div id: section[:key], class: "settings-card", "data-settings-anchor-highlight-target" => true do
-            panel organization_setting_section_panel_title(section, org),
-              icon: section[:icon],
-              action: organization_setting_section_actions(section, org) do
-              render partial: "active_admin/organization_settings/cards/#{section[:key]}",
-                locals: { org: org, section: section, context: self }
-            end
+    groups = organization_setting_groups(org)
+
+    div class: "settings-page", "data-controller" => "settings-anchor settings-nav" do
+      nav class: "settings-jump",
+        "aria-label" => t("active_admin.resources.organization.edit_model"),
+        "data-settings-nav-target" => "nav" do
+        div class: "settings-jump-list", "data-settings-nav-target" => "list" do
+          groups.each_with_index do |group, index|
+            group_id = "settings-group-#{group[:key]}"
+            text_node link_to(
+              organization_setting_group_title(group),
+              "##{group_id}",
+              class: (index.zero? ? "settings-jump-link is-active" : "settings-jump-link"),
+              aria: (index.zero? ? { current: "location" } : {}),
+              data: {
+                settings_nav_target: "link",
+                group_id: group_id,
+                action: "click->settings-nav#select"
+              })
           end
         end
       end
 
-      div id: "disabled-features", class: "settings-features", "data-settings-anchor-highlight-target" => true do
-        h3 Organization.human_attribute_name(:features), class: "settings-features-title"
-        para t("active_admin.resources.organization.optional_features_description_html"), class: "is-muted"
+      div class: "settings-groups" do
+        groups.each do |group|
+          group_id = "settings-group-#{group[:key]}"
+          title_id = "#{group_id}-title"
 
-        disabled_sections = organization_disabled_setting_sections(org)
-        if disabled_sections.any?
-          div class: "stack" do
-            disabled_sections.each do |section|
-              div id: section[:key], class: "settings-feature", "data-settings-anchor-highlight-target" => true do
-                panel organization_setting_section_title(section),
-                  icon: section[:icon],
-                  action: organization_disabled_setting_section_actions(section) do
-                  div class: "settings-feature-body" do
-                    para organization_disabled_setting_section_hint(section), class: "description"
-                    if authorized?(:update, Organization)
-                      div class: "is-grow text-right" do
-                        text_node organization_disabled_setting_section_primary_action(section)
+          div id: group_id,
+            class: "settings-group",
+            role: "region",
+            "aria-labelledby" => title_id,
+            "data-settings-nav-target" => "group" do
+            h2 organization_setting_group_title(group), id: title_id, class: "settings-group-title"
+
+            div class: "settings-grid" do
+              group[:sections].each do |section|
+                off = organization_setting_section_activation?(section, org)
+                div id: section[:key],
+                  class: (off ? "settings-card is-off" : "settings-card"),
+                  "data-settings-anchor-highlight-target" => true do
+                  if off
+                    panel organization_setting_section_title(section, org),
+                      icon: section[:icon],
+                      state: :inactive,
+                      action: organization_disabled_setting_section_actions(section) do
+                      div class: "settings-feature-body" do
+                        para organization_disabled_setting_section_hint(section), class: "description"
+                        if authorized?(:update, Organization)
+                          div class: "settings-card-activate" do
+                            text_node organization_disabled_setting_section_primary_action(section)
+                          end
+                        end
                       end
+                    end
+                  else
+                    panel organization_setting_section_panel_title(section, org),
+                      icon: section[:icon],
+                      action: organization_setting_section_actions(section, org) do
+                      render partial: "active_admin/organization_settings/cards/#{section[:key]}",
+                        locals: { org: org, section: section, context: self }
                     end
                   end
                 end
               end
             end
           end
-        else
-          para t("active_admin.resources.organization.all_optional_features_configured"), class: "is-muted is-italic text-center"
         end
       end
     end

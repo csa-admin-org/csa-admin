@@ -26,10 +26,12 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, 'id="general"'
-    assert_includes response.body, 'id="disabled-features"'
-    assert_select "[data-controller~='settings-anchor']"
-    assert_select "#delivery_sheets[data-settings-anchor-highlight-target]"
-    assert_select "#disabled-features[data-settings-anchor-highlight-target]"
+    assert_select "[data-controller~='settings-anchor'][data-controller~='settings-nav']"
+    assert_select "#settings-group-deliveries_and_shop[role='region'][aria-labelledby='settings-group-deliveries_and_shop-title']"
+    assert_select "#settings-group-deliveries_and_shop #delivery_sheets[data-settings-anchor-highlight-target]"
+    assert_select "#disabled-features", false
+    assert_select "nav.settings-jump[data-settings-nav-target='nav'] a.settings-jump-link", count: 5
+    assert_select "nav.settings-jump a.settings-jump-link.is-active[aria-current='location'][href='#settings-group-organization']", count: 1
     assert_not_includes response.body, edit_organization_path(:general)
   end
 
@@ -245,8 +247,11 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     get organization_path
 
     assert_response :success
-    assert_select "#disabled-features #maps"
-    assert_select "#disabled-features #maps a[href='#{edit_organization_path(:maps, activate: true)}']"
+    locale = admins(:ultra).language
+    assert_select "#settings-group-memberships #maps.is-off"
+    assert_select "#maps.is-off .status-tag[data-status='inactive']",
+      text: I18n.t("active_admin.status_tag.inactive", locale: locale)
+    assert_select "#maps.is-off a.btn[href='#{edit_organization_path(:maps, activate: true)}']"
 
     org(features: Current.org.features | [ :maps ])
     depots(:farm).update_columns(visible: true, maps_visible: true, latitude: 46.992979, longitude: 6.931932)
@@ -269,7 +274,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "2", coordinates_link&.text&.squish
     assert_equal "1", mapped_link&.text&.squish
     assert_includes mapped_link["href"], "scope=visible"
-    assert_select "#disabled-features #maps", false
+    assert_select "#maps.is-off", false
+    assert_select "#settings-group-memberships #maps"
   end
 
   test "maps settings can enable registration depot map" do
@@ -366,8 +372,15 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     get organization_path
 
     assert_response :success
-    %w[annual_fee member_information shares vat sepa].each do |section|
-      assert_select "#disabled-features ##{section}"
+    {
+      "annual_fee" => "pricing_and_fees",
+      "member_information" => "organization",
+      "shares" => "pricing_and_fees",
+      "vat" => "billing_and_payments",
+      "sepa" => "billing_and_payments"
+    }.each do |section, group|
+      assert_select "#settings-group-#{group} ##{section}.is-off"
+      assert_select "##{section}.is-off a.btn[href='#{edit_organization_path(section, activate: true)}']"
     end
   end
 

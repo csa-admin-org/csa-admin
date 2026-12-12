@@ -1,6 +1,20 @@
 # frozen_string_literal: true
 
 module ActiveAdmin::OrganizationSettingsHelper
+  SETTING_GROUPS = [
+    [ "organization", %w[general mailer member_information contact_sharing] ],
+    [ "memberships", %w[
+      registration waiting_list maps membership_updates membership_renewal activity
+    ] ],
+    [ "deliveries_and_shop", %w[delivery_sheets basket_content absence shop] ],
+    [ "pricing_and_fees", %w[
+      basket_price_extra bidding_round price_reductions annual_fee shares new_member_fee
+    ] ],
+    [ "billing_and_payments", %w[
+      billing invoice bank_connection vat sepa local_currency
+    ] ]
+  ].freeze
+
   def organization_setting_sections
     organization_setting_section_definitions.select { |section|
       organization_setting_section_visible?(section)
@@ -48,22 +62,25 @@ module ActiveAdmin::OrganizationSettingsHelper
     end
   end
 
-  def organization_enabled_setting_sections(org = Current.org)
-    sections = organization_setting_sections.select { |section|
-      organization_setting_section_available?(section, org) &&
-        (section[:kind] == :core || organization_setting_section_enabled?(section, org))
-    }
+  def organization_setting_groups(org = Current.org)
+    SETTING_GROUPS.filter_map { |key, section_keys|
+      sections = section_keys.filter_map { |section_key|
+        section = organization_setting_section(section_key)
+        next unless section
+        next unless organization_setting_section_visible?(section)
+        next unless organization_setting_section_available?(section, org)
 
-    core_sections, optional_sections = sections.partition { |section| section[:kind] == :core }
-    core_sections + optional_sections.sort_by { |section| organization_setting_section_sort_title(section, org) }
+        section
+      }
+      next if sections.empty?
+
+      { key: key, sections: sections }
+    }
   end
 
-  def organization_disabled_setting_sections(org = Current.org)
-    organization_setting_sections.select { |section|
-      organization_setting_section_available?(section, org) &&
-        section[:kind] != :core &&
-        !organization_setting_section_enabled?(section, org)
-    }.sort_by { |section| organization_setting_section_sort_title(section, org) }
+  def organization_setting_group_title(group)
+    key = group.is_a?(Hash) ? group[:key] : group
+    t("active_admin.resources.organization.groups.#{key}")
   end
 
   def organization_setting_section_title(section, org = Current.org)
@@ -566,10 +583,6 @@ module ActiveAdmin::OrganizationSettingsHelper
     return true if Organization.restricted_features.exclude?(section[:key].to_sym)
 
     Current.org.feature?(section[:key])
-  end
-
-  def organization_setting_section_sort_title(section, org = Current.org)
-    I18n.transliterate(organization_setting_section_title(section, org).downcase)
   end
 
   def organization_setting_search_match?(section, title, terms, org)

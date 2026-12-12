@@ -9,6 +9,26 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
     BankConnection.delete_all
   end
 
+  test "setting groups keep every section in one fixed place" do
+    expected = SETTING_GROUPS.flat_map(&:last)
+
+    org(country_code: "DE", features: [])
+    grouped = organization_setting_groups.flat_map { |group|
+      group[:sections].map { |section| section[:key] }
+    }
+    assert_equal expected, grouped
+
+    org(country_code: "CH", features: [])
+    grouped = organization_setting_groups.flat_map { |group|
+      group[:sections].map { |section| section[:key] }
+    }
+    assert_equal expected - [ "sepa" ], grouped
+
+    pricing = organization_setting_groups.find { |group| group[:key] == "pricing_and_fees" }
+    assert_includes pricing[:sections].map { |section| section[:key] }, "annual_fee"
+    assert_equal "Organization", organization_setting_group_title("organization")
+  end
+
   test "bank connection section is an always enabled core setting" do
     section = organization_setting_section(:bank_connection)
 

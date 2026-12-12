@@ -4174,6 +4174,37 @@ _:
           _de: Einstellungen bearbeiten
           _it: Modificare le impostazioni
           _nl: Instellingen bewerken
+        groups:
+          billing_and_payments:
+            _en: Billing & Payments
+            _fr: Facturation & Paiements
+            _de: Rechnungsstellung & Zahlungen
+            _it: Fatturazione & Pagamenti
+            _nl: Facturering & Betalingen
+          deliveries_and_shop:
+            _en: Deliveries & Shop
+            _fr: Livraisons & Épicerie
+            _de: Lieferungen & Hofladen
+            _it: Consegne & Bottega
+            _nl: Leveringen & Winkel
+          memberships:
+            _en: Memberships
+            _fr: Abonnements
+            _de: Abonnements
+            _it: Abbonamenti
+            _nl: Lidmaatschappen
+          organization:
+            _en: Organization
+            _fr: Organisation
+            _de: Organisation
+            _it: Organizzazione
+            _nl: Organisatie
+          pricing_and_fees:
+            _en: Pricing & Fees
+            _fr: Tarifs & Cotisations
+            _de: Preise & Beiträge
+            _it: Prezzi & Quote
+            _nl: Prijzen & Bijdragen
         mail_template_delay:
           absence_included_reminder:
             active_html:
