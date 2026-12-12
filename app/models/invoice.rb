@@ -132,7 +132,7 @@ class Invoice < ApplicationRecord
 
     super
     self[:entity_type] = "Other" unless entity_type?
-    self[:amount] = items.reject(&:marked_for_destruction?).sum(&:amount)
+    self[:amount] = items.reject(&:marked_for_destruction?).sum { |item| item.amount.to_d }
   end
 
   def shop_order_section_description?(description)

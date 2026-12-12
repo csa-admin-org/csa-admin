@@ -47,9 +47,9 @@ module Membership::Activity
   def activity_participations_demanded_annually_by_default
     return 0 unless Current.org.feature?("activity")
 
-    count = basket_quantity * basket_size&.activity_participations_demanded_annually
+    count = basket_quantity.to_i * basket_size&.activity_participations_demanded_annually.to_i
     memberships_basket_complements.each do |mbc|
-      count += mbc.quantity * mbc.basket_complement&.activity_participations_demanded_annually.to_i
+      count += mbc.quantity.to_i * mbc.basket_complement&.activity_participations_demanded_annually.to_i
     end
     count
   end
@@ -109,6 +109,7 @@ module Membership::Activity
 
   def set_activity_participations_demanded_annually_default
     return unless activity_participations_demanded_annually.nil?
+    return if Current.org.feature?("activity") && (basket_size.nil? || basket_quantity.nil?)
 
     self.activity_participations_demanded_annually = activity_participations_demanded_annually_by_default
   end

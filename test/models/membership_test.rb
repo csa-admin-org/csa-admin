@@ -1234,6 +1234,36 @@ class MembershipTest < ActiveSupport::TestCase
     assert_equal Date.new(2024, 12, 31), membership.ended_on
   end
 
+  test "empty membership is invalid instead of raising" do
+    travel_to "2024-05-01"
+    membership = Membership.new(
+      basket_quantity: 1,
+      baskets_annual_price_change: 0,
+      basket_complements_annual_price_change: 0,
+      started_on: Date.new(2024, 5, 1),
+      ended_on: Date.new(2024, 12, 31))
+
+    assert_not membership.valid?
+    assert_nil membership.activity_participations_demanded_annually
+    assert_includes membership.errors[:member], "must exist"
+    assert_includes membership.errors[:basket_size], "must exist"
+  end
+
+  test "membership with blank dates is invalid instead of raising" do
+    membership = Membership.new(
+      member: members(:mary),
+      started_on: nil,
+      ended_on: nil)
+
+    assert_not membership.valid?
+    assert_includes membership.errors[:started_on], "can't be blank"
+    assert_includes membership.errors[:ended_on], "can't be blank"
+
+    membership.ended_on = Date.new(2024, 12, 31)
+    assert_not membership.valid?
+    assert_includes membership.errors[:started_on], "can't be blank"
+  end
+
   test "populate_default_period_from_next_delivery! sets sane dates when a next delivery exists" do
     travel_to "2024-05-01"
 

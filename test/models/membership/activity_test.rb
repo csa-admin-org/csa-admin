@@ -177,6 +177,29 @@ class Membership::ActivityTest < ActiveSupport::TestCase
     assert_equal(-(4 * 50), membership.activity_participations_annual_price_change)
   end
 
+  test "activity participations demanded annually by default handles missing basket size or quantities" do
+    membership = Membership.new(
+      basket_quantity: 1,
+      memberships_basket_complements_attributes: {
+        "0" => { basket_complement_id: "", quantity: "" }
+      })
+
+    assert_equal 0, membership.activity_participations_demanded_annually_by_default
+  end
+
+  test "does not write 0 as demanded annually default when basket size is missing" do
+    travel_to "2024-05-01"
+    membership = Membership.new(
+      member: members(:mary),
+      basket_quantity: 1,
+      started_on: Date.new(2024, 5, 1),
+      ended_on: Date.new(2024, 12, 31))
+
+    assert_not membership.valid?
+    assert_nil membership.activity_participations_demanded_annually
+    assert_includes membership.errors[:basket_size], "must exist"
+  end
+
   test "set_activity_participations when activity feature is disabled" do
     travel_to "2024-01-01"
     org(features: [])

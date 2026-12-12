@@ -293,6 +293,90 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{sepa_pain_all_invoices_path(scope: "open")}']", text: "SEPA Direct Debit (XML)"
   end
 
+  test "blank nested item create renders validation errors" do
+    login admins(:ultra)
+
+    assert_no_difference -> { Invoice.count } do
+      post invoices_path, params: {
+        invoice: {
+          member_id: members(:john).id,
+          date: "2024-06-01",
+          items_attributes: {
+            "0" => { description: "", amount: "" }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li#invoice_items_attributes_0_description_input p.inline-errors", text: /can't be blank/
+    assert_select "li#invoice_items_attributes_0_amount_input p.inline-errors", text: /can't be blank/
+  end
+
+  test "blank nested item update renders validation errors" do
+    invoice = create_invoice(
+      member: members(:john),
+      entity_type: "Other",
+      items_attributes: {
+        "0" => { description: "Tomatoes", amount: "12.5" }
+      })
+    item = invoice.items.sole
+    login admins(:ultra)
+
+    patch invoice_path(invoice), params: {
+      invoice: {
+        items_attributes: {
+          "0" => { id: item.id, description: "Tomatoes", amount: "" }
+        }
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "li#invoice_items_attributes_0_amount_input p.inline-errors", text: /can't be blank/
+    assert_equal 12.5, invoice.reload.amount
+  end
+
+  test "blank nested attachment create renders validation errors" do
+    login admins(:ultra)
+
+    assert_no_difference -> { Invoice.count } do
+      post invoices_path, params: {
+        invoice: {
+          member_id: members(:john).id,
+          date: "2024-06-01",
+          items_attributes: {
+            "0" => { description: "Tomatoes", amount: "12.5" }
+          },
+          attachments_attributes: {
+            "0" => { file: "" }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li#invoice_attachments_attributes_0_file_input p.inline-errors", text: /can't be blank/
+  end
+
+  test "invoice form shows a base error once" do
+    org(iban: nil)
+    login admins(:ultra)
+
+    post invoices_path, params: {
+      invoice: {
+        member_id: "",
+        date: "",
+        items_attributes: {
+          "0" => { description: "", amount: "" }
+        }
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "ul.errors", count: 1
+    assert_select "ul.errors li", text: "Your IBAN number is not configured", count: 1
+  end
+
   test "creates an invoice for a rejected activity participation" do
     travel_to "2024-09-01"
     participation = activity_participations(:john_harvest)

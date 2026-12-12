@@ -17,14 +17,14 @@ module HasAttachments
   private
 
   def attachments_must_not_exceed_maximum_size
-    if attachments.sum { |a| a.file.byte_size } > MAXIMUM_SIZE
+    if attachments.sum { |a| a.file.byte_size.to_i } > MAXIMUM_SIZE
       errors.add(:attachments, :too_large)
     end
   end
 
   def attachments_must_not_be_zero_bytes
     attachments.each do |attachment|
-      if attachment.file.byte_size.zero?
+      if attachment.file.attached? && attachment.file.byte_size.zero?
         errors.add(:attachments, :zero_bytes)
       end
     end

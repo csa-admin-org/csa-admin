@@ -47,8 +47,10 @@ class Membership < ApplicationRecord
     end
   end
   before_validation do
-    # Keep new_config_from within the membership period range
-    self.new_config_from = [ [ new_config_from || Date.current, started_on ].max, ended_on ].min
+    if started_on && ended_on
+      # Keep new_config_from within the membership period range
+      self.new_config_from = [ [ new_config_from || Date.current, started_on ].max, ended_on ].min
+    end
     set_default_prices
   end
 
@@ -495,7 +497,7 @@ class Membership < ApplicationRecord
   end
 
   def only_one_per_year
-    return unless member
+    return unless member && started_on
 
     if member.memberships.during_year(fy_year).where.not(id: id).exists?
       errors.add(:member, :taken)
@@ -503,7 +505,7 @@ class Membership < ApplicationRecord
   end
 
   def at_least_one_basket
-    if period && period.min && delivery_cycle&.deliveries_in(period)&.none?
+    if started_on && ended_on && started_on <= ended_on && delivery_cycle&.deliveries_in(period)&.none?
       errors.add(:base, :no_deliveries)
     end
   end

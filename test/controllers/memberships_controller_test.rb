@@ -995,6 +995,46 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-side-panel button.is-disabled", false
   end
 
+  test "empty membership create renders validation errors" do
+    travel_to "2024-05-01"
+    login admins(:super)
+
+    assert_no_difference -> { Membership.count } do
+      post memberships_path, params: {
+        membership: {
+          basket_quantity: "1",
+          baskets_annual_price_change: "0",
+          basket_complements_annual_price_change: "0",
+          started_on: "2024-05-01",
+          ended_on: "2024-12-31"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li#membership_member_input p.inline-errors", text: /must exist/
+    assert_select "li#membership_basket_size_input p.inline-errors", text: /must exist/
+    assert_select "input#membership_activity_participations_demanded_annually"
+    assert_select "input#membership_activity_participations_demanded_annually[value]", count: 0
+  end
+
+  test "membership update with blank dates renders validation errors" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    login admins(:super)
+
+    patch membership_path(membership), params: {
+      membership: {
+        started_on: "",
+        ended_on: ""
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "li#membership_started_on_input p.inline-errors", text: /can't be blank/
+    assert_select "li#membership_ended_on_input p.inline-errors", text: /can't be blank/
+  end
+
   private
 
   def collect_sql_queries

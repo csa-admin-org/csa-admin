@@ -47,7 +47,7 @@ module Membership::Timeframe
   end
 
   def fy_year
-    fiscal_year.year
+    fiscal_year&.year
   end
 
   def started?
@@ -65,7 +65,7 @@ module Membership::Timeframe
   private
 
   def same_fiscal_year
-    return unless ended_on
+    return unless started_on && ended_on
 
     if fy_year != Current.org.fiscal_year_for(ended_on).year
       errors.add(:started_on, :same_fiscal_year)

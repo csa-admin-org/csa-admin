@@ -12,4 +12,4 @@ f.has_many :attachments,
       a.input :file, as: :file, input_html: { direct_upload: true }
     end
 end
-f.semantic_errors :attachments
+f.semantic_errors :attachments unless local_assigns[:skip_semantic_errors]

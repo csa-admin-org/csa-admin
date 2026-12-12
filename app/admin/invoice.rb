@@ -464,9 +464,7 @@ ActiveAdmin.register Invoice do
   end
 
   form do |f|
-    f.object.errors.attribute_names.each do |attr|
-      f.semantic_errors attr
-    end
+    f.semantic_errors(*f.object.errors.attribute_names)
 
     f.inputs t(".details"), icon: "notebook-text" do
       f.input :member,
@@ -544,7 +542,6 @@ ActiveAdmin.register Invoice do
         tab t_invoice_entity_type("Other"), id: "items",
           selected: invoice_tab == :items,
           hidden: f.object.entity.is_a?(ActivityParticipation) do
-          f.semantic_errors :items
           if feature?("vat")
             f.input :vat_rate, as: :number, min: 0, max: 100, step: 0.01
           end
@@ -558,7 +555,7 @@ ActiveAdmin.register Invoice do
 
     f.inputs Attachment.model_name.human(count: 2), icon: "paperclip" do
       f.para t(".invoice_attachments_html")
-      render partial: "active_admin/attachments/form", locals: { f: f }
+      render partial: "active_admin/attachments/form", locals: { f: f, skip_semantic_errors: true }
     end
 
     f.actions

@@ -295,7 +295,7 @@ module Membership::Pricing
   end
 
   def rounded_price(price)
-    return 0 if member.salary_basket?
+    return 0 if member&.salary_basket?
 
     price.round_to_five_cents
   end

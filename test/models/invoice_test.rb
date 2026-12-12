@@ -76,4 +76,50 @@ class InvoiceTest < ActiveSupport::TestCase
     assert_not invoice.valid?
     assert_includes invoice.errors[:base], "Your IBAN number is not configured"
   end
+
+  test "blank nested item reports item validation errors without masking nil amount" do
+    invoice = Invoice.new(
+      member: members(:john),
+      date: Date.new(2024, 6, 1),
+      items_attributes: {
+        "0" => { description: "", amount: "" }
+      })
+
+    assert_not invoice.valid?
+    assert_not invoice.save
+    assert_equal "Other", invoice.entity_type
+    item = invoice.items.sole
+    assert_nil item.amount
+    assert_includes item.errors[:description], "can't be blank"
+    assert_includes item.errors[:amount], "can't be blank"
+  end
+
+  test "items_attributes sums present amounts when another item amount is blank" do
+    invoice = Invoice.new(
+      member: members(:john),
+      date: Date.new(2024, 6, 1),
+      items_attributes: {
+        "0" => { description: "Tomatoes", amount: "12.5" },
+        "1" => { description: "", amount: "" }
+      })
+
+    assert_equal 12.5, invoice.amount
+    assert_not invoice.valid?
+    assert_nil invoice.items.last.amount
+  end
+
+  test "blank nested attachment reports file validation error instead of raising" do
+    invoice = Invoice.new(
+      member: members(:john),
+      date: Date.new(2024, 6, 1),
+      items_attributes: {
+        "0" => { description: "Tomatoes", amount: "12.5" }
+      },
+      attachments_attributes: {
+        "0" => { file: "" }
+      })
+
+    assert_not invoice.valid?
+    assert_includes invoice.attachments.sole.errors[:file], "can't be blank"
+  end
 end
