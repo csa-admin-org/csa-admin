@@ -42,6 +42,21 @@ class HandbookControllerTest < ActionDispatch::IntegrationTest
     assert_select ".markdown-table code", text: "membership.activity_participations_demanded_count"
   end
 
+  test "swiss billing page renders the IBAN warning callout" do
+    login admins(:super)
+
+    get handbook_page_path(:billing)
+
+    assert_response :success
+    assert_select "blockquote.markdown-callout", count: 1 do
+      assert_select "svg.markdown-callout-icon[aria-hidden='true']"
+      assert_select "p", text: /You must enter the regular account IBAN, not the QR-IBAN/
+      assert_select "a[href='#qr-iban']", text: "QR-IBAN"
+    end
+    assert_select "blockquote:not(.markdown-callout)", minimum: 1
+    assert_no_match "[!WARNING]", response.body
+  end
+
   test "mobile pages drawer exposes dialog semantics and aria states" do
     login admins(:super)
 

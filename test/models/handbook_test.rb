@@ -237,6 +237,21 @@ class HandbookTest < ActiveSupport::TestCase
     }
   end
 
+  test "billing warning callout is rendered for Swiss organizations only" do
+    body = Handbook.new("billing", binding).body
+
+    assert_includes body, "markdown-callout"
+    assert_includes body, "regular account IBAN, not the QR-IBAN"
+    assert_not_includes body, "[!WARNING]"
+
+    Current.org.stub(:country_code, "DE") do
+      german = Handbook.new("billing", binding).body
+
+      assert_not_includes german, "markdown-callout"
+      assert_not_includes german, "not the QR-IBAN"
+    end
+  end
+
   test "demo_only? returns true for setup page" do
     handbook = Handbook.new("setup", binding)
     assert handbook.demo_only?

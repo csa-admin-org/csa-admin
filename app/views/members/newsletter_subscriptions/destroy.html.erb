@@ -3,6 +3,12 @@
   <%= t(".title", email: ellipsisize(email)) %>
 </h1>
 
+<p class="subscribe-copy"><%= t(".explanation") %></p>
+
+<p class="subscribe-copy">
+  <%= t(".resubscribe_html", link: link_to(t(".account_link"), members_newsletter_deliveries_path)) %>
+</p>
+
 <div class="subscribe-back">
   <p class="subscribe-copy"><%= t(".subscribe_back") %></p>
   <%= button_to t(".subscribe"), members_subscribe_newsletter_path(params[:token]), form: { class: "subscribe-form" }, class: "btn btn-sm", data: { turbo: false, disable_with: t("formtastic.processing") } %>

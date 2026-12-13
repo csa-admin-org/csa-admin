@@ -70,6 +70,7 @@ class Handbook
       html = Kramdown::Document.new(ERB.new(filtered_markdown).result(@context)).to_html
       fragment = Nokogiri::HTML::DocumentFragment.parse(html)
       fragment.css("table").each { |table| wrap_table(table) }
+      fragment.css("blockquote").each { |quote| promote_warning_callout(quote) }
       fragment
     end
   end
@@ -121,6 +122,37 @@ class Handbook
 
   def filtered_markdown
     @filtered_markdown ||= self.class.filter_country_sections(File.read(filepath))
+  end
+
+  # "> [!WARNING]" on the first line of a blockquote. Ordinary ">" notes stay
+  # yellow quotes; this marker becomes a warning callout. Blockquotes are
+  # already used throughout the handbook, so they cannot all be warnings.
+  def promote_warning_callout(quote)
+    paragraph = quote.element_children.find { |node| node.name == "p" }
+    return unless paragraph
+
+    rest = paragraph.inner_html.sub(/\A\[!WARNING\]\s*/, "")
+    return if rest == paragraph.inner_html
+
+    if rest.blank?
+      paragraph.remove
+    else
+      paragraph.inner_html = rest
+    end
+
+    quote["class"] = "markdown-callout"
+    quote.prepend_child(Nokogiri::HTML::DocumentFragment.parse(warning_icon_svg))
+  end
+
+  def warning_icon_svg
+    @warning_icon_svg ||= begin
+      svg = Nokogiri::HTML::DocumentFragment.parse(
+        File.read(Rails.root.join("app/assets/images/icons/triangle-alert.svg"))
+      ).at_css("svg")
+      svg["class"] = "markdown-callout-icon"
+      svg["aria-hidden"] = "true"
+      svg.to_html
+    end
   end
 
   # A scroll container so a wide markdown table cannot stretch the page.

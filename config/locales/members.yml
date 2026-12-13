@@ -2393,6 +2393,18 @@ _:
           _nl: De nieuwste %{limit} openbare nieuwsbrieven van %{organization}
     newsletter_subscriptions:
       create:
+        account_link:
+          _en: newsletter section of your member account
+          _fr: section newsletter de votre compte membre
+          _de: Newsletter-Bereich Deines Mitgliederkontos
+          _it: sezione newsletter del tuo account membro
+          _nl: nieuwsbriefsectie van je ledenaccount
+        later_html:
+          _en: You can change this later from the %{link}.
+          _fr: Vous pouvez modifier cela plus tard depuis la %{link}.
+          _de: Du kannst das später im %{link} ändern.
+          _it: Puoi modificare questo più tardi dalla %{link}.
+          _nl: Je kunt dit later wijzigen vanuit de %{link}.
         title:
           _en: Your email (%{email}) has been added back to the mailing list.
           _fr: Votre email (%{email}) est à nouveau inscrit à la liste de diffusion.
@@ -2400,6 +2412,24 @@ _:
           _it: La tua email (%{email}) è stata nuovamente iscritta alla lista di distribuzione.
           _nl: Je e-mail (%{email}) is weer toegevoegd aan de mailinglijst.
       destroy:
+        account_link:
+          _en: newsletter section of your member account
+          _fr: section newsletter de votre compte membre
+          _de: Newsletter-Bereich Deines Mitgliederkontos
+          _it: sezione newsletter del tuo account membro
+          _nl: nieuwsbriefsectie van je ledenaccount
+        explanation:
+          _en: This email address will no longer receive any newsletter from the organization.
+          _fr: Cette adresse email ne recevra plus aucune newsletter de l'organisation.
+          _de: Diese E-Mail-Adresse erhält keinen Newsletter der Organisation mehr.
+          _it: Questo indirizzo email non riceverà più nessuna newsletter dell'organizzazione.
+          _nl: Dit e-mailadres ontvangt geen nieuwsbrief meer van de organisatie.
+        resubscribe_html:
+          _en: You can subscribe again at any time, with the button on this page or later from the %{link}.
+          _fr: Vous pouvez vous réinscrire à tout moment, avec le bouton sur cette page ou plus tard depuis la %{link}.
+          _de: Du kannst Dich jederzeit wieder anmelden, mit der Schaltfläche auf dieser Seite oder später aus dem %{link}.
+          _it: Puoi iscriverti di nuovo in qualsiasi momento, con il pulsante su questa pagina o più tardi dalla %{link}.
+          _nl: Je kunt je op elk moment opnieuw abonneren, met de knop op deze pagina of later vanuit de %{link}.
         subscribe:
           _en: I want to subscribe again.
           _fr: Je m'inscris à nouveau.

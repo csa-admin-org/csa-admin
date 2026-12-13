@@ -300,6 +300,7 @@ module Handbook::Search
         .gsub(/_([^_]*)_/, '\1')                  # Italic (underscores)
         .gsub(/~~([^~]*)~~/, '\1')                # Strikethrough
         .gsub(/^>\s?/, "")                        # Blockquotes
+        .gsub(/^\[!WARNING\]\s*/, "")             # Warning callout marker
         .gsub(/^[-*+]\s/, "")                     # Unordered list markers
         .gsub(/^\d+\.\s/, "")                     # Ordered list markers
         .gsub(/<[^>]+>/, "")                      # HTML tags

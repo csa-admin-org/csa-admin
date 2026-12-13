@@ -22,6 +22,10 @@ class Members::NewsletterSubscriptionsControllerTest < ActionDispatch::Integrati
     assert_equal "ManualSuppression", suppression.reason
     assert_equal "Customer", suppression.origin
     assert_select "h1", text: /Your email \(j\.\.\.n@do\.\.\.om\) has been removed from the mailing list\./
+    assert_select "p", text: "This email address will no longer receive any newsletter from the organization."
+    assert_select "p", text: /every part of it/, count: 0
+    assert_select "a[href='#{members_newsletter_deliveries_path}']", text: "newsletter section of your member account"
+    assert_select "p", text: /You can subscribe again at any time, with the button on this page or later from the newsletter section of your member account\./
     assert_select "form[action='#{members_subscribe_newsletter_path(token)}']"
     assert_equal [
       [ :create_suppressions, "broadcast", email ]
@@ -83,6 +87,8 @@ class Members::NewsletterSubscriptionsControllerTest < ActionDispatch::Integrati
     assert_response :success
     assert_predicate suppression.reload.unsuppressed_at, :present?
     assert_select "h1", text: /Your email \(j\.\.\.n@do\.\.\.om\) has been added back to the mailing list\./
+    assert_select "a[href='#{members_newsletter_deliveries_path}']", text: "newsletter section of your member account"
+    assert_select "p", text: /You can change this later from the newsletter section of your member account\./
     assert_equal [
       [ :create_suppressions, "broadcast", email ],
       [ :delete_suppressions, "broadcast", email ]

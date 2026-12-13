@@ -2,3 +2,7 @@
   <span class="emoji">🤗</span>
   <%= t(".title", email: ellipsisize(email)) %>
 </h1>
+
+<p class="subscribe-copy">
+  <%= t(".later_html", link: link_to(t(".account_link"), members_newsletter_deliveries_path)) %>
+</p>
