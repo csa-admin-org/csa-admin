@@ -176,6 +176,12 @@ production: &production
     aliases:
       - oldendorf
     state: onboarding
+  evergreen:
+    admin_host: admin.evergreen-farm.org
+    members_host: mitglieder.evergreen-farm.org
+    aliases:
+      - evergreen-farm
+    state: onboarding
 
   demo-fr:
     admin_host: admin.acp-admin.ch
