@@ -5,9 +5,18 @@ ruby = "4.0.10"
 node = "latest"
 aube = "latest"
 jactionlint = "latest"
+osv-scanner = "latest"
 pinact = "latest"
 shellcheck = "latest"
 
 [tasks.bootstrap]
 description = "Install application dependencies and prepare databases"
 run = "bin/setup --skip-server"
+
+[tasks.upgrade]
+description = "Upgrade toolchain and dependencies"
+run = "bin/upgrade"
+
+[tasks.ci]
+description = "Run the CI suite"
+run = "bin/ci"

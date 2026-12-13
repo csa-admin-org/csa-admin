@@ -5,7 +5,7 @@ CSA Admin is a multi-tenant Rails app for Community Supported Agriculture organi
 ## Commands
 
 - Iterate with filtered `bin/ci` (`-g style|security|tests`, `-s "Style: RuboCop"`, `-f`); full suite: `bin/rails test:all` (`acme` tenant, parallel, WebMock — stub HTTP, no process-global mutable state); final gate: `bin/ci`.
-- Setup: `mise bootstrap`. Upgrades: `bin/update` (review the diff). Dev: `bin/dev` (`browser` skill for hosts/auth; `acme` is test-only).
+- Setup: `mise bootstrap`. Upgrades: `mise run upgrade` / `bin/upgrade` (review the diff). Dev: `bin/dev` (`browser` skill for hosts/auth; `acme` is test-only).
 
 ## Tenant & Code
 

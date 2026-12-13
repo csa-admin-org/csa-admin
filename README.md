@@ -89,7 +89,7 @@ Useful commands:
 
 - Bootstrap / refresh the local environment: `mise bootstrap` or `bin/setup --skip-server`
 - Start the app (and the local Hot Cell process): `bin/dev` (`http://admin.<sld>.localhost:3000`)
-- Update toolchains and dependency lockfiles (`bin/update`; also syncs Ruby/Herb pins)
+- Upgrade toolchains and dependency lockfiles (`mise run upgrade` / `bin/upgrade`; also syncs Ruby/Herb pins)
 - Run all tests: `bin/rails test:all`
 - Run final validation (setup, style, security, tests, seeds): `bin/ci`
 - Run part of the CI workflow declared in `config/ci.rb`:

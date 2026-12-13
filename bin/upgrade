@@ -19,8 +19,8 @@ def frozen_bundle_check!(env = {})
   # are not installed yet. Only the missing-gems case may install; a drifted
   # lockfile must fail without being rewritten.
   env = env.merge("BUNDLE_FROZEN" => "true")
-  return if system(env, "bundle", "check")
-  return system!(env, "bundle", "install") if $?.exitstatus == 1
+  return if system(env, "mise", "exec", "--", "bundle", "check")
+  return system!(env, "mise", "exec", "--", "bundle", "install") if $?.exitstatus == 1
 
   exit $?.exitstatus
 end
@@ -81,7 +81,7 @@ end
 
 def herb_gem_version
   out = IO.popen(
-    [ "bundle", "exec", "ruby", "-e", 'print Gem.loaded_specs.fetch("herb").version' ],
+    [ "mise", "exec", "--", "bundle", "exec", "ruby", "-e", 'print Gem.loaded_specs.fetch("herb").version' ],
     err: %i[child out],
     &:read
   )
@@ -220,7 +220,7 @@ FileUtils.chdir APP_ROOT do
   system! "mise", "self-update", "-y"
 
   puts "\n== Upgrading mise tools =="
-  system! "mise", "upgrade"
+  system! "mise", "upgrade", "--bump"
 
   cooldown = gemfile_cooldown
   puts "\n== Updating GitHub Actions (cooldown: #{cooldown} days) =="
@@ -231,10 +231,10 @@ FileUtils.chdir APP_ROOT do
 
   puts "\n== Updating bundler =="
   # First, so the gem update below runs on that version, not the one that started this script.
-  system! "bundle", "update", "--bundler"
+  system! "mise", "exec", "--", "bundle", "update", "--bundler"
 
   puts "\n== Updating gems (cooldown: #{cooldown} days) =="
-  system! "bundle", "update", "--all", "--cooldown", cooldown
+  system! "mise", "exec", "--", "bundle", "update", "--all", "--cooldown", cooldown
 
   puts "\n== Updating Kamal lockfile (cooldown: #{cooldown} days) =="
   # `bundle lock --update --bundler` writes the latest BUNDLED WITH while
@@ -244,8 +244,8 @@ FileUtils.chdir APP_ROOT do
   # Gem updates stay on `bundle lock` so cooldown and checksums apply without
   # a second full install.
   kamal = { "BUNDLE_GEMFILE" => ".kamal/Gemfile" }
-  system! kamal, "bundle", "update", "--bundler"
-  system! kamal, "bundle", "lock",
+  system! kamal, "mise", "exec", "--", "bundle", "update", "--bundler"
+  system! kamal, "mise", "exec", "--", "bundle", "lock",
     "--update",
     "--cooldown", cooldown,
     "--add-checksums"
@@ -271,4 +271,7 @@ FileUtils.chdir APP_ROOT do
 
   puts "\n== Restoring PDF.js prebuilt pin =="
   restore_pdfjs_prebuilt!
+
+  puts "\n== Scanning for vulnerabilities =="
+  system! "mise", "exec", "--", "osv-scanner", "scan", "source", "-r", "."
 end if File.expand_path($PROGRAM_NAME) == File.expand_path(__FILE__)
