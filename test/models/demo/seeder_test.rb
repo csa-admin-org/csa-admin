@@ -404,6 +404,38 @@ class Demo::SeederTest < ActiveSupport::TestCase
     end
   end
 
+  test "seed_basket_contents! fills the next deliveries when they have no baskets" do
+    travel_to Date.new(2024, 12, 31)
+    Current.reset
+    with_demo_tenant do
+      product = BasketContent::Product.create!(
+        names: { "en" => "Salad" },
+        unit: "pc",
+        default_price: 2.5
+      )
+      last_past = Delivery.new(date: Date.new(2024, 12, 17), shop_open: false)
+      last_past.save!(validate: false)
+      first, second, later = [ Date.new(2025, 1, 7), Date.new(2025, 1, 14), Date.new(2025, 1, 21) ].map { |date|
+        Delivery.create!(date: date, shop_open: false)
+      }
+
+      seeder = Demo::Seeder.new
+      seeder.instance_variable_set(:@products, [ product ])
+      seeder.instance_variable_set(:@current_year_deliveries, [ last_past, first, second, later ])
+      seeder.instance_variable_set(:@all_depots, Depot.all)
+
+      seeder.stub(:rand, 1) do
+        seeder.send(:seed_basket_contents!)
+      end
+
+      assert_equal 0, first.baskets.count
+      assert BasketContent.where(delivery: last_past, product: product).exists?
+      assert BasketContent.where(delivery: first, product: product).exists?
+      assert BasketContent.where(delivery: second, product: product).exists?
+      assert_not BasketContent.where(delivery: later, product: product).exists?
+    end
+  end
+
   test "ensure_invoice_pdfs_uploaded! re-attaches when the blob row exists but the file does not" do
     stub_invoice_pdf
     with_demo_tenant do

@@ -38,13 +38,15 @@ module Demo::Seeder::Contents
     deliveries = seed_deliveries_for_contents
     return if @products.blank? || deliveries.blank?
 
-    deliveries_with_baskets = deliveries.select { |delivery| delivery.baskets.active.any? }
-    return if deliveries_with_baskets.empty?
-
     basket_sizes = BasketSize.paid.reorder(:id)
     return if basket_sizes.empty?
 
-    deliveries_to_fill(deliveries_with_baskets).uniq(&:id).each do |delivery|
+    with_baskets = deliveries.select { |delivery| delivery.baskets.active.any? }
+    # Always fill by date. A biweekly-only cohort leaves the first Tuesday
+    # without baskets, and that date is still the next delivery after a Monday reset.
+    to_fill = basket_content_deliveries_to_always_fill(deliveries)
+    to_fill.concat(basket_content_coverage_deliveries(with_baskets)) if with_baskets.any?
+    to_fill.uniq(&:id).each do |delivery|
       fill_basket_content!(delivery, basket_sizes)
     end
   end
@@ -57,16 +59,15 @@ module Demo::Seeder::Contents
     end
   end
 
-  def deliveries_to_fill(deliveries_with_baskets)
+  def basket_content_coverage_deliveries(deliveries_with_baskets)
     eligible_for_coverage = deliveries_with_baskets.select { |delivery| delivery.date <= 1.week.from_now }
-    filled = eligible_for_coverage.group_by { |delivery|
+    eligible_for_coverage.group_by { |delivery|
       Analytics.year_for(delivery.date)
     }.flat_map { |year, year_deliveries|
       rate = Demo::Seeder::CONTENTS_COVERAGE_BY_OFFSET.fetch(fy_offset_for_year(year), 0.90)
       fill_count = [ (year_deliveries.size * rate).ceil, 1 ].max
       year_deliveries.sort_by(&:date).first(fill_count)
     }
-    filled.concat(basket_content_deliveries_to_always_fill(deliveries_with_baskets))
   end
 
   def basket_content_deliveries_to_always_fill(candidates)
