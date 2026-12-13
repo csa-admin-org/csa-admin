@@ -41,7 +41,6 @@ module Query
       delivery_pdf_member_name_format
       delivery_pdf_member_order_mode
       depots_member_order_mode
-      feature_flags
       features
       fiscal_year_start_month
       invoice_membership_summary_only

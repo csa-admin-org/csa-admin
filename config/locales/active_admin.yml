@@ -1126,18 +1126,6 @@ _:
           _de: Ermöglicht Mitgliedern, den Inhalt ihres Anteils während einer Abwesenheit auf eine andere Lieferung zu verschieben.
           _it: Consente ai soci di spostare il contenuto della loro parte durante un'assenza a un'altra consegna.
           _nl: Sta leden toe de inhoud van hun deel tijdens een afwezigheid te verschuiven naar een andere levering.
-        absence_billing:
-          _en: Billing
-          _fr: Facturation
-          _de: Rechnungsstellung
-          _it: Fatturazione
-          _nl: Facturering
-        absence_billing_hint:
-          _en: Configure how absences affect billing and the notice period for reporting absences.
-          _fr: Configurez comment les absences affectent la facturation et le délai de préavis pour annoncer les absences.
-          _de: Hier wird konfiguriert, wie Abwesenheiten die Rechnungsstellung und die Kündigungsfrist für die Meldung von Abwesenheiten beeinflussen.
-          _it: Configura come le assenze influenzano la fatturazione e il periodo di preavviso per annunciare le assenze.
-          _nl: Hier configureren hoe afwezigheden de facturering en de opzegtermijn voor het melden van afwezigheden beïnvloeden.
         absence_included:
           _en: Absences included
           _fr: Absences incluses
@@ -4585,24 +4573,12 @@ _:
         _de: Laufende
         _it: In corso
         _nl: Huidig
-      current_year:
-        _en: Current year
-        _fr: Année courante
-        _de: Laufendes Jahr
-        _it: Anno corrente
-        _nl: Huidig jaar
       future:
         _en: Future
         _fr: Futures
         _de: Künftige
         _it: Futuro
         _nl: Toekomstig
-      future_year:
-        _en: Future years
-        _fr: Années prochaines
-        _de: Folgende Jahre
-        _it: Anni prossimi
-        _nl: Toekomstige jaren
       hidden:
         _en: Hidden
         _fr: Caché
@@ -4627,24 +4603,12 @@ _:
         _de: Manuelle
         _it: Manuale
         _nl: Handmatig
-      next_year:
-        _en: Next year
-        _fr: Année prochaine
-        _de: Nächstes Jahr
-        _it: Anno successivo
-        _nl: Volgend jaar
       past:
         _en: Past
         _fr: Passés
         _de: Vergangene
         _it: Passato
         _nl: Verleden
-      past_year:
-        _en: Past years
-        _fr: Années passées
-        _de: Vergangene Jahre
-        _it: Anni passati
-        _nl: Voorbije jaren
       pending:
         _en: Pending
         _fr: À valider
@@ -4675,12 +4639,6 @@ _:
         _de: Warteliste
         _it: Lista d'attesa
         _nl: Wachtlijst
-      with_overdue_notice:
-        _en: With overdue notice
-        _fr: Rappels
-        _de: Mahnungen
-        _it: Promemoria
-        _nl: Met betalingsherinnering
     search_status:
       current_filters:
         _en: 'Current filters:'
@@ -5234,12 +5192,6 @@ _:
           _de: Hilfe
           _it: Aiuto
           _nl: Help
-        iban_missing_warning_html:
-          _en: Your <a href="%{url}">%{iban_type}</a> is not yet configured. Invoices cannot be created until it is set.
-          _fr: Votre <a href="%{url}">%{iban_type}</a> n'est pas encore configuré. Les factures ne peuvent pas être créées avant qu'il ne soit défini.
-          _de: Die <a href="%{url}">%{iban_type}</a> ist noch nicht konfiguriert. Rechnungen können erst erstellt werden, wenn sie festgelegt ist.
-          _it: Configurare <a href="%{url}">%{iban_type}</a> prima di creare fatture.
-          _nl: De <a href="%{url}">%{iban_type}</a> is nog niet geconfigureerd. Facturen kunnen pas worden aangemaakt als deze is ingesteld.
         import:
           _en: Manual Import
           _fr: Importation manuelle

@@ -16,8 +16,4 @@ module Organization::VatFeature
     validates :vat_shop_rate,
       numericality: { greater_than_or_equal_to: 0, allow_nil: true }
   end
-
-  def vat?
-    feature?("vat")
-  end
 end

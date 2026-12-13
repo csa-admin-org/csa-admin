@@ -39,7 +39,6 @@ class Delivery::Changes
       end.html_safe
     end
 
-    def new? = changes.any? { |c| c.type == :new }
     def ended? = changes.any? { |c| c.type == :ended }
     def absent? = changes.any? { |c| c.type == :absent }
 

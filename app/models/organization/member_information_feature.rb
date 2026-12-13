@@ -8,8 +8,4 @@ module Organization::MemberInformationFeature
       required: -> { feature?("member_information") }
     translated_attributes :member_information_title
   end
-
-  def member_information?
-    feature?("member_information")
-  end
 end

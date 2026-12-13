@@ -20,8 +20,6 @@ class BasketContent < ApplicationRecord
     joins(:depots).where(basket_contents_depots: { depot_id: depot })
   }
   scope :with_unit_price, -> { where.not(unit_price: nil) }
-  scope :in_kg, -> { where(unit: "kg") }
-  scope :in_pc, -> { where(unit: "pc") }
   scope :during_year, ->(year) {
     joins(:delivery)
       .where(deliveries: { date: Current.org.fiscal_year_for(year).range })

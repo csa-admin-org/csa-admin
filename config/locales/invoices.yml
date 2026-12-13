@@ -267,12 +267,6 @@ _:
           _de: Zusätzliche Informationen
           _it: Informazioni supplementari
           _nl: Verdere informatie
-        invoice_number:
-          _en: Invoice number
-          _fr: Numéro de facture
-          _de: Rechnungsnummer
-          _it: Numero fattura
-          _nl: Factuurnummer
         pay_with_code:
           _en: Pay with code
           _fr: Payer avec un code

@@ -73,12 +73,6 @@ _:
       _de: Abonnements gesamt
       _it: Abbonamenti totali
       _nl: Totaal lidmaatschappen
-    missing_amounts:
-      _en: Missing payments
-      _fr: Paiements manquants
-      _de: Fehlende Zahlungen
-      _it: Pagamenti mancanti
-      _nl: Ontbrekende betalingen
     other:
       _en: Other
       _fr: Autre

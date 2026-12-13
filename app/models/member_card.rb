@@ -7,10 +7,6 @@ class MemberCard < ApplicationRecord
   validates :price_reduction_card_id, uniqueness: { scope: :member_id }
   validate :required_fields_present
 
-  scope :expiring_within, ->(date) {
-    where(expires_on: ..date).where.not(expires_on: nil)
-  }
-
   def complete?
     type = price_reduction_card
     return false unless type

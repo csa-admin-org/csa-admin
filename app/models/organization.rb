@@ -24,7 +24,6 @@ class Organization < ApplicationRecord
     waiting_list
   ]
   RESTRICTED_FEATURES = %i[]
-  FEATURE_FLAGS = %i[]
   LANGUAGES = %w[fr de it nl en]
   MEMBER_FORM_MODES = %w[membership shop]
   INPUT_FORM_MODES = %w[hidden visible required]
@@ -36,7 +35,6 @@ class Organization < ApplicationRecord
         I18n.transliterate I18n.t("features.#{f}")
       }
   end
-  def self.feature_flags = FEATURE_FLAGS
   def self.restricted_features = RESTRICTED_FEATURES
   def self.languages = LANGUAGES
 
@@ -68,7 +66,7 @@ class Organization < ApplicationRecord
   attribute :icalendar_auth_token, :string, default: -> { SecureRandom.hex(16) }
 
   translated_attributes :invoice_document_name, :invoice_info, :invoice_footer
-  translated_attributes :invoice_sepa_info, :invoice_footer
+  translated_attributes :invoice_sepa_info
   translated_attributes :charter_url, :statutes_url, :terms_of_service_url, :privacy_policy_url
   translated_attributes :email_signature, :email_footer
   translated_rich_texts :open_renewal_text
@@ -145,10 +143,6 @@ class Organization < ApplicationRecord
 
   def features=(features)
     super Array(features).reject(&:blank?)
-  end
-
-  def feature_flags
-    self[:feature_flags].map(&:to_sym) & FEATURE_FLAGS
   end
 
   def feature?(feature)
