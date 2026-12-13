@@ -1035,6 +1035,25 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "li#membership_ended_on_input p.inline-errors", text: /can't be blank/
   end
 
+  test "admin can update a membership with a delivery cycle not linked to its depot" do
+    travel_to "2024-05-01"
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    membership = memberships(:john)
+    login admins(:super)
+
+    patch membership_path(membership), params: {
+      membership: {
+        depot_id: depots(:farm).id,
+        delivery_cycle_id: delivery_cycles(:thursdays).id
+      }
+    }
+
+    assert_redirected_to membership_path(membership)
+    membership.reload
+    assert_equal depots(:farm).id, membership.depot_id
+    assert_equal delivery_cycles(:thursdays).id, membership.delivery_cycle_id
+  end
+
   private
 
   def collect_sql_queries

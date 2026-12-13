@@ -395,6 +395,11 @@ module MembersHelper
       else
         d.delivery_cycle_ids
       end
+      if membership && d.id == membership.depot_id && membership.delivery_cycle
+        if !year || membership.delivery_cycle.deliveries_count_for(year).positive?
+          cycle_ids |= [ membership.delivery_cycle_id ]
+        end
+      end
       [
         collection_text(d.public_name,
           details: depot_details(d, show_price: show_price, only_price_per_delivery: only_price_per_delivery),

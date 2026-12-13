@@ -107,4 +107,18 @@ class Members::BasketsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "update rejects a depot not linked to the membership delivery cycle" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    basket = memberships(:jane).baskets.first
+    login(members(:jane))
+
+    error = assert_raises(RuntimeError) do
+      patch members_basket_path(basket), params: {
+        basket: { depot_id: farm_id }
+      }
+    end
+    assert_equal "update not allowed", error.message
+    assert_equal bakery_id, basket.reload.depot_id
+  end
 end

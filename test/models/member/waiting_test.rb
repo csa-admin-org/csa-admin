@@ -203,6 +203,88 @@ class Member::WaitingTest < ActiveSupport::TestCase
     assert_equal delivery_cycles(:all), member.waiting_delivery_cycle
   end
 
+  test "set_default_waiting_delivery_cycle picks from the chosen depot cycles" do
+    travel_to "2024-01-01"
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:all) ])
+    Current.reset
+
+    member = build_member(
+      public_create: true,
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle_id: nil)
+
+    assert_predicate member, :valid?, member.errors.full_messages.join(", ")
+    assert_equal delivery_cycles(:mondays), member.waiting_delivery_cycle
+  end
+
+  test "validates waiting_delivery_cycle belongs to waiting_depot on public_create" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays) ])
+
+    member = build_member(
+      public_create: true,
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:thursdays))
+
+    assert_not member.valid?
+    assert_includes member.errors[:waiting_delivery_cycle_id], "is not available for the selected depot"
+
+    member.waiting_delivery_cycle = delivery_cycles(:mondays)
+    assert_predicate member, :valid?, member.errors.full_messages.join(", ")
+  end
+
+  test "rejects discarded or nonexistent waiting_delivery_cycle on public_create" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    other_cycle = create_delivery_cycle(name: "Archived", depots: [ depots(:farm) ])
+    other_cycle.discard
+
+    member = build_member(
+      public_create: true,
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle_id: other_cycle.id)
+
+    assert_not member.valid?
+    assert_includes member.errors[:waiting_delivery_cycle_id], "is not available for the selected depot"
+
+    member.waiting_delivery_cycle_id = 999_999
+    assert_not member.valid?
+    assert_includes member.errors[:waiting_delivery_cycle_id], "is not available for the selected depot"
+  end
+
+  test "allows hidden delivery cycle linked to waiting_depot on public_create" do
+    travel_to "2024-01-01"
+    depots(:farm).update!(visible: false, delivery_cycles: [ delivery_cycles(:mondays) ])
+    Current.reset
+
+    member = build_member(
+      public_create: true,
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:mondays))
+
+    assert_predicate member, :valid?, member.errors.full_messages.join(", ")
+  end
+
+  test "allows admin to assign a waiting_delivery_cycle not linked to waiting_depot" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+
+    member = build_member(
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:thursdays))
+
+    assert_predicate member, :valid?, member.errors.full_messages.join(", ")
+
+    aria = members(:aria)
+    aria.waiting_depot = depots(:farm)
+    aria.waiting_delivery_cycle = delivery_cycles(:thursdays)
+    assert_predicate aria, :valid?, aria.errors.full_messages.join(", ")
+  end
+
   test "inactive member with complete waiting request moves to waiting on save" do
     member = members(:mary)
 

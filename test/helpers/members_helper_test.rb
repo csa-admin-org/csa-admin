@@ -187,6 +187,24 @@ class MembersHelperTest < ActionView::TestCase
     assert limiter_ids.any?
   end
 
+  test "depots_collection keeps a membership's admin-assigned cycle on its current depot" do
+    travel_to "2024-11-01"
+    Current.reset
+    membership = memberships(:jane)
+    admin_cycle = create_delivery_cycle(
+      names: { en: "Special" },
+      wdays: [ 1 ],
+      depots: [ depots(:home) ])
+    membership.update!(delivery_cycle: admin_cycle)
+
+    collection = depots_collection(membership: membership, only_with_future_deliveries: true)
+    bakery_option = collection.find { |_, id,| id == membership.depot_id }
+    limiter_ids = bakery_option.last[:data][:form_choices_limiter_values_param].split(",").map(&:to_i)
+
+    assert_not_includes membership.depot.delivery_cycle_ids, admin_cycle.id
+    assert_includes limiter_ids, admin_cycle.id
+  end
+
   test "depot_details does not show delivery count when depot has same cycles in different order" do
     farm = depots(:farm)
     dc_mondays = delivery_cycles(:mondays)

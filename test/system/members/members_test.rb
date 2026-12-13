@@ -564,4 +564,52 @@ class Members::MembersTest < ApplicationSystemTestCase
     assert_nil member.waiting_depot
     assert_equal 50, member.annual_fee
   end
+
+  test "rejects mismatched depot and delivery cycle in select mode and recovers on resubmit" do
+    extra_cycles = 5.times.map do |i|
+      create_delivery_cycle(
+        names: { en: "Extra Cycle #{i}" },
+        wdays: [ 1 ],
+        depots: [ depots(:bakery) ])
+    end
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays), delivery_cycles(:all) ])
+    Current.reset
+
+    visit "/new"
+
+    fill_in "Name and surname", with: "Ryan Doe"
+    fill_in "Address", with: "Nowhere street 2"
+    fill_in "ZIP", with: "2042"
+    fill_in "City", with: "Moon City"
+    fill_in "Email(s)", with: "ryan@doe.com"
+    fill_in "Phone(s)", with: "077 142 42 42"
+
+    choose "Small basket"
+    choose "Base price"
+    choose "Our farm"
+    find_field("Deliveries").find("option[value='#{extra_cycles.first.id}']").select_option
+    choose "Annual"
+    check "I have read and agree to the rules."
+    fill_in_cap
+
+    assert_no_difference "Member.count" do
+      click_button "Submit"
+    end
+
+    assert_text "is not available for the selected depot"
+    assert_selector "select[name='member[waiting_delivery_cycle_id]'] option[value='#{extra_cycles.first.id}'][disabled]"
+    assert_selector "select[name='member[waiting_delivery_cycle_id]'] option[value='#{mondays_id}']:not([disabled])"
+
+    find_field("Deliveries").find("option[value='#{mondays_id}']").select_option
+    fill_in_cap
+
+    assert_difference "Member.count", 1 do
+      click_button "Submit"
+    end
+
+    assert_text "Thank you for your registration!"
+    member = Member.last
+    assert_equal farm_id, member.waiting_depot_id
+    assert_equal mondays_id, member.waiting_delivery_cycle_id
+  end
 end

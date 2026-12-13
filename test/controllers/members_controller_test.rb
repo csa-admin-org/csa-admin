@@ -818,6 +818,54 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.admin-menu-tenants[href=?]", "https://mc.csa-admin.test/", count: 0
   end
 
+  test "admin can create, edit, and validate a member with a delivery cycle not linked to its depot" do
+    travel_to "2024-05-01"
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    login admins(:super)
+
+    assert_difference -> { Member.count }, 1 do
+      post members_path, params: {
+        member: {
+          name: "Custom Cycle Member",
+          emails: "custom-cycle@example.com",
+          phones: "+41 79 123 45 67",
+          street: "Nowhere 1",
+          zip: "1234",
+          city: "City",
+          country_code: "CH",
+          waiting_basket_size_id: basket_sizes(:small).id,
+          waiting_depot_id: depots(:farm).id,
+          waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+          waiting_billing_year_division: 1
+        }
+      }
+    end
+
+    member = Member.find_by!(emails: "custom-cycle@example.com")
+    assert_redirected_to member_path(member)
+    assert_equal depots(:farm).id, member.waiting_depot_id
+    assert_equal delivery_cycles(:thursdays).id, member.waiting_delivery_cycle_id
+
+    pending_member = members(:aria)
+    pending_member.update_columns(state: "pending")
+    patch member_path(pending_member), params: {
+      member: {
+        waiting_depot_id: depots(:farm).id,
+        waiting_delivery_cycle_id: delivery_cycles(:thursdays).id
+      }
+    }
+
+    assert_redirected_to member_path(pending_member)
+    pending_member.reload
+    assert_equal depots(:farm).id, pending_member.waiting_depot_id
+    assert_equal delivery_cycles(:thursdays).id, pending_member.waiting_delivery_cycle_id
+
+    post validate_member_path(pending_member)
+    assert_redirected_to member_path(pending_member)
+    assert pending_member.reload.waiting?
+    assert_equal delivery_cycles(:thursdays).id, pending_member.waiting_delivery_cycle_id
+  end
+
   private
 
   def past_same_year_membership!(member, started_on: Date.new(2024, 4, 1), ended_on: Date.new(2024, 4, 28))

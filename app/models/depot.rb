@@ -166,6 +166,10 @@ class Depot < ApplicationRecord
     delivery_cycles.any? { |dc| dc.include_delivery?(delivery) }
   end
 
+  def primary_delivery_cycle
+    delivery_cycles.max_by { |dc| [ dc.billable_deliveries_count, dc.depot_ids.size ] }
+  end
+
   def billable_deliveries_counts
     if DeliveryCycle.visible?
       delivery_cycles.map(&:billable_deliveries_count).uniq.sort

@@ -1,10 +1,10 @@
 <h1><%= t("members.members.form_modes.membership.title") %></h1>
 
 <section>
-  <h2><%= t(".title.#{params[:decision]}") %></h2>
+  <h2><%= t(".title.#{@membership.renewal_decision}") %></h2>
 
   <p class="text-justify copy-block">
-    <%= t(".text.#{params[:decision]}_html", last_delivery_date: l(Delivery.during_year(@membership.fy_year).last.date), first_delivery_date: l(Delivery.during_year(@membership.fy_year + 1).first.date)) %>
+    <%= t(".text.#{@membership.renewal_decision}_html", last_delivery_date: l(Delivery.during_year(@membership.fy_year).last.date), first_delivery_date: l(Delivery.during_year(@membership.fy_year + 1).first.date)) %>
   </p>
 
   <div class="form-wrap">
@@ -12,7 +12,7 @@
       <%= f.hidden_field :renewal_decision %>
 
       <div class="renewal-fields">
-        <% case params[:decision] %>
+        <% case @membership.renewal_decision %>
         <% when "cancel" %>
           <%= f.input :renewal_note, as: :text, placeholder: t(".renewal_note.placeholder.cancel"), input_html: { rows: 3 } %>
           <% if Current.org.feature?("annual_fee") %>
@@ -32,7 +32,7 @@
             class="form-fields-loose"
             data-controller="form-choices-limiter form-activity"
           >
-            <%= f.input :basket_size_id, as: :radio_buttons, collection: basket_sizes_collection(membership: @membership, no_basket_option: false, data: { action: "form-choices-limiter#limitChoices form-activity#updateInput form-pricing#refresh" }), required: true, label: BasketSize.model_name.human, label_html: { class: "form-label" } %>
+            <%= f.input :basket_size_id, as: :radio_buttons, collection: basket_sizes_collection(membership: @current_membership, no_basket_option: false, data: { action: "form-choices-limiter#limitChoices form-activity#updateInput form-pricing#refresh" }), required: true, label: BasketSize.model_name.human, label_html: { class: "form-label" } %>
 
             <% if @membership.memberships_basket_complements.any? %>
               <%= f.input BasketComplement.model_name.human(count: 2), wrapper_class: "input quantity_inputs", label_html: { class: "form-label" } do %>
@@ -81,7 +81,7 @@
 
             <% if Current.org.membership_renewal_depot_update? %>
               <div class="form-fields-loose">
-                <% grouped_depots = visible_depots(object: @membership, only_with_future_deliveries: true).group_by(&:group) %>
+                <% grouped_depots = visible_depots(object: @current_membership, only_with_future_deliveries: true).group_by(&:group) %>
 
                 <% if grouped_depots.keys.compact.any? %>
                   <fieldset class="form-fieldset">
@@ -105,21 +105,23 @@
                             </div>
                           <% end %>
 
-                          <%= f.input :depot_id, hidden_fields: false, as: :radio_buttons, collection: depots_collection(depots: depots, membership: @membership, only_with_future_deliveries: true, data: { action: " form-choices-limiter#limitChoices form-pricing#refresh" }), label: false, wrapper_html: { data: { form_disabler_target: "label" } }, include_hidden: false %>
+                          <%= f.input :depot_id, hidden_fields: false, as: :radio_buttons, collection: depots_collection(depots: depots, membership: @current_membership, only_with_future_deliveries: true, data: { action: " form-choices-limiter#limitChoices form-pricing#refresh" }), label: false, wrapper_html: { data: { form_disabler_target: "label" } }, include_hidden: false %>
                         </fieldset>
                       <% end %>
                     </div>
                   </fieldset>
                 <% else %>
-                  <%= f.input :depot_id, as: :radio_buttons, collection: depots_collection(membership: @membership, only_with_future_deliveries: true, data: { action: "form-choices-limiter#limitChoices form-pricing#refresh" }), label: Depot.model_name.human, required: true, label_html: { class: "form-label" } %>
+                  <%= f.input :depot_id, as: :radio_buttons, collection: depots_collection(membership: @current_membership, only_with_future_deliveries: true, data: { action: "form-choices-limiter#limitChoices form-pricing#refresh" }), label: Depot.model_name.human, required: true, label_html: { class: "form-label" } %>
                 <% end %>
 
                 <% if DeliveryCycle.visible? %>
-                  <% delivery_cycle_options = visible_delivery_cycles_collection(membership: @membership, only_with_future_deliveries: true, data: { form_choices_limiter_target: "input", action: "form-pricing#refresh" }) %>
+                  <% delivery_cycle_options = visible_delivery_cycles_collection(membership: @current_membership, only_with_future_deliveries: true, data: { form_choices_limiter_target: "input", action: "form-pricing#refresh" }) %>
                 <% end %>
 
                 <% if delivery_cycle_options&.any? %>
-                  <%= f.input :delivery_cycle_id, as: :radio_buttons, collection: delivery_cycle_options, disabled: (DeliveryCycle.pluck(:id) - @membership.depot.delivery_cycle_ids - [ @membership.delivery_cycle_id ]), label: Delivery.model_name.human(count: 2), required: true, label_html: { class: "form-label" } %>
+                  <% allowed_cycle_ids = @membership.depot&.delivery_cycle_ids || [] %>
+                  <% allowed_cycle_ids |= [ @current_membership.delivery_cycle_id ] if @membership.depot_id == @current_membership.depot_id %>
+                  <%= f.input :delivery_cycle_id, as: :radio_buttons, collection: delivery_cycle_options, disabled: (DeliveryCycle.pluck(:id) - allowed_cycle_ids), label: Delivery.model_name.human(count: 2), required: true, label_html: { class: "form-label" } %>
                 <% end %>
 
                 <%= render "members/shared/price_reductions",
@@ -139,7 +141,7 @@
                   </abbr>
                 </label>
 
-                <%= f.input :billing_year_division, as: :radio_buttons, collection: organization_billing_year_divisions_collection(membership: @membership), label: false %>
+                <%= f.input :billing_year_division, as: :radio_buttons, collection: organization_billing_year_divisions_collection(membership: @current_membership), label: false %>
               </div>
             <% end %>
           </div>
@@ -160,7 +162,7 @@
       </div>
     <% end %>
 
-    <% if params[:decision] == "renew" %>
+    <% if @membership.renewal_decision == "renew" %>
       <%= turbo_frame_tag "pricing" do %>
         <% if params[:membership].present? %>
           <%= render partial: "members/members/pricing", locals: { params: renewal_params.to_unsafe_h.merge(renewal_fiscal_year: @membership.fy_year + 1) } %>

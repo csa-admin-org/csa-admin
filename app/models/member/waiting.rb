@@ -59,6 +59,7 @@ module Member::Waiting
       allow_nil: true,
       if: :waiting_membership_started_on_change_to_be_saved
     validate :unique_waiting_basket_complement_id
+    validate :waiting_delivery_cycle_must_belong_to_waiting_depot, if: :public_create
     validate :waiting_membership_started_on_required_for_admin_create, on: :create
     validate :waiting_price_reduction_card_usable
     validate :complete_waiting_list_request_for_inactive_member, on: :update
@@ -339,8 +340,16 @@ module Member::Waiting
   def set_default_waiting_delivery_cycle
     return unless waiting_basket_size
     return unless waiting_depot
+    return if waiting_delivery_cycle_id? || waiting_delivery_cycle.present?
 
-    self.waiting_delivery_cycle ||= waiting_depot.delivery_cycles.primary
+    self.waiting_delivery_cycle = waiting_depot.primary_delivery_cycle
+  end
+
+  def waiting_delivery_cycle_must_belong_to_waiting_depot
+    return unless waiting_depot && waiting_delivery_cycle_id?
+    return if waiting_depot.delivery_cycle_ids.include?(waiting_delivery_cycle_id)
+
+    errors.add(:waiting_delivery_cycle_id, :not_available_for_depot)
   end
 
   # Activation would skip the cut and only say so afterwards. The admin

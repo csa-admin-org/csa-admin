@@ -157,4 +157,17 @@ class API::V1::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_includes JSON.parse(response.body)["errors"]["name"], "doit être rempli(e)"
   end
+
+  test "returns unprocessable entity when waiting_delivery_cycle_id does not belong to waiting_depot_id" do
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+
+    assert_no_difference("Member.count") do
+      request(params: valid_params.merge(waiting_delivery_cycle_id: delivery_cycles(:thursdays).id))
+    end
+
+    assert_response :unprocessable_entity
+    json = JSON.parse(response.body)
+    assert_includes json["errors"]["waiting_delivery_cycle_id"],
+      "is not available for the selected depot"
+  end
 end

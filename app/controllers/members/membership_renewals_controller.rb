@@ -6,8 +6,8 @@ class Members::MembershipRenewalsController < Members::BaseController
   before_action :redirect_renewal_decision_params!, only: :new
 
   def new
-    reduction = @membership.price_reduction
-    @membership = @membership.dup
+    reduction = @current_membership.price_reduction
+    @membership = @current_membership.dup
     @membership.renewal_decision = params[:decision]
     if reduction&.renew? && reduction.visible? && !reduction.discarded?
       @membership.selected_price_reduction_id = reduction.id
@@ -22,8 +22,12 @@ class Members::MembershipRenewalsController < Members::BaseController
       @membership.cancel!(renewal_params)
       flash[:notice] = t(".flash.canceled")
     when "renew"
+      attrs = renewal_params
+      return render_invalid_renewal(attrs) if invalid_renewal_delivery_cycle?(attrs)
+
+      attrs = resolve_renewal_delivery_cycle(attrs)
       save_renewal_cards!
-      membership = @membership.renew!(renewal_params)
+      membership = @membership.renew!(attrs)
       flash[:notice] = t(".flash.renewed")
       flash[:alert] = t(".flash.price_reduction_skipped") if membership.price_reduction_skipped
     end
@@ -40,7 +44,8 @@ class Members::MembershipRenewalsController < Members::BaseController
   private
 
   def load_membership
-    @membership = current_member.last_membership
+    @current_membership = current_member.last_membership
+    @membership = @current_membership
     raise ActiveRecord::RecordNotFound unless @membership&.renewal_opened?
   end
 
@@ -131,16 +136,71 @@ class Members::MembershipRenewalsController < Members::BaseController
     permitted
   end
 
+  def invalid_renewal_delivery_cycle?(attrs)
+    return false unless Current.org.membership_renewal_depot_update?
+
+    depot_id = attrs[:depot_id].presence&.to_i || @current_membership.depot_id
+    cycle_id = attrs[:delivery_cycle_id].presence&.to_i
+
+    if cycle_id.nil?
+      return false if depot_id == @current_membership.depot_id
+
+      depot = Depot.kept.find_by(id: depot_id)
+      return true unless depot
+      return false if depot.delivery_cycle_ids.include?(@current_membership.delivery_cycle_id)
+      return true if DeliveryCycle.visible?
+
+      renewal_depot_cycle_id(depot).nil?
+    else
+      return false if depot_id == @current_membership.depot_id && cycle_id == @current_membership.delivery_cycle_id
+
+      depot = Depot.kept.find_by(id: depot_id)
+      return true unless depot
+
+      !depot.delivery_cycle_ids.include?(cycle_id)
+    end
+  end
+
+  def resolve_renewal_delivery_cycle(attrs)
+    return attrs unless Current.org.membership_renewal_depot_update?
+    return attrs if attrs[:delivery_cycle_id].present?
+
+    depot_id = attrs[:depot_id].presence&.to_i
+    return attrs unless depot_id && depot_id != @current_membership.depot_id
+
+    depot = Depot.kept.find_by(id: depot_id)
+    return attrs unless depot
+    return attrs if depot.delivery_cycle_ids.include?(@current_membership.delivery_cycle_id)
+
+    attrs.merge(delivery_cycle_id: renewal_depot_cycle_id(depot))
+  end
+
+  def renewal_depot_cycle_id(depot)
+    year = @current_membership.fy_year + 1
+    cycles = depot.delivery_cycles.select { |dc| dc.deliveries_count_for(year).positive? }
+    (cycles.max_by { |dc| [ dc.billable_deliveries_count, dc.depot_ids.size ] } || depot.primary_delivery_cycle)&.id
+  end
+
+  def render_invalid_renewal(attrs)
+    @membership = @current_membership.dup
+    @membership.assign_attributes(attrs.except(
+      :memberships_basket_complements_attributes,
+      :member_cards_attributes))
+    @membership.renewal_decision = "renew"
+    @membership.errors.add(:delivery_cycle_id, :not_available_for_depot)
+    set_basket_complements
+    render :new, status: :unprocessable_entity
+  end
+
   def renewal_permitted_keys
     keys = %i[
       renewal_annual_fee
       renewal_note
       basket_size_id
       activity_participations_demanded_annually
-      depot_id
-      delivery_cycle_id
       billing_year_division
     ]
+    keys.concat(%i[ depot_id delivery_cycle_id ]) if Current.org.membership_renewal_depot_update?
     keys << :basket_price_extra if Current.org.feature?("basket_price_extra")
     keys << :selected_price_reduction_id if Current.org.feature?("price_reductions")
     keys

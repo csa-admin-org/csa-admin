@@ -4612,6 +4612,12 @@ _:
           _de: kann nicht zusammen mit anderen Kriterien verwendet werden
           _it: non può essere utilizzato insieme ad altri criteri
           _nl: kan niet worden gecombineerd met andere criteria
+        not_available_for_depot:
+          _en: is not available for the selected depot
+          _fr: n'est pas disponible pour le dépôt sélectionné
+          _de: ist für das gewählte Depot nicht verfügbar
+          _it: non è disponibile per il punto di ritiro selezionato
+          _nl: is niet beschikbaar voor het geselecteerde depot
       models:
         bank_connection:
           already_used_by_another_bank_connection:

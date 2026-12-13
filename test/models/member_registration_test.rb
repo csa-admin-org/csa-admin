@@ -420,4 +420,43 @@ class MemberRegistrationTest < ActiveSupport::TestCase
     assert_empty Member.including_email(email)
     assert_predicate new_member, :valid?, new_member.errors.full_messages.join(", ")
   end
+
+  test "rejects re-registration with mismatched depot and delivery cycle" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays) ])
+
+    # Logged-in inactive member re-registration
+    member = members(:mary)
+    member.public_create = true
+    result = register(member, {
+      phones: "+41 79 142 42 42",
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:farm).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      terms_of_service: "1"
+    })
+
+    assert members(:mary).reload.inactive?
+    assert_includes result.errors[:waiting_delivery_cycle_id], "is not available for the selected depot"
+
+    # Guest email-matching re-registration
+    submitted = build_member(
+      emails: members(:mary).emails_array.first,
+      phones: "+41 79 142 42 42",
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:farm).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      terms_of_service: "1")
+    submitted.public_create = true
+
+    result = register(submitted, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:farm).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id
+    })
+
+    assert members(:mary).reload.inactive?
+    assert_not_includes result.errors[:emails], "has already been taken"
+    assert_includes result.errors[:waiting_delivery_cycle_id], "is not available for the selected depot"
+  end
 end

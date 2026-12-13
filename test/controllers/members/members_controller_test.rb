@@ -447,4 +447,80 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
       legends.each { |legend| assert legend.ancestors("fieldset").any?, "Found bare <legend> outside <fieldset>: #{legend.to_html}" }
     end
   end
+
+  test "create rejects a delivery cycle not linked to the chosen depot and disables invalid select options on rerender" do
+    travel_to "2024-01-01"
+    extra_cycles = 5.times.map do |i|
+      create_delivery_cycle(
+        names: { en: "Extra Cycle #{i}" },
+        wdays: [ 1 ],
+        depots: [ depots(:bakery) ])
+    end
+    farm_cycles = [ delivery_cycles(:mondays), delivery_cycles(:all) ]
+    bakery_only_cycle = extra_cycles.first
+    depots(:farm).update!(delivery_cycles: farm_cycles)
+    Current.reset
+
+    assert_no_difference -> { Member.count } do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: {
+          name: "Ryan Doe",
+          street: "Nowhere street 2",
+          zip: "2042",
+          city: "Moon City",
+          country_code: "CH",
+          emails: "ryan@doe.com",
+          phones: "077 142 42 42",
+          waiting_basket_size_id: small_id,
+          waiting_depot_id: farm_id,
+          waiting_delivery_cycle_id: bakery_only_cycle.id,
+          waiting_billing_year_division: 1,
+          terms_of_service: "1"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".member_waiting_delivery_cycle_id .error",
+      text: /is not available for the selected depot/
+    assert_select "select[name='member[waiting_delivery_cycle_id]']:not([disabled])"
+    farm_cycles.each do |cycle|
+      assert_select "select[name='member[waiting_delivery_cycle_id]'] option[value='#{cycle.id}']:not([disabled])"
+    end
+    assert_select "select[name='member[waiting_delivery_cycle_id]'] option[value='#{bakery_only_cycle.id}'][disabled]"
+  end
+
+  test "create rerender on cap failure disables delivery cycle select options not belonging to selected depot" do
+    travel_to "2024-01-01"
+    extra_cycles = 5.times.map do |i|
+      create_delivery_cycle(
+        names: { en: "Extra Cycle #{i}" },
+        wdays: [ 1 ],
+        depots: [ depots(:bakery) ])
+    end
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    Current.reset
+
+    post members_member_path, params: {
+      member: {
+        name: "Ryan Doe",
+        waiting_basket_size_id: small_id,
+        waiting_depot_id: farm_id,
+        waiting_delivery_cycle_id: delivery_cycles(:mondays).id
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "select[name='member[waiting_delivery_cycle_id]'] option[value='#{delivery_cycles(:mondays).id}']:not([disabled])"
+    assert_select "select[name='member[waiting_delivery_cycle_id]'] option[value='#{extra_cycles.first.id}'][disabled]"
+  end
+
+  test "form_choices_limiter_controller filters select and radio choices on connect and pageshow" do
+    output, status = Open3.capture2e(
+      { "NODE_OPTIONS" => "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON" },
+      "node", "--test",
+      Rails.root.join("test/javascript/form_choices_limiter_controller.test.mjs").to_s)
+    assert_equal 0, status.exitstatus, output
+  end
 end

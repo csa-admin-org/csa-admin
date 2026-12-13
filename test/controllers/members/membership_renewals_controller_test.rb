@@ -137,6 +137,106 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     assert_response :not_found
   end
 
+  test "POST renewal rejects a delivery cycle not linked to the chosen depot" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays), delivery_cycles(:all) ])
+    Current.reset
+    membership = memberships(:jane)
+    membership.touch(:renewal_opened_at)
+    login(members(:jane))
+
+    assert_no_difference -> { Membership.count } do
+      post members_membership_renewal_path, params: {
+        membership: {
+          renewal_decision: "renew",
+          depot_id: farm_id,
+          delivery_cycle_id: thursdays_id
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".membership_delivery_cycle_id .error",
+      text: /is not available for the selected depot/
+    assert_select "input[type=radio][name='membership[delivery_cycle_id]'][value='#{mondays_id}']:not([disabled])"
+    assert_select "input[type=radio][name='membership[delivery_cycle_id]'][value='#{thursdays_id}'][disabled]"
+    assert_not membership.reload.renewed?
+  end
+
+  test "POST renewal allows keeping an existing admin-assigned delivery cycle on the same depot" do
+    admin_cycle = create_delivery_cycle(
+      names: { en: "Special" },
+      wdays: [ 1 ],
+      depots: [ depots(:home) ])
+    membership = memberships(:jane)
+    membership.update!(delivery_cycle: admin_cycle)
+    membership.touch(:renewal_opened_at)
+    login(members(:jane))
+
+    assert_not_includes membership.depot.delivery_cycle_ids, admin_cycle.id
+
+    assert_difference -> { Membership.count }, 1 do
+      post members_membership_renewal_path, params: {
+        membership: {
+          renewal_decision: "renew",
+          depot_id: membership.depot_id,
+          delivery_cycle_id: admin_cycle.id
+        }
+      }
+    end
+
+    assert_redirected_to members_memberships_path
+    assert_equal admin_cycle.id, membership.reload.renewed_membership.delivery_cycle_id
+  end
+
+  test "POST renewal switches to the new depot cycle when delivery cycles are not visible on the form" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays) ])
+    depots(:home).update!(delivery_cycles: [ delivery_cycles(:all) ])
+    Current.reset
+    assert_not DeliveryCycle.visible?
+
+    membership = memberships(:jane)
+    membership.touch(:renewal_opened_at)
+    login(members(:jane))
+
+    assert_difference -> { Membership.count }, 1 do
+      post members_membership_renewal_path, params: {
+        membership: {
+          renewal_decision: "renew",
+          depot_id: farm_id
+        }
+      }
+    end
+
+    assert_redirected_to members_memberships_path
+    renewed = membership.reload.renewed_membership
+    assert_equal farm_id, renewed.depot_id
+    assert_equal mondays_id, renewed.delivery_cycle_id
+  end
+
+  test "POST renewal ignores depot and delivery cycle params when depot updates are disabled" do
+    org(membership_renewal_depot_update: false)
+    membership = memberships(:jane)
+    membership.touch(:renewal_opened_at)
+    login(members(:jane))
+
+    assert_difference -> { Membership.count }, 1 do
+      post members_membership_renewal_path, params: {
+        membership: {
+          renewal_decision: "renew",
+          depot_id: farm_id,
+          delivery_cycle_id: mondays_id
+        }
+      }
+    end
+
+    assert_redirected_to members_memberships_path
+    renewed = membership.reload.renewed_membership
+    assert_equal membership.depot_id, renewed.depot_id
+    assert_equal membership.delivery_cycle_id, renewed.delivery_cycle_id
+  end
+
   private
 
   def create_delivery_cycle_without_renewal_year_deliveries
