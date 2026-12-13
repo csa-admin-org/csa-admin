@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
-Rails.application.config.after_initialize do
-  ActiveStorage::BaseJob.include(TenantContext)
+# See config/initializers/active_storage.rb.
+Rails.autoloaders.each do |loader|
+  loader.on_load("ActiveStorage::BaseJob") do |klass, _path|
+    klass.include(TenantContext)
+  end
 end

@@ -2,7 +2,22 @@
 
 require_relative "boot"
 
-require "rails/all"
+# Action Cable is unused: there are no channels and no client. Loading the
+# engine makes Lograge and AppSignal require ActionCable::Channel::Base while
+# the application is still booting. Production rake leaves eager_load off, so
+# Rails warns that the framework was loaded before initialization.
+require "rails"
+%w[
+  active_record/railtie
+  active_storage/engine
+  action_controller/railtie
+  action_view/railtie
+  action_mailer/railtie
+  active_job/railtie
+  action_mailbox/engine
+  action_text/engine
+  rails/test_unit/railtie
+].each { |railtie| require railtie }
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.

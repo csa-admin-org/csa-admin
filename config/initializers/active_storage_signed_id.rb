@@ -56,8 +56,7 @@ module ActiveStorageBlobTenantSignedId
   end
 end
 
-# after_initialize: ActiveStorage::Blob is not loaded while initializers run.
-Rails.application.config.after_initialize do
-  ActiveStorage::Blob.prepend(ActiveStorageBlobTenantSignedId)
-  ActiveStorage::Blob.singleton_class.prepend(ActiveStorageBlobTenantSignedId::ClassMethods)
+ActiveSupport.on_load(:active_storage_blob) do
+  prepend(ActiveStorageBlobTenantSignedId)
+  singleton_class.prepend(ActiveStorageBlobTenantSignedId::ClassMethods)
 end

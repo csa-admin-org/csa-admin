@@ -11,9 +11,10 @@ Rails.application.configure do
   # Eager load code on boot for better performance and memory savings.
   config.eager_load = true
 
-  # In Rake tasks, the previous assignment is ignored, config.eager_load is set
-  # from config.rake_eager_load.
-  config.rake_eager_load = false
+  # Rails draws routes during boot in production (LazyRouteSet is local-only),
+  # and ActiveAdmin.routes loads controllers, models, and Active Storage.
+  # Eager-loading rake tasks matches production web/jobs and avoids early-load warnings.
+  config.rake_eager_load = true
 
   # Full error reports are disabled.
   config.consider_all_requests_local = false

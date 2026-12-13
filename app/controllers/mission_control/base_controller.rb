@@ -7,14 +7,17 @@ class MissionControl::BaseController < ApplicationController
 
   layout "mission_control"
 
-  http_basic_authenticate_with \
-    name: Rails.application.credentials.dig(:mission_control, :http_basic_auth_user),
-    password: Rails.application.credentials.dig(:mission_control, :http_basic_auth_password),
-    if: -> { !Rails.env.development? }
-
+  before_action :authenticate_mission_control, unless: -> { Rails.env.development? }
   before_action :set_mc_locale
 
   private
+
+  def authenticate_mission_control
+    http_basic_authenticate_or_request_with(
+      name: Rails.application.credentials.dig(:mission_control, :http_basic_auth_user),
+      password: Rails.application.credentials.dig(:mission_control, :http_basic_auth_password)
+    )
+  end
 
   def set_mc_locale
     I18n.locale = I18n.default_locale

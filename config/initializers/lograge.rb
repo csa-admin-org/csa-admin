@@ -12,12 +12,6 @@ Rails.application.configure do
     config.lograge.logger = logger
   end
 
-  config.lograge.base_controller_class = [
-    "ActionController::Base",
-    "ActionController::API",
-    "ActiveAdmin::BaseController"
-  ]
-
   config.lograge.custom_payload do |controller|
     payload = {
       host: controller.request.host
@@ -52,3 +46,16 @@ Rails.application.configure do
 
   config.lograge.ignore_actions = [ "Rails::HealthController#show" ]
 end
+
+# Lograge.setup constantizes base_controller_class from after_initialize,
+# before Rails.application.initialized?. Extend each base when it loads instead.
+# ActiveAdmin::BaseController inherits from ActionController::Base.
+module LogrageDeferControllerPayload
+  def setup_custom_payload
+    return unless lograge_config.custom_payload_method.respond_to?(:call)
+
+    ActiveSupport.on_load(:action_controller_base) { Lograge.extend_base_class(self) }
+    ActiveSupport.on_load(:action_controller_api) { Lograge.extend_base_class(self) }
+  end
+end
+Lograge.singleton_class.prepend(LogrageDeferControllerPayload)
