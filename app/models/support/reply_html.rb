@@ -223,14 +223,17 @@ module Support
     private_class_method :quote_run_index
 
     def self.quote_region?(node, quotes: :all)
-      blank_node?(node) || quoteish?(node, quotes:)
+      blank_node?(node) || quoteish?(node, quotes:) || (node.text? && cite_header?(node))
     end
     private_class_method :quote_region?
 
     def self.quoteish?(node, quotes: :all)
       return false unless node.element?
       return false if quotes == :thread && !thread_quote?(node) && node.name == "blockquote"
-      return true if node.name == "blockquote" || node.matches?(QUOTE_CSS) || cite_header?(node)
+      return true if node.name == "blockquote" || cite_header?(node)
+      if node.matches?(QUOTE_CSS)
+        return true unless open_quote_container?(node, quotes:)
+      end
       return false unless wrapper?(node)
 
       children = split_children(node)
@@ -238,6 +241,15 @@ module Support
         children.any? { |child| quoteish?(child, quotes:) }
     end
     private_class_method :quoteish?
+
+    # Gmail wraps the whole tail in div.gmail_quote. Author text after an
+    # inline quote lives in that same container, so the div is not one quote.
+    def self.open_quote_container?(node, quotes: :all)
+      return false unless node.matches?("div.gmail_quote, div.gmail_quote_container")
+
+      split_children(node).any? { |child| !quote_region?(child, quotes:) }
+    end
+    private_class_method :open_quote_container?
 
     def self.thread_quote?(node)
       Support::ReplyQuote::ATTRIBUTION.match?(node.text.to_s.gsub(/[[:space:]]+/, " ").strip) ||

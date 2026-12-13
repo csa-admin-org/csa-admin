@@ -8,12 +8,17 @@ module Support
   # trailing block of signature images is the same footer. A line that is
   # exactly "-- " is the RFC 3676 delimiter, including when it is only a
   # text node between breaks: everything after it is the signature.
+  # A quoted original keeps that delimiter behind ">" markers. An em dash or
+  # en dash counts only when that line is the whole delimiter and a short
+  # contact card follows.
   # A quoted original often ends with an unmarked sign-off and a short
   # contact card. That card is the same footer when every line after the
   # sign-off is contact data.
   class MailSignature
     CSS = ".gmail_signature, .gmail_signature_prefix, #Signature, [data-ik-opengraph-ignore], .moz-signature"
     DELIMITER = /\A--[[:space:]]*\z/
+    DASH_DELIMITER = /\A(?:—+|–+)[[:space:]]*\z/
+    QUOTE_LEAD = /\A(?:[[:space:]]*>[[:space:]]*)+/
     SIGNATURE_IMAGE = %r{
       workspace\.storage\.infomaniak\.com/signature |
       googleusercontent\.com/mail-sig/
@@ -57,11 +62,46 @@ module Support
     end
 
     def self.strip_text(text)
-      source = text.to_s
+      source = text.to_s.gsub("\r\n", "\n").gsub("\r", "\n")
+      source = strip_marked_signature(source)
       head, = source.split(/\n--[[:space:]]*\n/, 2)
       source = head.rstrip if head && head != source && head.present?
       strip_signoff_text(source)
     end
+
+    # Quote-prefixed "-- " and a bare em/en dash. The tail has to be the same
+    # short contact card as an unmarked sign-off, so a "-- " line followed by
+    # more of the message stays.
+    def self.strip_marked_signature(text)
+      lines = text.to_s.lines
+      index = lines.rindex { |line| marked_delimiter?(line) }
+      return text unless index&.positive?
+
+      tail = lines[(index + 1)..].filter_map { |line| unquote_line(line).strip.presence }
+      return text unless contact_lines?(tail)
+
+      kept = lines[0...index]
+      kept.pop while kept.any? && unquote_line(kept.last).strip.empty?
+      return text if kept.empty?
+
+      kept.join.rstrip
+    end
+    private_class_method :strip_marked_signature
+
+    def self.marked_delimiter?(line)
+      raw = line.to_s.tr("\u00a0", " ")
+      core = unquote_line(raw).strip
+      return false if core.blank?
+      return true if core.match?(DASH_DELIMITER)
+
+      raw.match?(QUOTE_LEAD) && core.match?(DELIMITER)
+    end
+    private_class_method :marked_delimiter?
+
+    def self.unquote_line(line)
+      line.to_s.tr("\u00a0", " ").sub(QUOTE_LEAD, "")
+    end
+    private_class_method :unquote_line
 
     def self.strip_signoff_text(text)
       source = text.to_s

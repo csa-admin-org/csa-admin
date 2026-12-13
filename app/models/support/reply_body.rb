@@ -11,6 +11,7 @@ module Support
       \n#{QUOTE_PREFIX.source}Am[^\n]+(?:schrieb\.?:?|hat[^\n]+geschrieben:?)\s*\n? |
       \n#{QUOTE_PREFIX.source}Il\s+giorno[^\n]+ha\s+scritto:?\s*\n? |
       \n#{QUOTE_PREFIX.source}Op[^\n]+schreef[^\n]*:\s*\n? |
+      \n#{QUOTE_PREFIX.source}#{Support::ReplyQuote::APPLE_STAMP.source}[ \t]*(?:\n|\z) |
       \n#{Support::ReplyQuote::SEPARATOR.source} |
       \n________________________________
     }ix
@@ -26,10 +27,13 @@ module Support
         return Support::ForwardedQuote.wrap(body).presence || body.presence
       end
 
-      body = cleaned_text(Support::Utf8.repair(stripped.to_s))
-      return body if body.present?
-
-      cleaned_text(source)
+      # StrippedTextReply stops at the first quoted block. Trust it only when
+      # the author did not continue after an inline quote.
+      if continued_after_quote?(source)
+        cleaned_text(source).presence || cleaned_text(Support::Utf8.repair(stripped.to_s)).presence
+      else
+        cleaned_text(Support::Utf8.repair(stripped.to_s)).presence || cleaned_text(source).presence
+      end
     end
 
     def self.without_quote(text)
@@ -43,12 +47,99 @@ module Support
     private_class_method :cleaned_text
 
     def self.cut_quoted(text)
-      before_marker(text.to_s).split(QUOTE_SPLIT, 2).first.to_s
+      body = Support::MailSignature.strip_text(before_marker(text))
+      lines = body.split("\n")
+      index = trailing_original_index(lines)
+      if author_after_quote?(index ? lines[0...index] : lines)
+        index ? lines[0...index].join("\n") : body
+      else
+        body.split(QUOTE_SPLIT, 2).first.to_s
+      end
     end
     private_class_method :cut_quoted
 
+    # A ">" quote with the author's own text after it, before the trailing original.
+    def self.continued_after_quote?(text)
+      lines = Support::MailSignature.strip_text(before_marker(text)).split("\n")
+      index = trailing_original_index(lines)
+      author_after_quote?(index ? lines[0...index] : lines)
+    end
+    private_class_method :continued_after_quote?
+
+    def self.trailing_original_index(lines)
+      (1...lines.length).each do |index|
+        next unless original_start?(lines, index)
+        return index unless author_after_quote?(lines[(index + 1)..])
+      end
+
+      index = lines.length
+      index -= 1 while index.positive? && quoted_or_blank?(lines[index - 1])
+      return unless index.positive? && index < lines.length
+      return unless lines[index..].any? { |line| quote_line?(line) }
+
+      index
+    end
+    private_class_method :trailing_original_index
+
+    def self.original_start?(lines, index)
+      line = lines[index]
+      attribution_line?(line) || outlook_header?(lines, index) || separator_line?(line)
+    end
+    private_class_method :original_start?
+
+    def self.author_after_quote?(lines)
+      seen_quote = false
+      lines.each do |line|
+        next if line.strip.empty?
+        if quote_line?(line)
+          seen_quote = true
+        elsif seen_quote && !attribution_line?(line)
+          return true
+        end
+      end
+      false
+    end
+    private_class_method :author_after_quote?
+
+    def self.outlook_header?(lines, index)
+      return false unless unquote_line(lines[index]).match?(/\A(?:De|From|Von)\s*:/i)
+
+      lines[(index + 1), 7].to_a.any? { |line|
+        unquote_line(line).match?(/\A(?:Envoyé|Sent|Gesendet|Date|Datum|Objet|Subject|Betreff|À|To|An)\s*:/i)
+      }
+    end
+    private_class_method :outlook_header?
+
+    def self.separator_line?(line)
+      core = unquote_line(line)
+      core.match?(Support::ReplyQuote::ORIGINAL_SEPARATOR) || core.match?(/\A_{16,}\z/)
+    end
+    private_class_method :separator_line?
+
+    def self.attribution_line?(line)
+      match = unquote_line(line).match(Support::ReplyQuote::ATTRIBUTION)
+      match && match.post_match.gsub(/[[:punct:][:space:]]/, "").blank?
+    end
+    private_class_method :attribution_line?
+
+    def self.unquote_line(line)
+      line.to_s.strip.sub(/\A(?:>[[:space:]]*)+/, "")
+    end
+    private_class_method :unquote_line
+
+    def self.quote_line?(line)
+      line.to_s.strip.start_with?(">")
+    end
+    private_class_method :quote_line?
+
+    def self.quoted_or_blank?(line)
+      stripped = line.to_s.strip
+      stripped.empty? || stripped.start_with?(">")
+    end
+    private_class_method :quoted_or_blank?
+
     def self.before_marker(text)
-      text.to_s.split(MARKER, 2).first.to_s.strip
+      text.to_s.gsub("\r\n", "\n").gsub("\r", "\n").split(MARKER, 2).first.to_s.strip
     end
 
     def self.original_from(text_body)

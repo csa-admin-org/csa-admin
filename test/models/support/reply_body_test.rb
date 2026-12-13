@@ -225,6 +225,198 @@ class Support::ReplyBodyTest < ActiveSupport::TestCase
     assert_equal "Oui bien sûr !", body
   end
 
+  test "uses the stripped reply when the author does not continue after a quote" do
+    assert_equal "Clean answer", Support::ReplyBody.extract(
+      text_body: "Clean answer\n\nextra banner the raw text still has",
+      stripped: "Clean answer")
+  end
+
+  test "keeps an inline quote when the author answers after it" do
+    body = Support::ReplyBody.extract(
+      text_body: inline_reply("On Monday, Alex <alex@example.org> wrote:"),
+      stripped: "Salut Jane,\n\nMerci pour ton retour !")
+
+    assert_includes body, "Salut Jane,"
+    assert_includes body, "> quote 1"
+    assert_includes body, "answer 1"
+    assert_includes body, "> quote 2"
+    assert_includes body, "answer 2"
+    assert_includes body, "A paragraph."
+    assert_includes body, "closing"
+    assert_not_includes body, "did not arrive"
+    assert_not_includes body, "Example Farm"
+  end
+
+  test "keeps an inline quote ahead of a french attribution" do
+    body = Support::ReplyBody.extract(
+      text_body: inline_reply("Le 13 déc. 2026 à 15:34, Alex <alex@example.org> a écrit :"),
+      stripped: "Salut Jane,\n\nMerci pour ton retour !")
+
+    assert_includes body, "answer 1"
+    assert_includes body, "> quote 2"
+    assert_not_includes body, "a écrit"
+    assert_not_includes body, "did not arrive"
+  end
+
+  test "keeps an inline quote ahead of an outlook header" do
+    [
+      [ "From: Alex <alex@example.org>", "Sent: Monday", "Subject: Help" ],
+      [ "De : Alex <alex@example.org>", "Envoyé : lundi", "Objet : Help" ],
+      [ "Von: Alex <alex@example.org>", "Gesendet: Montag", "Betreff: Help" ]
+    ].each do |header|
+      text = <<~TEXT
+        Salut Jane,
+
+        > quote 1
+        answer 1
+
+        #{header.join("\n")}
+        The basket did not arrive.
+      TEXT
+      body = Support::ReplyBody.extract(
+        text_body: text,
+        stripped: "Salut Jane,")
+
+      assert_includes body, "> quote 1"
+      assert_includes body, "answer 1"
+      assert_not_includes body, "did not arrive", header.first
+      assert_not_includes body, header[1], header.first
+      assert_includes Support::ReplyBody.original(text), "The basket did not arrive."
+    end
+  end
+
+  test "keeps an inline quote ahead of an apple mail name stamp" do
+    body = Support::ReplyBody.extract(
+      text_body: inline_reply("Alex, 13 Dec 26, 15:34:"),
+      stripped: "Salut Jane,\n\nMerci pour ton retour !")
+
+    assert_includes body, "answer 2"
+    assert_includes body, "A paragraph."
+    assert_not_includes body, "15:34"
+    assert_not_includes body, "did not arrive"
+  end
+
+  test "drops a quoted signature from the trailing original" do
+    body = Support::ReplyBody.original(inline_reply("On Monday, Alex <alex@example.org> wrote:"))
+
+    assert_includes body, "The basket did not arrive."
+    assert_not_includes body, "--"
+    assert_not_includes body, "Jane Doe"
+    assert_not_includes body, "Example Farm"
+    assert_not_includes body, "+00 00 000 00 00"
+    assert_not_includes body, "www.example.org"
+  end
+
+  test "drops a nested quoted signature and an em dash signature" do
+    source = inline_reply("On Monday, Alex <alex@example.org> wrote:")
+    nested = source.gsub("> ", "> > ")
+    em = source.sub("> -- ", "> —")
+    en = source.sub("> -- ", "> –")
+
+    [ nested, em, en ].each do |text|
+      body = Support::ReplyBody.original(text)
+
+      assert_includes body, "The basket did not arrive."
+      assert_not_includes body, "Example Farm"
+      assert_not_includes body, "www.example.org"
+    end
+  end
+
+  test "keeps a quoted dash line when the author continues after it" do
+    text = <<~TEXT.sub("DELIMITER", "> -- ")
+      Here is the answer
+
+      On Monday, Alex <alex@example.org> wrote:
+      > The range is below.
+      >
+      DELIMITER
+      > This is still the message, with a comma, so it stays.
+      >
+      > Please check the depot.
+    TEXT
+
+    body = Support::ReplyBody.original(text)
+
+    assert_includes body, "The range is below."
+    assert_includes body, "still the message"
+    assert_includes body, "Please check the depot."
+  end
+
+  test "drops a multi-hop trailing original at its outermost header" do
+    text = <<~TEXT
+      Salut Jane,
+
+      > quote 1
+      answer 1
+
+      ________________________________
+      From: Alex <alex@example.org>
+      Sent: Tuesday
+      Subject: Re: Help
+
+      Thanks for checking!
+
+      On Monday, Jane <jane@example.org> wrote:
+      > The basket did not arrive.
+    TEXT
+
+    body = Support::ReplyBody.extract(text_body: text, stripped: "Salut Jane,")
+
+    assert_includes body, "> quote 1"
+    assert_includes body, "answer 1"
+    assert_not_includes body, "____"
+    assert_not_includes body, "Thanks for checking"
+    assert_not_includes body, "did not arrive"
+  end
+
+  test "does not treat a signature after a quoted original as an inline continuation" do
+    text = <<~TEXT.sub("DELIMITER", "-- ")
+      Salut Jane,
+
+      On Monday, Alex <alex@example.org> wrote:
+      > The basket did not arrive.
+
+      DELIMITER
+      Jane Doe
+      Example Farm
+      +00 00 000 00 00
+      www.example.org
+    TEXT
+
+    body = Support::ReplyBody.extract(text_body: text, stripped: "Salut Jane,")
+
+    assert_equal "Salut Jane,", body
+  end
+
+  test "does not cut prose starting with a colon label when no mail header follows" do
+    text = <<~TEXT
+      Salut Jane,
+
+      > quote 1
+      answer 1
+
+      De : Genève
+      We sent the basket on that date.
+    TEXT
+
+    body = Support::ReplyBody.extract(text_body: text, stripped: "Salut Jane,")
+
+    assert_includes body, "De : Genève"
+    assert_includes body, "We sent the basket on that date."
+  end
+
+  test "does not wipe a message that consists only of a dash signature" do
+    text = <<~TEXT
+      —
+      Jane Doe
+      Example Farm
+      +00 00 000 00 00
+      www.example.org
+    TEXT
+
+    assert_includes Support::MailSignature.strip_text(text), "Jane Doe"
+  end
+
   test "strips a trailing operator signature" do
     with_env("ULTRA_ADMIN_NAME" => "Thibaud") do
       body = Support::ReplyBody.extract(
@@ -233,5 +425,34 @@ class Support::ReplyBodyTest < ActiveSupport::TestCase
 
       assert_equal "Voici", body
     end
+  end
+
+  private
+
+  def inline_reply(attribution)
+    <<~TEXT.sub("DELIMITER", "> -- ")
+      Salut Jane,
+
+      Merci pour ton retour !
+
+      > quote 1
+      answer 1
+
+      > quote 2
+      answer 2
+
+      A paragraph.
+
+      closing
+
+      #{attribution}
+      > The basket did not arrive.
+      >
+      DELIMITER
+      > Jane Doe
+      > Example Farm
+      > +00 00 000 00 00
+      > www.example.org
+    TEXT
   end
 end

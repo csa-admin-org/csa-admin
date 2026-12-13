@@ -630,4 +630,115 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert_not_includes original.html.to_s, "cid:"
     assert_empty reply.html.body.attachments
   end
+
+  test "converts a plain text inline reply and drops the quoted signature" do
+    payload = inline_payload(
+      "To" => "ticket-acme@support.csa-admin.org",
+      "From" => "support+high@csa-admin.org",
+      "MessageID" => "convert-inline-quotes")
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(payload)
+      end
+    end
+
+    ticket = Support::Ticket.order(:id).last
+    original, reply = ticket.messages.order(:id).to_a
+    assert_equal "admin", original.author
+    assert_equal "support", reply.author
+    assert_includes original.body, "The basket did not arrive."
+    assert_not_includes original.body, "Example Farm"
+    assert_not_includes original.body, "www.example.org"
+    assert_not_includes original.body, "+00 00 000 00 00"
+    assert_includes reply.body, "> quote 1"
+    assert_includes reply.body, "answer 1"
+    assert_includes reply.body, "answer 2"
+    assert_includes reply.body, "A paragraph."
+    assert_not_includes reply.body, "did not arrive"
+    assert_not_includes reply.body, "Example Farm"
+  end
+
+  test "appends a plain text inline reply without cutting at the first quote" do
+    ticket = Support::Ticket.create!(
+      priority: :normal,
+      subject: "Help",
+      content: "Opening",
+      admin: admins(:external))
+    payload = inline_payload(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "MessageID" => "append-inline-quotes")
+
+    with_env(operator_env) do
+      ingest(payload)
+    end
+
+    message = ticket.messages.order(:id).last
+    assert_equal "admin", message.author
+    assert_includes message.body, "> quote 1"
+    assert_includes message.body, "answer 1"
+    assert_includes message.body, "closing"
+    assert_not_includes message.body, "did not arrive"
+    assert_not_includes message.body, "Example Farm"
+  end
+
+  test "parses html inline quotes instead of the stripped text" do
+    html = <<~HTML
+      <html><body>
+        <div>Salut Jane,</div>
+        <blockquote type="cite"><div>quote 1</div></blockquote>
+        <div>answer 1</div>
+        <blockquote type="cite">
+          <div>On Monday, Jane Doe &lt;#{admins(:external).email}&gt; wrote:</div>
+          <div>The basket did not arrive.</div>
+        </blockquote>
+      </body></html>
+    HTML
+    inbound = Support::Inbound.parse(inline_payload(
+      "HtmlBody" => html,
+      "From" => "support+high@csa-admin.org"))
+
+    assert_includes inbound.reply.body, "answer 1"
+    assert_includes inbound.reply.html, "quote 1"
+    assert_not_includes inbound.reply.body, "did not arrive"
+    assert_includes inbound.original.body, "did not arrive"
+  end
+
+  def inline_payload(extras)
+    text = <<~TEXT.sub("DELIMITER", "> -- ")
+      Salut Jane,
+
+      Merci pour ton retour !
+
+      > quote 1
+      answer 1
+
+      > quote 2
+      answer 2
+
+      A paragraph.
+
+      closing
+
+      On Monday, Jane Doe <#{admins(:external).email}> wrote:
+      > The basket did not arrive.
+      >
+      DELIMITER
+      > Jane Doe
+      > Example Farm
+      > +00 00 000 00 00
+      > www.example.org
+    TEXT
+    {
+      "Subject" => "Re: Help",
+      "TextBody" => text,
+      "HtmlBody" => "",
+      "StrippedTextReply" => "Salut Jane,\n\nMerci pour ton retour !",
+      "Headers" => [ {
+        "Name" => "Message-ID",
+        "Value" => "<#{extras["MessageID"]}@mail>"
+      } ]
+    }.merge(extras)
+  end
 end

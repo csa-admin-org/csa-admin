@@ -807,6 +807,170 @@ class Support::ReplyHtmlTest < ActiveSupport::TestCase
     assert_includes shown, "invoice"
   end
 
+  test "keeps apple mail inline quotes when the author answers after them" do
+    html = <<~HTML
+      <html><body>
+        <div>Salut Jane,</div>
+        <div>Merci pour ton retour !</div>
+        <blockquote type="cite"><div>quote 1</div></blockquote>
+        <div>answer 1</div>
+        <blockquote type="cite"><div>quote 2</div></blockquote>
+        <div>answer 2</div>
+        <div>A paragraph.</div>
+        <div>closing</div>
+        <blockquote type="cite">
+          <div>Alex, 13 Dec 26, 15:34:</div>
+          <div>The basket did not arrive.</div>
+        </blockquote>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+    extracted = Support::ReplyHtml.extract(html)
+
+    assert_includes reply, "answer 1"
+    assert_includes reply, "quote 2"
+    assert_includes reply, "A paragraph."
+    assert_not_includes reply, "did not arrive"
+    assert_includes extracted, "answer 2"
+    assert_not_includes extracted, "did not arrive"
+    assert_includes original, "did not arrive"
+    assert_not_includes original, "answer 1"
+  end
+
+  test "keeps gmail inline quotes when the author answers after them" do
+    html = <<~HTML
+      <html><body>
+        <div dir="ltr">Salut Jane,</div>
+        <div dir="ltr">Merci pour ton retour !</div>
+        <blockquote class="gmail_quote"><div>quote 1</div></blockquote>
+        <div dir="ltr">answer 1</div>
+        <blockquote class="gmail_quote"><div>quote 2</div></blockquote>
+        <div dir="ltr">answer 2</div>
+        <div class="gmail_quote">
+          <div class="gmail_attr">On Monday, Alex &lt;alex@example.org&gt; wrote:<br></div>
+          <blockquote class="gmail_quote"><div>The basket did not arrive.</div></blockquote>
+        </div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+
+    assert_includes reply, "quote 1"
+    assert_includes reply, "answer 1"
+    assert_includes reply, "answer 2"
+    assert_not_includes reply, "did not arrive"
+    assert_not_includes reply, "wrote"
+    assert_includes original, "did not arrive"
+    assert_not_includes original, "answer 1"
+  end
+
+  test "keeps gmail inline quotes wrapped in one gmail_quote container" do
+    html = <<~HTML
+      <html><body>
+        <div dir="ltr">Salut Jane,</div>
+        <div dir="ltr">Merci pour ton retour !</div>
+        <div class="gmail_quote">
+          <blockquote class="gmail_quote"><div>quote 1</div></blockquote>
+          <div dir="ltr">answer 1</div>
+          <blockquote class="gmail_quote"><div>quote 2</div></blockquote>
+          <div dir="ltr">answer 2</div>
+          <div dir="ltr">A paragraph.</div>
+          <div class="gmail_attr">On Monday, Alex &lt;alex@example.org&gt; wrote:<br></div>
+          <blockquote class="gmail_quote"><div>The basket did not arrive.</div></blockquote>
+        </div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+
+    assert_includes reply, "answer 1"
+    assert_includes reply, "quote 2"
+    assert_includes reply, "A paragraph."
+    assert_not_includes reply, "did not arrive"
+    assert_not_includes reply, "wrote"
+    assert_includes original, "did not arrive"
+    assert_not_includes original, "answer 2"
+  end
+
+  test "keeps an outlook inline quote ahead of divRplyFwdMsg" do
+    html = <<~HTML
+      <html><body>
+        <div>Salut Jane,</div>
+        <div>Merci pour ton retour !</div>
+        <blockquote><div>quote 1</div></blockquote>
+        <div>answer 1</div>
+        <div>A paragraph.</div>
+        <div id="divRplyFwdMsg">
+          <b>From:</b> Alex &lt;alex@example.org&gt;<br>
+          <b>Sent:</b> Monday<br>
+          <b>Subject:</b> Help
+        </div>
+        <div>The basket did not arrive.</div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+
+    assert_includes reply, "quote 1"
+    assert_includes reply, "answer 1"
+    assert_includes reply, "A paragraph."
+    assert_not_includes reply, "did not arrive"
+    assert_not_includes reply, "divRplyFwdMsg"
+    assert_includes original, "did not arrive"
+    assert_not_includes original, "answer 1"
+  end
+
+  test "keeps gmail inline quotes when gmail_attr sits above them in one container" do
+    html = <<~HTML
+      <html><body>
+        <div dir="ltr">Salut Jane,</div>
+        <div class="gmail_quote">
+          <div dir="ltr" class="gmail_attr">On Monday, Alex &lt;alex@example.org&gt; wrote:<br></div>
+          <blockquote class="gmail_quote"><div>quote 1</div></blockquote>
+          <div dir="ltr">answer 1</div>
+          <blockquote class="gmail_quote"><div>quote 2</div></blockquote>
+          <div dir="ltr">answer 2</div>
+          <blockquote class="gmail_quote"><div>The basket did not arrive.</div></blockquote>
+        </div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+    extracted = Support::ReplyHtml.extract(html)
+
+    assert_includes reply, "answer 1"
+    assert_includes reply, "answer 2"
+    assert_not_includes reply, "did not arrive"
+    assert_includes original, "did not arrive"
+    assert_includes extracted, "answer 1"
+    assert_includes extracted, "answer 2"
+    assert_not_includes extracted, "did not arrive"
+  end
+
+  test "extracts an apple mail stamped original even when a signature trails it" do
+    html = <<~HTML
+      <html><body>
+        <div>Salut Jane,</div>
+        <blockquote type="cite"><div>quote 1</div></blockquote>
+        <div>answer 1</div>
+        <blockquote type="cite">
+          <div>Alex, 13 Dec 26, 15:34:</div>
+          <div>The basket did not arrive.</div>
+        </blockquote>
+        <div class="gmail_signature">Jane Doe</div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+
+    assert_includes reply, "quote 1"
+    assert_includes reply, "answer 1"
+    assert_not_includes reply, "did not arrive"
+    assert_not_includes reply, "Jane Doe"
+    assert_includes original, "did not arrive"
+  end
+
   test "strips a trailing operator signature" do
     html = <<~HTML
       <html><body>

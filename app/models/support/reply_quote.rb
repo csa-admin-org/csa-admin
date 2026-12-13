@@ -4,13 +4,16 @@ require "nokogiri"
 
 module Support
   class ReplyQuote
+    # Apple Mail: "Jane Doe, 13 Dec 26, 15:34:"
+    APPLE_STAMP = /[[:alpha:]][[:alpha:] .'’-]{0,60},[[:space:]]+\d{1,2}\.?[[:space:]]+[[:alpha:]]{2,12}\.?[[:space:]]+\d{2,4}(?:[[:space:]]*(?:,|à|at|um))?[[:space:]]*\d{1,2}:\d{2}[[:space:]]*:(?=[[:space:]]|\z)/i
     ATTRIBUTION = /\A(?:
       On[[:space:]].+\bwrote: |
       Le[[:space:]].*\d.+\ba[[:space:]]+écrit[[:space:]]*:? |
       \d{1,2}[[:space:]].+\d{4}.+\ba[[:space:]]+écrit[[:space:]]*:? |
       Am[[:space:]].+\b(?:schrieb\.?:?|hat[[:space:]].+\bgeschrieben:?) |
       Il[[:space:]]+giorno[[:space:]].+\bha[[:space:]]+scritto:? |
-      Op[[:space:]].+\bschreef.+:
+      Op[[:space:]].+\bschreef.+: |
+      #{APPLE_STAMP.source}
     )/ix
     SEPARATOR = /[-\u2012\u2013\u2014_]{2,}\s*Original\s+Message\b/i
     ORIGINAL_SEPARATOR = /\A#{SEPARATOR}/i
@@ -100,6 +103,7 @@ module Support
         attribution?(node) && node.name != "blockquote"
       }
       return unless index&.positive?
+      return if inline_reply_in?(children[index..])
 
       index -= 1 while index.positive? && dump_filler?(children[index - 1])
       return unless index.positive?
@@ -107,6 +111,21 @@ module Support
       children[index..].each(&:remove)
     end
     private_class_method :cut_quoted_thread!
+
+    def self.inline_reply_in?(nodes)
+      flat = nodes.size == 1 && wrapper?(nodes.first) ? meaningful_children(nodes.first) : nodes
+      seen_quote = false
+      flat.each do |node|
+        next if blank_node?(node)
+        if node.element? && node.name == "blockquote"
+          seen_quote = true
+        elsif seen_quote && !(node.element? && attribution?(node))
+          return true
+        end
+      end
+      false
+    end
+    private_class_method :inline_reply_in?
 
     def self.trailing_text_line?(line)
       stripped = normalize(line)
@@ -120,6 +139,7 @@ module Support
       return false unless node.element?
       return true if node.name == "hr" || blank_node?(node)
       return true if node.name == "blockquote" && (quotes == :all || thread_quote?(node))
+      return false if inline_reply_in?([ node ])
 
       attribution?(node) || client_trailer?(node)
     end
