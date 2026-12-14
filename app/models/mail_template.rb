@@ -255,6 +255,12 @@ class MailTemplate < ApplicationRecord
     title.in?(ALWAYS_ACTIVE_TITLES)
   end
 
+  def paused_due_to_bank_connection?
+    title == "invoice_overdue_notice" &&
+      active? &&
+      Current.org.bank_connection_payment_import_failing?
+  end
+
   def inactive?
     case title
     when "invoice_overdue_notice"

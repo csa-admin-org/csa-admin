@@ -168,7 +168,12 @@ ActiveAdmin.register Invoice do
     side_panel t(".overdue_notice_not_sent_warning"), action: handbook_icon_link("billing", anchor: "overdue_notice"), class: "warning" do
       para do
         if Current.org.bank_connection?
-          t(".overdue_notice_not_sent_warning_mail_template_not_active_text_html")
+          if Current.org.bank_connection_payment_import_failing? && MailTemplate.active_template?("invoice_overdue_notice")
+            t(".overdue_notice_not_sent_warning_bank_connection_error_text_html",
+              settings_url: organization_path(anchor: "bank_connection"))
+          else
+            t(".overdue_notice_not_sent_warning_mail_template_not_active_text_html")
+          end
         else
           t(".overdue_notice_not_sent_warning_no_automatic_payment_processing_text_html")
         end

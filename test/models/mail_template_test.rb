@@ -94,6 +94,29 @@ class MailTemplateTest < ActiveSupport::TestCase
     assert template[:active]
   end
 
+  test "invoice_overdue_notice stays active when bank connection is failing and reports paused" do
+    template = mail_templates(:invoice_overdue_notice)
+    template.update!(active: true)
+    BankConnection.delete_all
+    connection = BankConnection.create!(
+      provider: "mock",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: { password: "secret" })
+
+    assert template.active?
+    assert_not template.paused_due_to_bank_connection?
+
+    connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_import")
+    assert_not template.inactive?
+    assert template.active?
+    assert template.paused_due_to_bank_connection?
+
+    template.update!(active: false)
+    assert_not template.paused_due_to_bank_connection?
+  end
+
   test "validate liquid syntax" do
     template = mail_templates(:member_activated)
 

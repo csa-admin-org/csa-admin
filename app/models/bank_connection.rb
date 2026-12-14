@@ -177,6 +177,17 @@ class BankConnection < ApplicationRecord
     nil
   end
 
+  def last_error_occurred_at
+    timestamp = status_details.to_h.deep_stringify_keys.dig("last_error", "occurred_at")
+    Time.iso8601(timestamp) if timestamp.present?
+  rescue ArgumentError
+    nil
+  end
+
+  def last_payment_import_completed_at
+    [ last_import_succeeded_at, last_no_data_at ].compact.max
+  end
+
   def ebics_never_received_payment_data?(now: Time.current)
     return false unless ebics? && active? && ready?
     return false if last_import_succeeded_at?
@@ -208,6 +219,12 @@ class BankConnection < ApplicationRecord
     return "warning" if ebics_no_data_warning?(now: now)
 
     health_status.to_s
+  end
+
+  def payment_import_failing?(now: Time.current)
+    health_status == "errored" ||
+      ebics_no_data_warning?(now: now) ||
+      awaiting_payment_import_after_error?
   end
 
   def manual_payment_import_allowed?(now: Time.current)
@@ -564,6 +581,14 @@ class BankConnection < ApplicationRecord
   def ebics_grace_period_elapsed?(now = Time.current)
     activated_at = ebics_activated_at
     activated_at.present? && activated_at <= now - NO_DATA_WARNING_GRACE_PERIOD
+  end
+
+  def awaiting_payment_import_after_error?
+    error_at = last_error_occurred_at
+    return false unless error_at
+
+    completed_at = last_payment_import_completed_at
+    completed_at.nil? || completed_at < error_at
   end
 
   def no_data_warning_notified?

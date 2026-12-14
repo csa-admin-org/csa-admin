@@ -49,8 +49,14 @@ module Organization::Billing
       active_bank_connection&.runtime_adapter
     end
 
+    def bank_connection_payment_import_failing?
+      active_bank_connection&.payment_import_failing? || false
+    end
+
     def send_invoice_overdue_notice?
-      bank_connection? && MailTemplate.active_template("invoice_overdue_notice")
+      bank_connection? &&
+        !bank_connection_payment_import_failing? &&
+        MailTemplate.active_template?("invoice_overdue_notice")
     end
 
     def fiscal_years

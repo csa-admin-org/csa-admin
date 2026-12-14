@@ -55,6 +55,12 @@ ActiveAdmin.register MailTemplate do
   end
 
   show do |mail_template|
+    if mail_template.paused_due_to_bank_connection?
+      warning_pane do
+        t("active_admin.resources.mail_template.bank_connection_error_warning_html",
+          url: organization_path(anchor: "bank_connection")).html_safe
+      end
+    end
     columns do
       column "data-controller" => "iframe" do
         Current.org.languages.each do |locale|
@@ -126,6 +132,12 @@ ActiveAdmin.register MailTemplate do
       turbo: false
     } do |f|
     text_node autofill_sinks
+    if f.object.paused_due_to_bank_connection?
+      warning_pane do
+        t("active_admin.resources.mail_template.bank_connection_error_warning_html",
+          url: organization_path(anchor: "bank_connection")).html_safe
+      end
+    end
     f.inputs t(".settings"), icon: "sliders-horizontal" do
       para f.object.description, class: "text-base description"
       f.input :title, as: :hidden

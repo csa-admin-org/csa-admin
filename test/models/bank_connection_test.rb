@@ -962,6 +962,87 @@ class BankConnectionTest < ActiveSupport::TestCase
       }).ebics_setup_retryable?
   end
 
+  test "payment_import_failing? tracks errored, no-data warning, and post-error recovery" do
+    travel_to Time.zone.local(2026, 7, 15, 4, 0, 0) do
+      connection = BankConnection.create!(
+        provider: "ebics",
+        active: true,
+        state: "ready",
+        health_status: "healthy",
+        credentials: ebics_credentials,
+        settings: h005_settings,
+        last_import_succeeded_at: 1.day.ago)
+      assert_not connection.payment_import_failing?
+
+      # Capability warning (e.g. new BTF version) does not mark payment imports as failing
+      connection.mark_capabilities_checked!(
+        report: { "country_code" => "CH", "h005" => {} },
+        status: "warning",
+        warnings: [ "New EBICS BTF message version advertised" ])
+      assert_not connection.payment_import_failing?
+
+      # Lasting error pauses payment-dependent automation
+      connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_download")
+      assert connection.payment_import_failing?
+
+      # Upload or capabilities check resetting health_status to healthy does not clear the pause
+      # until a payment import completes after the error
+      travel 15.minutes
+      connection.mark_upload_succeeded!(invoice_id: 1, order_id: "N001")
+      assert_equal "healthy", connection.health_status
+      assert connection.payment_import_failing?
+
+      travel 15.minutes
+      connection.mark_capabilities_checked!(
+        report: { "country_code" => "CH", "h005" => {} },
+        status: "healthy")
+      assert_equal "healthy", connection.health_status
+      assert connection.payment_import_failing?
+
+      # Completing a payment import clears the pause
+      travel 1.day
+      connection.mark_import_succeeded!(files_count: 1)
+      assert_not connection.payment_import_failing?
+
+      # mark_no_data! after an error also clears the pause when data was previously received
+      connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_download")
+      assert connection.payment_import_failing?
+
+      travel 1.day
+      connection.mark_no_data!
+      assert_not connection.payment_import_failing?
+    end
+  end
+
+  test "payment_import_failing? is true during ebics_no_data_warning? and false within grace period" do
+    travel_to Time.zone.local(2026, 7, 15, 4, 0, 0) do
+      connection = BankConnection.create!(
+        provider: "ebics",
+        active: true,
+        state: "ready",
+        health_status: "healthy",
+        credentials: ebics_credentials,
+        settings: h005_settings,
+        last_no_data_at: 1.hour.ago,
+        status_details: {
+          "onboarding" => {
+            "state" => "finalized",
+            "finalized_at" => 3.days.ago.iso8601
+          }
+        })
+      assert_not connection.ebics_no_data_warning?
+      assert_not connection.payment_import_failing?
+
+      travel 5.days
+      assert connection.ebics_no_data_warning?
+      assert connection.payment_import_failing?
+
+      connection.mark_import_succeeded!(files_count: 1)
+      assert_not connection.ebics_no_data_warning?
+      assert_not connection.payment_import_failing?
+    end
+  end
+
   private
 
   def h005_settings

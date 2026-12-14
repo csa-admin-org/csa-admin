@@ -53,4 +53,50 @@ class MailTemplatesTest < ApplicationSystemTestCase
     assert_equal "allow-scripts allow-popups allow-popups-to-escape-sandbox",
       page.find("iframe#mail_preview_en")[:sandbox]
   end
+
+  test "shows bank connection warning pane on invoice_overdue_notice show and edit when failing" do
+    template = mail_templates(:invoice_overdue_notice)
+    template.update!(active: true)
+    BankConnection.delete_all
+    connection = BankConnection.create!(
+      provider: "mock",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: { password: "secret" })
+
+    sign_in admins(:super)
+
+    # Hidden when bank connection is healthy
+    visit mail_template_path(template)
+    assert_no_selector ".admin-warning-pane"
+
+    visit edit_mail_template_path(template)
+    assert_no_selector ".admin-warning-pane"
+
+    # Shown on show and edit when bank connection is failing, while Send stays enabled
+    connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_import")
+
+    visit mail_template_path(template)
+    assert_selector ".admin-warning-pane", text: "Overdue notices are temporarily paused"
+    assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
+    assert_text "Send Yes"
+
+    visit edit_mail_template_path(template)
+    assert_selector ".admin-warning-pane", text: "Overdue notices are temporarily paused"
+    assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
+    assert_checked_field "Send"
+
+    # Hidden on other mail templates
+    visit mail_template_path(mail_templates(:invoice_created))
+    assert_no_selector ".admin-warning-pane"
+
+    # Hidden when invoice_overdue_notice itself is turned off
+    template.update!(active: false)
+    visit mail_template_path(template)
+    assert_no_selector ".admin-warning-pane"
+
+    visit edit_mail_template_path(template)
+    assert_no_selector ".admin-warning-pane"
+  end
 end

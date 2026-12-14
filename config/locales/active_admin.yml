@@ -3799,6 +3799,12 @@ _:
             _it: Soppresse
             _nl: Onderdrukt
       mail_template:
+        bank_connection_error_warning_html:
+          _en: Overdue notices are temporarily paused because the <a href="%{url}">bank connection</a> is not working. Sending will resume automatically once payments are imported again.
+          _fr: L'envoi des rappels est temporairement suspendu car la <a href="%{url}">connexion bancaire</a> ne fonctionne pas. L'envoi reprendra automatiquement dès que les paiements seront à nouveau importés.
+          _de: Der Versand von Mahnungen ist vorübergehend pausiert, da die <a href="%{url}">Bankverbindung</a> nicht funktioniert. Der Versand wird automatisch fortgesetzt, sobald wieder Zahlungen importiert werden.
+          _it: L'invio dei promemoria è temporaneamente sospeso perché la <a href="%{url}">connessione bancaria</a> non funziona. L'invio riprenderà automaticamente non appena i pagamenti saranno di nuovo importati.
+          _nl: Het verzenden van betalingsherinneringen is tijdelijk gepauzeerd omdat de <a href="%{url}">bankverbinding</a> niet werkt. Het verzenden wordt automatisch hervat zodra betalingen weer worden geïmporteerd.
         scopes:
           invoice:
             _en: Invoice
@@ -5364,6 +5370,12 @@ _:
           _de: Mahnungen deaktiviert!
           _it: Promemoria disabilitati!
           _nl: Betalingsherinneringen uitgeschakeld!
+        overdue_notice_not_sent_warning_bank_connection_error_text_html:
+          _en: Overdue notices are temporarily paused because the <a href="%{settings_url}">bank connection</a> is not working.
+          _fr: L'envoi des rappels est temporairement suspendu car la <a href="%{settings_url}">connexion bancaire</a> ne fonctionne pas.
+          _de: Der Versand von Mahnungen ist vorübergehend pausiert, da die <a href="%{settings_url}">Bankverbindung</a> nicht funktioniert.
+          _it: L'invio dei promemoria è temporaneamente sospeso perché la <a href="%{settings_url}">connessione bancaria</a> non funziona.
+          _nl: Het verzenden van betalingsherinneringen is tijdelijk gepauzeerd omdat de <a href="%{settings_url}">bankverbinding</a> niet werkt.
         overdue_notice_not_sent_warning_mail_template_not_active_text_html:
           _en: The automatic sending of the email <a href="/mail_templates/invoice_overdue_notice">"Invoice overdue notice"</a> is disabled.
           _fr: L’envoi automatique de l’e-mail <a href="/mail_templates/invoice_overdue_notice">" Rappel facture "</a> est désactivé.
