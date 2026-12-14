@@ -631,6 +631,57 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert_empty reply.html.body.attachments
   end
 
+  test "converts apple mail sibling cite paragraphs into the original" do
+    html = <<~HTML
+      <html><body>
+        <div>Here is the answer</div>
+        <blockquote type="cite"><div>Quoted question?</div></blockquote>
+        <div>Yes, that works.</div>
+        <div>On 13 Oct 2026, at 06:19, Jane Doe &lt;#{admins(:external).email}&gt; wrote:</div>
+        <div>
+          <blockquote type="cite">Coucou</blockquote>
+          <blockquote type="cite"><br></blockquote>
+          <blockquote type="cite">Avant tout merci pour le suivi.</blockquote>
+          <blockquote type="cite"><br></blockquote>
+          <blockquote type="cite">En gros le panier est bien arrivé.</blockquote>
+        </div>
+      </body></html>
+    HTML
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(
+          "To" => "ticket-acme@support.csa-admin.org",
+          "From" => "support+high@csa-admin.org",
+          "Subject" => "Re: Informal help",
+          "TextBody" => "",
+          "StrippedTextReply" => "",
+          "HtmlBody" => html,
+          "MessageID" => "convert-sibling-cites",
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-sibling-cites@mail>" } ])
+      end
+    end
+
+    ticket = Support::Ticket.order(:id).last
+    original, reply = ticket.messages.order(:id).to_a
+    assert_equal "admin", original.author
+    assert_equal admins(:external), original.admin
+    assert_includes original.body, "Coucou"
+    assert_includes original.body, "Avant tout merci pour le suivi."
+    assert_includes original.body, "bien arrivé"
+    assert_match(/Coucou\n\nAvant tout merci pour le suivi\./, original.body)
+    assert_not_includes original.body, "Here is the answer"
+    assert_not_includes original.body, "Quoted question"
+    assert_not_includes original.html.to_s, "blockquote"
+    assert_includes original.html.to_s, "<p>Coucou</p>"
+    assert_equal "support", reply.author
+    assert_includes reply.body, "Here is the answer"
+    assert_includes reply.html.to_s, "Quoted question?"
+    assert_includes reply.html.to_s, "blockquote"
+    assert_not_includes reply.body, "Coucou"
+    assert_not_includes reply.html.to_s, "bien arrivé"
+  end
+
   test "converts a plain text inline reply and drops the quoted signature" do
     payload = inline_payload(
       "To" => "ticket-acme@support.csa-admin.org",

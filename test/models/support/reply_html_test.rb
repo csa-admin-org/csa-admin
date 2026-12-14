@@ -990,4 +990,155 @@ class Support::ReplyHtmlTest < ActiveSupport::TestCase
       assert_not_includes extracted, "quoted"
     end
   end
+
+  test "flattens sibling cite paragraphs and keeps inline quotes in the reply" do
+    html = <<~HTML
+      <html><body>
+        <div>Here is the answer</div>
+        <blockquote type="cite"><div>Quoted question?</div></blockquote>
+        <div>Yes, that works.</div>
+        <div>On 13 Oct 2026, at 06:19, Jane Doe &lt;jane@example.test&gt; wrote:</div>
+        <div>
+          <blockquote type="cite">Coucou</blockquote>
+          <blockquote type="cite"><br></blockquote>
+          <blockquote type="cite">Avant tout merci pour le suivi.</blockquote>
+          <blockquote type="cite"><br></blockquote>
+          <blockquote type="cite">En gros le panier est bien arrivé.</blockquote>
+          <blockquote type="cite"><br></blockquote>
+          <blockquote type="cite">See the earlier note<blockquote type="cite"><div>The basket did not arrive.</div></blockquote></blockquote>
+        </div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+    shown = Support::ReplyHtml.present(original)
+    reply_shown = Support::ReplyHtml.present(reply)
+    root = Nokogiri::HTML::DocumentFragment.parse(shown)
+    plain = ActionText::Content.new(shown).to_plain_text
+
+    assert_includes reply, "Here is the answer"
+    assert_includes reply, "Quoted question?"
+    assert_includes reply, "Yes, that works."
+    assert_includes reply, "blockquote"
+    assert_not_includes reply, "panier"
+    assert_includes reply_shown, "blockquote"
+    assert_includes reply_shown, "Quoted question?"
+    assert_not_includes original, "wrote"
+    assert_not_includes original, "Here is the answer"
+    assert_not_includes original, "Quoted question"
+    assert_includes shown, "did not arrive"
+    assert_equal 1, root.css("blockquote").size
+    assert_includes root.at("blockquote").text, "did not arrive"
+    assert_equal "div", root.at("blockquote").parent.name
+    assert_equal [
+      "Coucou",
+      "Avant tout merci pour le suivi.",
+      "En gros le panier est bien arrivé."
+    ], root.css("p").map { |node| node.text.strip }
+    assert_match(/Coucou\n\nAvant tout merci pour le suivi\./, plain)
+    assert_match(/bien arrivé\.\n\nSee the earlier note/, plain)
+  end
+
+  test "present flattens a stored run of sibling cites" do
+    html = <<~HTML
+      <div>
+        <blockquote type="cite">Coucou</blockquote>
+        <blockquote type="cite"><br></blockquote>
+        <blockquote>Second paragraph.</blockquote>
+        <blockquote class="gmail_quote"><br></blockquote>
+        <blockquote class="gmail_quote">Third paragraph.</blockquote>
+      </div>
+    HTML
+
+    shown = Support::ReplyHtml.present(html)
+    root = Nokogiri::HTML::DocumentFragment.parse(shown)
+
+    assert_not_includes shown, "blockquote"
+    assert_not_includes shown, "gmail_quote"
+    assert_equal [ "Coucou", "Second paragraph.", "Third paragraph." ],
+      root.css("p").map { |node| node.text.strip }
+  end
+
+  test "keeps a nested quote inside a single outer cite" do
+    html = <<~HTML
+      <html><body>
+        <div>Here is the answer</div>
+        <blockquote type="cite">
+          <div>On 29 Oct 2026, at 17:21, Sam &lt;sam@example.test&gt; wrote:</div>
+          <div>Could you import this file?</div>
+          <blockquote type="cite"><div>The basket did not arrive.</div></blockquote>
+        </blockquote>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+    shown = Support::ReplyHtml.present(original)
+
+    assert_includes reply, "Here is the answer"
+    assert_not_includes reply, "this file"
+    assert_not_includes reply, "blockquote"
+    assert_includes original, "this file"
+    assert_includes original, "did not arrive"
+    assert_includes original, "blockquote"
+    assert_not_includes original, "wrote"
+    assert_equal original, shown
+  end
+
+  test "flattens gmail sibling cites and nested wrapper divs" do
+    gmail = <<~HTML
+      <html><body>
+        <div>Here is the answer</div>
+        <div class="gmail_quote gmail_quote_container">
+          <div dir="ltr" class="gmail_attr">On Tue, Oct 13, 2026 at 6:19 AM Jane Doe &lt;jane@example.test&gt; wrote:<br></div>
+          <blockquote class="gmail_quote">First paragraph.</blockquote>
+          <blockquote class="gmail_quote"><br></blockquote>
+          <blockquote class="gmail_quote">Second paragraph.</blockquote>
+        </div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(gmail)
+    root = Nokogiri::HTML::DocumentFragment.parse(original)
+
+    assert_includes reply, "Here is the answer"
+    assert_not_includes reply, "First paragraph"
+    assert_not_includes original, "blockquote"
+    assert_not_includes original, "gmail_quote"
+    assert_not_includes original, "wrote"
+    assert_equal [ "First paragraph.", "Second paragraph." ],
+      root.css("p").map { |node| node.text.strip }
+
+    nested = <<~HTML
+      <div>
+        <div>
+          <blockquote type="cite">First paragraph.</blockquote>
+          <blockquote type="cite"><br></blockquote>
+          <blockquote type="cite">Second paragraph.</blockquote>
+        </div>
+      </div>
+    HTML
+
+    shown = Support::ReplyHtml.present(nested)
+    nested_root = Nokogiri::HTML::DocumentFragment.parse(shown)
+
+    assert_not_includes shown, "blockquote"
+    assert_equal [ "First paragraph.", "Second paragraph." ],
+      nested_root.css("p").map { |node| node.text.strip }
+  end
+
+  test "keeps mixed text and sibling blockquotes untouched" do
+    html = <<~HTML
+      <div>Intro line</div>
+      <blockquote>First quote</blockquote>
+      <blockquote>Second quote</blockquote>
+    HTML
+
+    [ Support::ReplyHtml.present(html), Support::ReplyHtml.strip_styles(html) ].each do |shown|
+      root = Nokogiri::HTML::DocumentFragment.parse(shown)
+
+      assert_includes shown, "Intro line"
+      assert_equal [ "First quote", "Second quote" ],
+        root.css("blockquote").map { |node| node.text.strip }
+    end
+  end
 end

@@ -353,8 +353,10 @@ module Support
 
     def self.unwrap_quoted!(root)
       unwrap_cite!(root)
+      flatten_sibling_cites!(root)
       drop_cite_headers!(root)
       unwrap_cite!(root)
+      flatten_sibling_cites!(root)
     end
     private_class_method :unwrap_quoted!
 
@@ -362,11 +364,70 @@ module Support
       loop do
         child = filled_children(root).first
         break unless child && cite_shell?(child) && filled_children(root).one?
+        # A run of paragraph cites is not one quote shell to peel.
+        break if sibling_cites?(root) || (wrapper?(child) && sibling_cites?(child))
 
         child.replace(child.children)
       end
     end
     private_class_method :unwrap_cite!
+
+    # Apple Mail writes one cite per paragraph, with an empty cite between
+    # them. Outlook and Gmail partial quotes do the same. Each filled cite
+    # becomes its own paragraph, which keeps the break, and the empty cites
+    # are dropped.
+    def self.flatten_sibling_cites!(root)
+      container = sibling_cite_container(root)
+      return unless container
+
+      split_children(container).each do |node|
+        next unless node.element? && node.name == "blockquote"
+
+        if blank_node?(node)
+          node.remove
+        else
+          node.name = block_children?(node) ? "div" : "p"
+          node.remove_attribute("type")
+          node.remove_attribute("class")
+        end
+      end
+      container.children.to_a.each { |node| node.remove if node.text? && node.content.blank? }
+    end
+    private_class_method :flatten_sibling_cites!
+
+    def self.sibling_cite_container(root)
+      node = root
+      loop do
+        return node if sibling_cites?(node)
+
+        children = filled_children(node)
+        return unless children.one?
+
+        child = children.first
+        return unless child.element? && %w[div span].include?(child.name)
+
+        node = child
+      end
+    end
+    private_class_method :sibling_cite_container
+
+    def self.sibling_cites?(node)
+      children = split_children(node)
+      quotes = children.select { |child| child.element? && child.name == "blockquote" }
+      return false unless quotes.many?
+
+      children.all? { |child|
+        blank_node?(child) || (child.element? && child.name == "blockquote")
+      }
+    end
+    private_class_method :sibling_cites?
+
+    def self.block_children?(node)
+      node.element_children.any? { |child|
+        %w[blockquote div figure h1 h2 h3 h4 h5 h6 ol p pre table ul].include?(child.name)
+      }
+    end
+    private_class_method :block_children?
 
     def self.cite_shell?(node)
       return true if cite_wrapper?(node)
