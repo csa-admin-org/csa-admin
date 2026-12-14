@@ -3805,6 +3805,12 @@ _:
           _de: Der Versand von Mahnungen ist vorübergehend pausiert, da die <a href="%{url}">Bankverbindung</a> nicht funktioniert. Der Versand wird automatisch fortgesetzt, sobald wieder Zahlungen importiert werden.
           _it: L'invio dei promemoria è temporaneamente sospeso perché la <a href="%{url}">connessione bancaria</a> non funziona. L'invio riprenderà automaticamente non appena i pagamenti saranno di nuovo importati.
           _nl: Het verzenden van betalingsherinneringen is tijdelijk gepauzeerd omdat de <a href="%{url}">bankverbinding</a> niet werkt. Het verzenden wordt automatisch hervat zodra betalingen weer worden geïmporteerd.
+        bank_connection_missing_warning_html:
+          _en: Overdue notices are disabled because no <a href="%{url}">bank connection</a> is active. Sending will start once payments are imported automatically.
+          _fr: L'envoi des rappels est désactivé car aucune <a href="%{url}">connexion bancaire</a> n'est active. Il démarrera dès que les paiements seront importés automatiquement.
+          _de: Der Versand von Mahnungen ist deaktiviert, da keine <a href="%{url}">Bankverbindung</a> aktiv ist. Der Versand startet, sobald Zahlungen automatisch importiert werden.
+          _it: L'invio dei promemoria è disattivato perché nessuna <a href="%{url}">connessione bancaria</a> è attiva. L'invio inizierà non appena i pagamenti saranno importati automaticamente.
+          _nl: Het verzenden van betalingsherinneringen is uitgeschakeld omdat er geen <a href="%{url}">bankverbinding</a> actief is. Het verzenden start zodra betalingen automatisch worden geïmporteerd.
         scopes:
           invoice:
             _en: Invoice

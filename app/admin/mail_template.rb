@@ -55,7 +55,12 @@ ActiveAdmin.register MailTemplate do
   end
 
   show do |mail_template|
-    if mail_template.paused_due_to_bank_connection?
+    if mail_template.missing_bank_connection?
+      warning_pane do
+        t("active_admin.resources.mail_template.bank_connection_missing_warning_html",
+          url: organization_path(anchor: "bank_connection")).html_safe
+      end
+    elsif mail_template.paused_due_to_bank_connection?
       warning_pane do
         t("active_admin.resources.mail_template.bank_connection_error_warning_html",
           url: organization_path(anchor: "bank_connection")).html_safe
@@ -132,7 +137,12 @@ ActiveAdmin.register MailTemplate do
       turbo: false
     } do |f|
     text_node autofill_sinks
-    if f.object.paused_due_to_bank_connection?
+    if f.object.missing_bank_connection?
+      warning_pane do
+        t("active_admin.resources.mail_template.bank_connection_missing_warning_html",
+          url: organization_path(anchor: "bank_connection")).html_safe
+      end
+    elsif f.object.paused_due_to_bank_connection?
       warning_pane do
         t("active_admin.resources.mail_template.bank_connection_error_warning_html",
           url: organization_path(anchor: "bank_connection")).html_safe
@@ -148,23 +158,26 @@ ActiveAdmin.register MailTemplate do
             input_html: { disabled: true },
             required: false,
             hint: t("formtastic.hints.mail_template.always_active")
-        elsif mail_template.inactive? && mail_template.title == "invoice_overdue_notice"
+        elsif mail_template.missing_bank_connection?
           f.input :active,
             input_html: { disabled: true },
             required: false,
             hint: t("formtastic.hints.mail_template.invoice_overdue_notice")
-        elsif mail_template.inactive?
+        elsif mail_template.inactive? && mail_template.title != "invoice_overdue_notice"
           f.input :active,
             input_html: { disabled: true },
             required: false,
             hint: t("formtastic.hints.mail_template.disabled_settings")
         else
           f.input :active,
-            hint: !mail_template.active?,
-            input_html: { data: {
-              form_checkbox_toggler_target: "checkbox",
-              action: "form-checkbox-toggler#toggleInput"
-            } }
+            hint: !mail_template[:active],
+            input_html: {
+              checked: mail_template[:active],
+              data: {
+                form_checkbox_toggler_target: "checkbox",
+                action: "form-checkbox-toggler#toggleInput"
+              }
+            }
         end
         if mail_template.with_delivery_cycles_scope? && DeliveryCycle.kept.many?
           f.input :delivery_cycle_ids,

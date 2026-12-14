@@ -67,36 +67,105 @@ class MailTemplatesTest < ApplicationSystemTestCase
 
     sign_in admins(:super)
 
-    # Hidden when bank connection is healthy
+    # Hidden when bank connection is healthy and badge shows Yes
+    visit mail_templates_path(scope: :billing)
+    within("tr", text: "Invoice overdue notice") do
+      assert_selector ".status-tag", text: "Yes"
+    end
+
     visit mail_template_path(template)
     assert_no_selector ".admin-warning-pane"
+    assert_text "Send Yes"
 
     visit edit_mail_template_path(template)
     assert_no_selector ".admin-warning-pane"
+    assert_checked_field "Send"
 
-    # Shown on show and edit when bank connection is failing, while Send stays enabled
+    # Shown on show and edit when bank connection is failing; badge shows No while checkbox stays checked
     connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_import")
+
+    visit mail_templates_path(scope: :billing)
+    within("tr", text: "Invoice overdue notice") do
+      assert_selector ".status-tag", text: "No"
+    end
 
     visit mail_template_path(template)
     assert_selector ".admin-warning-pane", text: "Overdue notices are temporarily paused"
     assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
-    assert_text "Send Yes"
+    assert_text "Send No"
 
     visit edit_mail_template_path(template)
     assert_selector ".admin-warning-pane", text: "Overdue notices are temporarily paused"
     assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
     assert_checked_field "Send"
 
+    # Saving the form while paused preserves the stored active setting
+    click_button "Update Automatic email"
+    assert template.reload[:active]
+    assert_text "Send No"
+
+    visit edit_mail_template_path(template)
+    assert_checked_field "Send"
+
     # Hidden on other mail templates
     visit mail_template_path(mail_templates(:invoice_created))
     assert_no_selector ".admin-warning-pane"
 
-    # Hidden when invoice_overdue_notice itself is turned off
+    # Hidden when invoice_overdue_notice itself is turned off, and checkbox remains editable
     template.update!(active: false)
     visit mail_template_path(template)
     assert_no_selector ".admin-warning-pane"
+    assert_text "Send No"
 
     visit edit_mail_template_path(template)
     assert_no_selector ".admin-warning-pane"
+    assert_unchecked_field "Send", disabled: false
+  end
+
+  test "shows missing bank connection warning pane and No badge when no connection or not ready" do
+    template = mail_templates(:invoice_overdue_notice)
+    template.update!(active: true)
+    BankConnection.delete_all
+
+    sign_in admins(:super)
+
+    # No bank connection at all
+    visit mail_templates_path(scope: :billing)
+    within("tr", text: "Invoice overdue notice") do
+      assert_selector ".status-tag", text: "No"
+    end
+
+    visit mail_template_path(template)
+    assert_selector ".admin-warning-pane", text: "Overdue notices are disabled because no bank connection is active"
+    assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
+    assert_text "Send No"
+
+    visit edit_mail_template_path(template)
+    assert_selector ".admin-warning-pane", text: "Overdue notices are disabled because no bank connection is active"
+    assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
+    assert_field "Send", disabled: true
+
+    # Existing bank connection that is not activated/ready yet
+    BankConnection.create!(
+      provider: "ebics",
+      active: false,
+      state: "waiting_for_bank",
+      health_status: "unknown",
+      credentials: {})
+
+    visit mail_templates_path(scope: :billing)
+    within("tr", text: "Invoice overdue notice") do
+      assert_selector ".status-tag", text: "No"
+    end
+
+    visit mail_template_path(template)
+    assert_selector ".admin-warning-pane", text: "Overdue notices are disabled because no bank connection is active"
+    assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
+    assert_text "Send No"
+
+    visit edit_mail_template_path(template)
+    assert_selector ".admin-warning-pane", text: "Overdue notices are disabled because no bank connection is active"
+    assert_selector ".admin-warning-pane a[href='/settings#bank_connection']"
+    assert_field "Send", disabled: true
   end
 end

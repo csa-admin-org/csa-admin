@@ -257,14 +257,19 @@ class MailTemplate < ApplicationRecord
 
   def paused_due_to_bank_connection?
     title == "invoice_overdue_notice" &&
-      active? &&
+      self[:active] &&
       Current.org.bank_connection_payment_import_failing?
+  end
+
+  def missing_bank_connection?
+    title == "invoice_overdue_notice" &&
+      !Current.org.bank_connection?
   end
 
   def inactive?
     case title
     when "invoice_overdue_notice"
-      !Current.org.bank_connection?
+      !Current.org.bank_connection? || Current.org.bank_connection_payment_import_failing?
     when "member_shop_depot_activated"
       !Current.org.feature?(:shop)
     when "price_reduction_card_expiring"

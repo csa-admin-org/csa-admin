@@ -94,7 +94,7 @@ class MailTemplateTest < ActiveSupport::TestCase
     assert template[:active]
   end
 
-  test "invoice_overdue_notice stays active when bank connection is failing and reports paused" do
+  test "invoice_overdue_notice is inactive while paused on failing bank connection and keeps stored active setting" do
     template = mail_templates(:invoice_overdue_notice)
     template.update!(active: true)
     BankConnection.delete_all
@@ -105,15 +105,51 @@ class MailTemplateTest < ActiveSupport::TestCase
       health_status: "healthy",
       credentials: { password: "secret" })
 
+    assert_not template.inactive?
+    assert template.active?
+    assert_not template.paused_due_to_bank_connection?
+    assert_not template.missing_bank_connection?
+
+    connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_import")
+    assert template.inactive?
+    assert_not template.active?
+    assert template[:active]
+    assert template.paused_due_to_bank_connection?
+    assert_not template.missing_bank_connection?
+
+    connection.mark_import_succeeded!(files_count: 1)
+    assert_not template.inactive?
     assert template.active?
     assert_not template.paused_due_to_bank_connection?
 
     connection.mark_error!(StandardError.new("bank error"), operation_kind: "payment_import")
-    assert_not template.inactive?
-    assert template.active?
-    assert template.paused_due_to_bank_connection?
-
     template.update!(active: false)
+    assert template.inactive?
+    assert_not template.active?
+    assert_not template[:active]
+    assert_not template.paused_due_to_bank_connection?
+  end
+
+  test "invoice_overdue_notice reports missing bank connection when absent or not ready" do
+    template = mail_templates(:invoice_overdue_notice)
+    template.update!(active: true)
+    BankConnection.delete_all
+
+    assert template.missing_bank_connection?
+    assert template.inactive?
+    assert_not template.active?
+    assert_not template.paused_due_to_bank_connection?
+
+    BankConnection.create!(
+      provider: "ebics",
+      active: false,
+      state: "waiting_for_bank",
+      health_status: "unknown",
+      credentials: {})
+
+    assert template.missing_bank_connection?
+    assert template.inactive?
+    assert_not template.active?
     assert_not template.paused_due_to_bank_connection?
   end
 

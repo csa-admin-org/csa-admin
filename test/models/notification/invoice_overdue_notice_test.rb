@@ -31,7 +31,7 @@ class Notification::InvoiceOverdueNoticeTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs only: Billing::InvoiceOverdueNoticeJob do
       Notification::InvoiceOverdueNotice.notify
     end
-    assert template.reload.active?
+    assert_not template.reload.active?
     assert template[:active]
 
     # A non-import operation resetting health_status does not resume notices before payments are fetched
@@ -42,6 +42,7 @@ class Notification::InvoiceOverdueNoticeTest < ActiveSupport::TestCase
 
     # Once payments are imported again, sending resumes automatically
     connection.mark_import_succeeded!(files_count: 1)
+    assert template.reload.active?
     assert_enqueued_jobs Invoice.open.count, only: Billing::InvoiceOverdueNoticeJob do
       Notification::InvoiceOverdueNotice.notify
     end
@@ -76,9 +77,11 @@ class Notification::InvoiceOverdueNoticeTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs only: Billing::InvoiceOverdueNoticeJob do
       Notification::InvoiceOverdueNotice.notify
     end
-    assert template.reload.active?
+    assert_not template.reload.active?
+    assert template[:active]
 
     connection.mark_import_succeeded!(files_count: 1)
+    assert template.reload.active?
     assert_enqueued_jobs Invoice.open.count, only: Billing::InvoiceOverdueNoticeJob do
       Notification::InvoiceOverdueNotice.notify
     end
