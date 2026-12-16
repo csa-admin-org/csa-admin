@@ -3286,23 +3286,29 @@ _:
             _nl: EBICS-contractidentificatoren
           hints:
             client_id_html:
-              _en: The bank may call this Client ID, Contract ID, Partner ID, Customer ID, or Vertrags-ID. If unsure, <a href="%{support_url}">contact me</a>.
-              _fr: La banque peut l'appeler ID client, ID contrat, ID partenaire, Client ID ou Vertrags-ID. En cas de doute, <a href="%{support_url}">contactez-moi</a>.
-              _de: Banken können diese Kennung Kunden-ID, Vertrags-ID, Partner-ID oder Client ID nennen. Bei Unsicherheit <a href="%{support_url}">Kontakt aufnehmen</a>.
-              _it: La banca può chiamarlo ID cliente, ID contratto, ID partner, Client ID o Vertrags-ID. In caso di dubbio, <a href="%{support_url}">contattatemi</a>.
-              _nl: Banken kunnen dit klant-ID, contract-ID, partner-ID, Client ID of Vertrags-ID noemen. Bij twijfel <a href="%{support_url}">contact opnemen</a>.
+              _en: Identifies the EBICS contract (often "Customer ID", "Partner ID", "Contract ID", "Client ID", or "Kunden-ID"; not a Mandanten-ID or account number). If unsure, <a href="%{support_url}">contact me</a>.
+              _fr: Identifie le contrat EBICS (souvent "ID client", "ID partenaire", "ID contrat", "Client ID" ou "Kunden-ID"; pas une Mandanten-ID ni un numéro de compte). En cas de doute, <a href="%{support_url}">contactez-moi</a>.
+              _de: Kennung des EBICS-Vertrags (oft "Kunden-ID", "Partner-ID", "Vertrags-ID" oder "Client ID"; keine Mandanten-ID und keine Kontonummer). Bei Unsicherheit <a href="%{support_url}">Kontakt aufnehmen</a>.
+              _it: Identifica il contratto EBICS (spesso "ID cliente", "ID partner", "ID contratto", "Client ID" o "Kunden-ID"; non un Mandanten-ID né un numero di conto). In caso di dubbio, <a href="%{support_url}">contattatemi</a>.
+              _nl: Identificeert het EBICS-contract (vaak "Klant-ID", "Partner-ID", "Contract-ID", "Client ID" of "Kunden-ID"; geen Mandanten-ID en geen rekeningnummer). Bij twijfel <a href="%{support_url}">contact opnemen</a>.
+            host_id:
+              _en: Short bank identifier from the EBICS letter, usually uppercase letters or digits.
+              _fr: Identifiant court de la banque figurant sur la lettre EBICS (parfois "Host-ID"), généralement en majuscules ou chiffres.
+              _de: Kurze Bankkennung aus dem EBICS-Brief, meist aus Grossbuchstaben oder Ziffern.
+              _it: Identificativo breve della banca indicato sulla lettera EBICS (a volte "Host-ID"), di solito lettere maiuscole o cifre.
+              _nl: Korte bankidentificator uit de EBICS-brief, meestal hoofdletters of cijfers.
             participant_id_html:
-              _en: The bank may call this Participant ID, User ID, Subscriber ID, or Teilnehmer-ID. If unsure, <a href="%{support_url}">contact me</a>.
-              _fr: La banque peut l'appeler ID participant, ID utilisateur, ID abonné, User ID ou Teilnehmer-ID. En cas de doute, <a href="%{support_url}">contactez-moi</a>.
-              _de: Banken können diese Kennung Teilnehmer-ID, User-ID, Benutzer-ID oder Subscriber ID nennen. Bei Unsicherheit <a href="%{support_url}">Kontakt aufnehmen</a>.
-              _it: La banca può chiamarlo ID partecipante, ID utente, Subscriber ID o Teilnehmer-ID. In caso di dubbio, <a href="%{support_url}">contattatemi</a>.
-              _nl: Banken kunnen dit deelnemer-ID, gebruikers-ID, Subscriber ID of Teilnehmer-ID noemen. Bij twijfel <a href="%{support_url}">contact opnemen</a>.
+              _en: Identifies the EBICS user on that contract (often "Participant ID", "User ID", "Subscriber ID", or "Teilnehmer-ID"). If unsure, <a href="%{support_url}">contact me</a>.
+              _fr: Identifie l'utilisateur EBICS rattaché à ce contrat (souvent "ID participant", "ID utilisateur", "User-ID", "Subscriber ID" ou "Teilnehmer-ID"). En cas de doute, <a href="%{support_url}">contactez-moi</a>.
+              _de: Kennung des EBICS-Teilnehmers zu diesem Vertrag (oft "Teilnehmer-ID", "User-ID", "Benutzer-ID" oder "Subscriber ID"). Bei Unsicherheit <a href="%{support_url}">Kontakt aufnehmen</a>.
+              _it: Identifica l'utente EBICS associato a questo contratto (spesso "ID partecipante", "ID utente", "User-ID", "Subscriber ID" o "Teilnehmer-ID"). In caso di dubbio, <a href="%{support_url}">contattatemi</a>.
+              _nl: Identificeert de EBICS-gebruiker bij dit contract (vaak "Deelnemer-ID", "Gebruikers-ID", "User-ID", "Subscriber ID" of "Teilnehmer-ID"). Bij twijfel <a href="%{support_url}">contact opnemen</a>.
             url_html:
-              _en: If the bank gives DNS/host and path separately, combine them into a full URL, for example https://ebics.example.ch/ebics.aspx.
-              _fr: Si la banque indique le DNS/l'hôte et le chemin séparément, combinez-les dans une URL complète, par exemple https://ebics.example.ch/ebics.aspx.
-              _de: Wenn DNS/Host und Pfad getrennt angegeben sind, als vollständige URL kombinieren, zum Beispiel https://ebics.example.ch/ebics.aspx.
-              _it: Se la banca indica DNS/host e percorso separatamente, combinateli in un URL completo, per esempio https://ebics.example.ch/ebics.aspx.
-              _nl: Als DNS/host en pad apart vermeld zijn, combineer ze tot een volledige URL, bijvoorbeeld https://ebics.example.ch/ebics.aspx.
+              _en: Sometimes called EBICS address or bank URL. If host and path are listed separately, combine them into one https address, for example https://ebics.example.com/ebics.
+              _fr: Parfois appelée adresse EBICS ou URL de la banque. Si l'hôte et le chemin sont indiqués séparément, combinez-les en une seule adresse https, par exemple https://ebics.example.com/ebics.
+              _de: Manchmal auch EBICS-Adresse oder Bank-URL genannt. Wenn Host und Pfad getrennt angegeben sind, zu einer https-Adresse kombinieren, zum Beispiel https://ebics.example.com/ebics.
+              _it: A volte chiamato indirizzo EBICS o URL della banca. Se host e percorso sono indicati separatamente, combinateli in un unico indirizzo https, per esempio https://ebics.example.com/ebics.
+              _nl: Soms ook EBICS-adres of bank-URL genoemd. Als host en pad apart vermeld zijn, combineren tot één https-adres, bijvoorbeeld https://ebics.example.com/ebics.
           instructions_title:
             _en: Instructions
             _fr: Instructions

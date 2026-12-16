@@ -309,12 +309,25 @@ In het rekeningdeel van het formulier vul je het IBAN van de rekening in.
 
 #### Identificatoren die de bank terugstuurt {#ebics-identifiers}
 
-Zodra de bank het contract heeft verwerkt, stuurt ze vier waarden. Die staan meestal op een parameterblad van het EBICS-contract:
+Zodra de bank het contract heeft verwerkt, stuurt ze vier waarden op een parameterblad of in een EBICS-brief. Banken gebruiken daarvoor verschillende benamingen:
 
-- **EBICS-URL**. Als de bank host en pad apart opgeeft, voeg je ze samen tot één https-adres en houd je het pad bij, bijvoorbeeld `https://ebics.example.ch/ebics.aspx`.
-- **Host-ID**
-- **Klant-/contract-/partner-ID**. De bank kan dit klant-ID, contract-ID, partner-ID of Client ID noemen.
-- **Deelnemer-/gebruikers-ID**. De bank kan dit deelnemer-ID, gebruikers-ID of Subscriber ID noemen.
+| In de brief van de bank | Veld in CSA Admin |
+|---|---|
+| EBICS-URL / EBICS-adres / bank-URL | **EBICS-URL** |
+| Host-ID | **Host-ID** |
+| Klant-ID / Partner-ID / Contract-ID / Client ID / Kunden-ID | **Klant-/contract-/partner-ID** |
+| Deelnemer-ID / Gebruikers-ID / Subscriber ID / Teilnehmer-ID | **Deelnemer-/gebruikers-ID** |
+
+Als de bank host en pad apart opgeeft, voeg je ze samen tot één https-adres en houd je het pad bij, bijvoorbeeld `https://ebics.example.com/ebics`. Extra gegevens op de brief, zoals een `Mandanten-ID` of een rekeningnummer, heb je niet nodig.
+
+**Voorbeeld:** staan in een brief van de bank `EBICS-Adresse: https://ebics.example.com/ebics`, `Host-ID: EXAMPLE`, `Kunden-ID: MV123456`, `Teilnehmer-ID: MUSTERMA` en `Mandanten-ID: 001`, dan vul je in:
+
+- **EBICS-URL**: `https://ebics.example.com/ebics`
+- **Host-ID**: `EXAMPLE`
+- **Klant-/contract-/partner-ID**: `MV123456`
+- **Deelnemer-/gebruikers-ID**: `MUSTERMA`
+
+De `Mandanten-ID` en een eventueel rekeningnummer laat je weg.
 
 #### Invullen in CSA Admin {#ebics-in-app}
 

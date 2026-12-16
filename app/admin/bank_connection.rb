@@ -44,17 +44,19 @@ ActiveAdmin.register BankConnection do
       end
     end
 
-    f.inputs t("active_admin.resources.bank_connection.ebics_setup.form_title"), icon: "notebook-text" do
+    f.inputs t("active_admin.resources.bank_connection.ebics_setup.form_title"), icon: "notebook-text",
+      action: handbook_icon_link("billing", anchor: "ebics-identifiers") do
       f.semantic_errors :base
 
       f.input :url,
         label: t("active_admin.resources.bank_connection.ebics_setup.fields.url"),
         hint: t("active_admin.resources.bank_connection.ebics_setup.hints.url_html"),
         required: true,
-        input_html: { disabled: Tenant.demo?, placeholder: "https://ebics.bank.example/ebics" }
+        input_html: { disabled: Tenant.demo?, placeholder: "https://ebics.example.com/ebics" }
 
       f.input :host_id,
         label: t("active_admin.resources.bank_connection.ebics_setup.fields.host_id"),
+        hint: t("active_admin.resources.bank_connection.ebics_setup.hints.host_id"),
         required: true,
         input_html: { disabled: Tenant.demo? }
 

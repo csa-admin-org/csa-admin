@@ -309,12 +309,25 @@ Im Kontoteil des Formulars trägst Du die IBAN des Kontos ein.
 
 #### Kennungen, die die Bank zurückschickt {#ebics-identifiers}
 
-Sobald die Bank den Vertrag bearbeitet hat, schickt sie vier Werte. Sie stehen meist auf einem Parameterblatt zum EBICS-Vertrag:
+Sobald die Bank den Vertrag bearbeitet hat, schickt sie vier Werte auf einem Parameterblatt oder in einem EBICS-Brief. Banken verwenden dafür unterschiedliche Bezeichnungen:
 
-- **EBICS-URL**. Wenn die Bank Host und Pfad getrennt angibt, füge sie zu einer https-Adresse zusammen und behalte den Pfad, zum Beispiel `https://ebics.example.ch/ebics.aspx`.
-- **Host-ID**
-- **Kunden-/Vertrags-/Partner-ID**. Die Bank kann sie Kunden-ID, Vertrags-ID, Partner-ID oder Client ID nennen.
-- **Teilnehmer-ID**. Die Bank kann sie Teilnehmer-ID, User-ID, Benutzer-ID oder Subscriber ID nennen.
+| Im Brief der Bank | Feld in CSA Admin |
+|---|---|
+| EBICS-URL / EBICS-Adresse / Bank-URL | **EBICS-URL** |
+| Host-ID | **Host-ID** |
+| Kunden-ID / Partner-ID / Vertrags-ID / Client ID | **Kunden-/Vertrags-/Partner-ID** |
+| Teilnehmer-ID / User-ID / Benutzer-ID / Subscriber ID | **Teilnehmer-ID** |
+
+Wenn die Bank Host und Pfad getrennt angibt, füge sie zu einer https-Adresse zusammen und behalte den Pfad, zum Beispiel `https://ebics.example.com/ebics`. Zusätzliche Angaben im Brief wie eine `Mandanten-ID` oder eine Kontonummer brauchst Du nicht.
+
+**Beispiel:** Stehen in einem Brief der Bank `EBICS-Adresse: https://ebics.example.com/ebics`, `Host-ID: EXAMPLE`, `Kunden-ID: MV123456`, `Teilnehmer-ID: MUSTERMA` und `Mandanten-ID: 001`, trägst Du ein:
+
+- **EBICS-URL**: `https://ebics.example.com/ebics`
+- **Host-ID**: `EXAMPLE`
+- **Kunden-/Vertrags-/Partner-ID**: `MV123456`
+- **Teilnehmer-ID**: `MUSTERMA`
+
+Die `Mandanten-ID` und eine allfällige Kontonummer lässt Du weg.
 
 #### In CSA Admin eintragen {#ebics-in-app}
 

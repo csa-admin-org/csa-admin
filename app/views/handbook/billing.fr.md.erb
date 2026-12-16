@@ -308,12 +308,25 @@ Dans la partie compte du formulaire, indiquez l'IBAN du compte.
 
 #### Identifiants renvoyés par la banque {#ebics-identifiers}
 
-Une fois le contrat traité, la banque envoie quatre valeurs. Elles arrivent en général sur une fiche de paramètres du contrat EBICS (parfois appelée fiche de DPB):
+Une fois le contrat traité, la banque envoie quatre valeurs sur une fiche de paramètres ou une lettre EBICS (parfois appelée fiche de DPB). Les banques utilisent des intitulés différents:
 
-- **URL EBICS**. Si la banque donne l'hôte et le chemin séparément, réunissez-les dans une adresse https et conservez le chemin, par exemple `https://ebics.example.ch/ebics.aspx`.
-- **ID hôte**
-- **ID client/contrat/partenaire**. La banque peut l'appeler ID client, ID contrat, ID partenaire ou Customer ID.
-- **ID participant/utilisateur**. La banque peut l'appeler ID participant, ID utilisateur ou Subscriber ID.
+| Sur la lettre de la banque | Champ dans CSA Admin |
+|---|---|
+| URL EBICS / adresse EBICS / URL de la banque | **URL EBICS** |
+| ID hôte / Host-ID | **ID hôte** |
+| ID client / ID partenaire / ID contrat / Client ID / Kunden-ID | **ID client/contrat/partenaire** |
+| ID participant / ID utilisateur / Subscriber ID / Teilnehmer-ID | **ID participant/utilisateur** |
+
+Si la banque indique l'hôte et le chemin séparément, réunissez-les dans une seule adresse https et conservez le chemin, par exemple `https://ebics.example.com/ebics`. D'autres valeurs parfois présentes sur la lettre, comme une `Mandanten-ID` ou un numéro de compte, ne sont pas nécessaires.
+
+**Exemple:** si une lettre de banque indique `EBICS-Adresse: https://ebics.example.com/ebics`, `Host-ID: EXAMPLE`, `Kunden-ID: MV123456`, `Teilnehmer-ID: MUSTERMA` et `Mandanten-ID: 001`, saisissez:
+
+- **URL EBICS**: `https://ebics.example.com/ebics`
+- **ID hôte**: `EXAMPLE`
+- **ID client/contrat/partenaire**: `MV123456`
+- **ID participant/utilisateur**: `MUSTERMA`
+
+Ignorez la `Mandanten-ID` et tout numéro de compte.
 
 #### Les saisir dans CSA Admin {#ebics-in-app}
 

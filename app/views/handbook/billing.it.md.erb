@@ -309,12 +309,25 @@ Nella parte conto del modulo inserisci l'IBAN del conto.
 
 #### Identificativi che la banca rimanda {#ebics-identifiers}
 
-Una volta che la banca ha elaborato il contratto, invia quattro valori. Di solito arrivano su una scheda parametri del contratto EBICS:
+Una volta che la banca ha elaborato il contratto, invia quattro valori su una scheda parametri o una lettera EBICS. Le banche usano diciture diverse:
 
-- **URL EBICS**. Se la banca indica host e percorso separatamente, uniscili in un indirizzo https e conserva il percorso, per esempio `https://ebics.example.ch/ebics.aspx`.
-- **ID host**
-- **ID cliente/contratto/partner**. La banca può chiamarlo ID cliente, ID contratto, ID partner o Customer ID.
-- **ID partecipante/utente**. La banca può chiamarlo ID partecipante, ID utente o Subscriber ID.
+| Sulla lettera della banca | Campo in CSA Admin |
+|---|---|
+| URL EBICS / indirizzo EBICS / URL della banca | **URL EBICS** |
+| ID host / Host-ID | **ID host** |
+| ID cliente / ID partner / ID contratto / Client ID / Kunden-ID | **ID cliente/contratto/partner** |
+| ID partecipante / ID utente / Subscriber ID / Teilnehmer-ID | **ID partecipante/utente** |
+
+Se la banca indica host e percorso separatamente, uniscili in un unico indirizzo https e conserva il percorso, per esempio `https://ebics.example.com/ebics`. Altri valori a volte presenti sulla lettera, come un `Mandanten-ID` o un numero di conto, non servono.
+
+**Esempio:** se una lettera della banca indica `EBICS-Adresse: https://ebics.example.com/ebics`, `Host-ID: EXAMPLE`, `Kunden-ID: MV123456`, `Teilnehmer-ID: MUSTERMA` e `Mandanten-ID: 001`, inserisci:
+
+- **URL EBICS**: `https://ebics.example.com/ebics`
+- **ID host**: `EXAMPLE`
+- **ID cliente/contratto/partner**: `MV123456`
+- **ID partecipante/utente**: `MUSTERMA`
+
+Tralascia il `Mandanten-ID` e l'eventuale numero di conto.
 
 #### Inserirli in CSA Admin {#ebics-in-app}
 

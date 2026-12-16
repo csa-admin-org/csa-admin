@@ -308,12 +308,25 @@ In the account section of the form, enter the account IBAN.
 
 #### Identifiers the bank sends back {#ebics-identifiers}
 
-Once the bank has processed the contract, it sends four values. They usually arrive on a parameter sheet for the EBICS contract:
+Once the bank has processed the contract, it sends four values on an EBICS parameter sheet or letter. Banks use different labels for them:
 
-- **EBICS URL**. If the bank gives the host and the path separately, join them into one https address and keep the path, for example `https://ebics.example.ch/ebics.aspx`.
-- **Host ID**
-- **Client/Contract/Partner ID**. The bank may call this Client ID, Contract ID, Partner ID, or Customer ID.
-- **Participant/User ID**. The bank may call this Participant ID, User ID, or Subscriber ID.
+| On the bank letter | Field in CSA Admin |
+|---|---|
+| EBICS URL / EBICS address / bank URL | **EBICS URL** |
+| Host ID | **Host ID** |
+| Customer ID / Partner ID / Contract ID / Client ID / Kunden-ID | **Client/Contract/Partner ID** |
+| Participant ID / User ID / Subscriber ID / Teilnehmer-ID | **Participant/User ID** |
+
+If the bank gives the host and the path separately, join them into one https address and keep the path, for example `https://ebics.example.com/ebics`. Extra values that sometimes appear on the letter, such as a `Mandanten-ID` or an account number, are not needed.
+
+**Example:** if a bank letter lists `EBICS-Adresse: https://ebics.example.com/ebics`, `Host-ID: EXAMPLE`, `Kunden-ID: MV123456`, `Teilnehmer-ID: MUSTERMA`, and `Mandanten-ID: 001`, enter:
+
+- **EBICS URL**: `https://ebics.example.com/ebics`
+- **Host ID**: `EXAMPLE`
+- **Client/Contract/Partner ID**: `MV123456`
+- **Participant/User ID**: `MUSTERMA`
+
+Leave `Mandanten-ID` and any account number out.
 
 #### Enter them in CSA Admin {#ebics-in-app}
 

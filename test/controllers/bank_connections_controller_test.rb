@@ -25,8 +25,11 @@ class BankConnectionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input#ebics_setup_participant_id"
     assert_select "input#ebics_setup_confirmation"
     assert_select "form", text: /#{Regexp.escape(I18n.t("active_admin.resources.bank_connection.ebics_setup.hints.url_html", locale: locale))}/
-    assert_select "form", text: /#{Regexp.escape("The bank may call this Client ID, Contract ID, Partner ID, Customer ID, or Vertrags-ID.")}/
-    assert_select "form", text: /#{Regexp.escape("The bank may call this Participant ID, User ID, Subscriber ID, or Teilnehmer-ID.")}/
+    assert_select "form", text: /#{Regexp.escape(I18n.t("active_admin.resources.bank_connection.ebics_setup.hints.host_id", locale: locale))}/
+    assert_select "form", text: /#{Regexp.escape("Identifies the EBICS contract")}/
+    assert_select "form", text: /#{Regexp.escape("not a Mandanten-ID or account number")}/
+    assert_select "form", text: /#{Regexp.escape("Identifies the EBICS user on that contract")}/
+    assert_select "a[href='#{handbook_page_path(:billing, anchor: "ebics-identifiers")}']"
     assert_not_includes response.body, "PRIVATE KEY"
     assert_not_includes response.body, "secret"
   end
