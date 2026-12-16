@@ -32,12 +32,27 @@ class BankConnection::EBICSSetupTest < ActiveSupport::TestCase
     assert_not_empty setup.errors[:participant_id]
   end
 
+  test "removes whitespace inside the EBICS URL" do
+    setup = BankConnection::EBICSSetup.new(
+      url: "https://ebics.multivia-\n\tsuite.de/ebics\u00A0web/ebicsweb",
+      host_id: " HOST ID ",
+      client_id: " CLIENTID ",
+      participant_id: " PARTICIPANTID ",
+      confirmation: true)
+
+    assert_predicate setup, :valid?
+    assert_equal "https://ebics.multivia-suite.de/ebicsweb/ebicsweb", setup.url
+    assert_equal "https://ebics.multivia-suite.de/ebicsweb/ebicsweb", setup.onboarding_attributes.fetch(:url)
+    assert_equal "HOST ID", setup.host_id
+    assert_equal "CLIENTID", setup.client_id
+    assert_equal "PARTICIPANTID", setup.participant_id
+  end
+
   test "validates URL format" do
     assert_invalid_url "ebics.example.test"
     assert_invalid_url "http://ebics.example.test"
     assert_invalid_url "https://user:secret@ebics.example.test"
     assert_invalid_url "https://"
-    assert_invalid_url "https://ebics.example.test/with space"
   end
 
   test "uses Swiss payment download preset without upload settings" do

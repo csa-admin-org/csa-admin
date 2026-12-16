@@ -5,12 +5,17 @@ require "uri"
 class BankConnection::EBICSSetup
   include ActiveModel::Model
   include ActiveModel::Attributes
+  include ActiveModel::Attributes::Normalization
 
   attribute :url, :string
   attribute :host_id, :string
   attribute :client_id, :string
   attribute :participant_id, :string
   attribute :confirmation, :boolean
+
+  # [[:space:]] also matches non-breaking spaces. Ruby's \s does not.
+  normalizes :url, with: ->(url) { url.gsub(/[[:space:]]+/, "") }
+  normalizes :host_id, :client_id, :participant_id, with: ->(value) { value.strip }
 
   SUPPORTED_COUNTRY_CODES = %w[CH DE].freeze
 
@@ -21,10 +26,6 @@ class BankConnection::EBICSSetup
   def self.supported_country?(org = Current.org) = org.country_code.in?(SUPPORTED_COUNTRY_CODES)
 
   def self.model_name = ActiveModel::Name.new(self, nil, "EBICSSetup")
-
-  def initialize(attributes = {})
-    super(normalize(attributes))
-  end
 
   def onboarding_attributes
     {
@@ -79,10 +80,6 @@ class BankConnection::EBICSSetup
 
   def validation_message(key)
     I18n.t("active_admin.resources.bank_connection.ebics_setup.validation.#{key}")
-  end
-
-  def normalize(attributes)
-    attributes.to_h.transform_values { |value| value.is_a?(String) ? value.strip : value }
   end
 
   def url_is_https
