@@ -102,7 +102,16 @@ module Billing
         end
 
         class CertificateBuilder
+          KEY_USAGES = {
+            "A006" => "nonRepudiation",
+            "X002" => "digitalSignature",
+            "E002" => "keyEncipherment,dataEncipherment"
+          }.freeze
+
           def certificate_for(key, version:, client:, now: Time.current.utc)
+            version = version.to_s.upcase
+            key_usage = KEY_USAGES.fetch(version)
+
             OpenSSL::X509::Certificate.new.tap do |certificate|
               certificate.version = 2
               certificate.serial = serial_for(key, version)
@@ -111,11 +120,20 @@ module Billing
               certificate.public_key = key.public_key
               certificate.not_before = now - 1.minute
               certificate.not_after = now + 10.years
+              add_extensions(certificate, key_usage: key_usage)
               certificate.sign(key, OpenSSL::Digest::SHA256.new)
             end
           end
 
           private
+
+          def add_extensions(certificate, key_usage:)
+            factory = OpenSSL::X509::ExtensionFactory.new
+            factory.subject_certificate = certificate
+            factory.issuer_certificate = certificate
+            certificate.add_extension(factory.create_extension("basicConstraints", "CA:FALSE", true))
+            certificate.add_extension(factory.create_extension("keyUsage", key_usage, true))
+          end
 
           def serial_for(key, version)
             OpenSSL::BN.new(OpenSSL::Digest::SHA256.hexdigest("#{version}:#{key.n}:#{key.e}")[0, 15], 16).to_i + 1

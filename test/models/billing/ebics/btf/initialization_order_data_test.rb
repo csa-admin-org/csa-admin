@@ -23,6 +23,10 @@ class Billing::EBICS::Btf::InitializationOrderDataTest < ActiveSupport::TestCase
     assert_equal 1, document.xpath("//ds:KeyValue", namespaces).size
     assert_empty document.xpath("//*[local-name()='PubKeyValue']")
     assert_empty document.xpath("//*[local-name()='TimeStamp']")
+
+    cert = certificate_at(document, "//s:SignaturePubKeyInfo")
+    assert_equal client.a.key.public_key.to_der, cert.public_key.to_der
+    assert_certificate_extensions(cert, key_usage: "Non Repudiation")
   end
 
   test "builds HIA authentication and encryption order data" do
@@ -35,6 +39,13 @@ class Billing::EBICS::Btf::InitializationOrderDataTest < ActiveSupport::TestCase
     assert_equal 2, document.xpath("//ds:X509Certificate", namespaces).size
     assert_equal 2, document.xpath("//ds:KeyValue", namespaces).size
     assert_empty document.xpath("//*[local-name()='PubKeyValue']")
+
+    auth_cert = certificate_at(document, "//h:AuthenticationPubKeyInfo")
+    enc_cert = certificate_at(document, "//h:EncryptionPubKeyInfo")
+    assert_equal client.x.key.public_key.to_der, auth_cert.public_key.to_der
+    assert_equal client.e.key.public_key.to_der, enc_cert.public_key.to_der
+    assert_certificate_extensions(auth_cert, key_usage: "Digital Signature")
+    assert_certificate_extensions(enc_cert, key_usage: "Key Encipherment, Data Encipherment")
   end
 
   test "wraps INI order data in an unsecured H005 request" do
@@ -99,6 +110,21 @@ class Billing::EBICS::Btf::InitializationOrderDataTest < ActiveSupport::TestCase
 
   def text(document, xpath)
     document.at_xpath(xpath, namespaces).text
+  end
+
+  def certificate_at(document, xpath)
+    node = document.at_xpath("#{xpath}/ds:X509Data/ds:X509Certificate", namespaces)
+    OpenSSL::X509::Certificate.new(Base64.strict_decode64(node.text))
+  end
+
+  def assert_certificate_extensions(certificate, key_usage:)
+    extensions = certificate.extensions.index_by(&:oid)
+
+    assert_equal %w[basicConstraints keyUsage], extensions.keys.sort
+    assert_equal "CA:FALSE", extensions.fetch("basicConstraints").value
+    assert extensions.fetch("basicConstraints").critical?
+    assert_equal key_usage, extensions.fetch("keyUsage").value
+    assert extensions.fetch("keyUsage").critical?
   end
 
   def namespaces
