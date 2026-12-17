@@ -226,4 +226,25 @@ class ShopOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
   end
+
+  test "create re-renders form with validation errors when item has no product variant" do
+    assert_no_difference -> { Shop::Order.count } do
+      post shop_orders_path, params: {
+        shop_order: {
+          member_id: members(:jane).id,
+          delivery_gid: deliveries(:thursday_1).gid,
+          items_attributes: {
+            "0" => {
+              product_variant_id: "",
+              quantity: "1",
+              item_price: ""
+            }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li#shop_order_items_attributes_0_product_variant_input p.inline-errors", text: /must exist/
+  end
 end

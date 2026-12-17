@@ -28,16 +28,19 @@ module Shop
     after_save :set_order_amount
 
     def amount
+      return 0 unless item_price && quantity
+
       (item_price * quantity).round_to_one_cent
     end
 
     def amount_after_percentage
-      return amount unless order.amount_percentage
+      return amount unless order&.amount_percentage
 
       (amount * (1 + order.amount_percentage / 100.0)).round_to_one_cent
     end
 
     def weight_in_kg
+      return 0 unless product_variant && quantity
       return quantity if product_variant.kg?
       return 0 unless product_variant.weight_in_kg
 
@@ -92,6 +95,8 @@ module Shop
     private
 
     def ensure_available_product_variant_stock
+      return if quantity.blank? || product_variant.blank?
+
       if order.cart? || order_just_confirmed?
         unless product_variant.available_stock?(quantity)
           self.errors.add(:quantity, :less_than_or_equal_to,
@@ -127,6 +132,7 @@ module Shop
     def ensure_product_available_for_delivery
       return unless order&.delivery
       return unless order&.depot
+      return unless product && product_variant
 
       @available_products ||= order.delivery.available_shop_products(order.depot)
       unless @available_products.include?(product) && product_variant.available_for_delivery?(order.delivery)

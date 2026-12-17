@@ -227,4 +227,32 @@ class Shop::OrderItemTest < ActiveSupport::TestCase
       order.destroy!
     end
   end
+
+  test "amount and validations handle nil item_price, quantity, or product_variant" do
+    org(shop_order_maximum_weight_in_kg: 10)
+    item = Shop::OrderItem.new(item_price: 5, quantity: nil)
+    assert_equal 0, item.amount
+    assert_equal 0, item.amount_after_percentage
+    assert_equal 0, item.weight_in_kg
+
+    %w[cart pending].each do |state|
+      order = build_shop_order(
+        state: state,
+        depot: depots(:farm),
+        amount_percentage: 10,
+        items_attributes: {
+          "0" => {
+            product_id: shop_products(:oil).id,
+            product_variant_id: "",
+            quantity: "0.5",
+            item_price: ""
+          }
+        })
+
+      assert_not order.valid?
+      assert_equal 0, order.amount
+      assert order.items.sole.errors[:product_variant].any?
+      assert order.items.sole.errors[:item_price].any?
+    end
+  end
 end
