@@ -136,14 +136,24 @@ module Support
     private_class_method :skip_style?
 
     def self.document_root(html)
-      if html.to_s.match?(/<html[\s>]/i)
+      root = if html.to_s.match?(/<html[\s>]/i)
         parsed = Nokogiri::HTML(html)
         parsed.at("body") || parsed
       else
         Nokogiri::HTML::DocumentFragment.parse(html)
       end
+      # Mail clients move head style, script, and meta into the body. Action
+      # Text then strips the tags and leaves their text, so drop the elements
+      # before that HTML is stored.
+      drop_head_elements!(root)
+      root
     end
     private_class_method :document_root
+
+    def self.drop_head_elements!(root)
+      root.css("style, script, meta").each(&:remove)
+    end
+    private_class_method :drop_head_elements!
 
     def self.cut_at_marker!(root)
       marker = root.at_css("##{MARKER_ID}")

@@ -50,15 +50,20 @@ module Support
     end
 
     def self.rewrite_cids(html, cid_blobs)
-      return html if cid_blobs.blank?
+      return html if html.blank?
+      return html unless html.match?(/<img\b[^>]*\bsrc\s*=\s*["']?cid:/i)
 
+      blobs = cid_blobs || {}
       doc = Nokogiri::HTML::DocumentFragment.parse(html)
       doc.css("img[src^='cid:']").each do |img|
         cid = img["src"].to_s.delete_prefix("cid:").delete_prefix("<").delete_suffix(">")
-        blob = cid_blobs[cid]
-        next unless blob
-
-        img.replace(ActionText::Attachment.from_attachable(blob).to_html)
+        if (blob = blobs[cid])
+          img.replace(ActionText::Attachment.from_attachable(blob).to_html)
+        elsif (alt = img["alt"].to_s.strip.presence)
+          img.replace(img.document.create_text_node("[#{alt}]"))
+        else
+          img.remove
+        end
       end
       doc.to_html
     end

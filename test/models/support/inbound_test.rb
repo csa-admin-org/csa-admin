@@ -518,6 +518,146 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert message.html.body.attachments.any?
   end
 
+  test "does not store style, script, or meta text from the mail body" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+    html = [
+      %(<body><meta charset="utf-8">),
+      %(<style>body{font-family:Helvetica;font-size:14px}</style>),
+      %(<script>drop-this-script</script><div>Hello</div></body>)
+    ].join
+
+    ingest(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "Hello",
+      "HtmlBody" => html,
+      "MessageID" => "inbound-head-elements",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-head-elements@mail>" } ])
+
+    stored = stored_html(ticket.messages.order(:id).last)
+
+    assert_includes stored, "Hello"
+    assert_not_includes stored, "font-family"
+    assert_not_includes stored, "Helvetica"
+    assert_not_includes stored, "font-size"
+    assert_not_includes stored, "<style"
+    assert_not_includes stored, "<meta"
+    assert_not_includes stored, "charset"
+    assert_not_includes stored, "<script"
+    assert_not_includes stored, "drop-this-script"
+  end
+
+  test "stores an unresolved cid image alt as text" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+
+    ingest(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "See the photo",
+      "HtmlBody" => %(<div>See <img src="cid:missing@mail" alt="image.png"></div>),
+      "MessageID" => "inbound-cid-alt",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-cid-alt@mail>" } ])
+
+    stored = stored_html(ticket.messages.order(:id).last)
+
+    assert_includes stored, "[image.png]"
+    assert_includes stored, "See"
+    assert_not_includes stored, "cid:"
+    assert_not_includes stored, "<img"
+  end
+
+  test "drops an unresolved cid image without alt" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+
+    ingest(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "See this",
+      "HtmlBody" => %(<div>See this<img src="cid:missing@mail"></div>),
+      "MessageID" => "inbound-cid-blank",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-cid-blank@mail>" } ])
+
+    stored = stored_html(ticket.messages.order(:id).last)
+
+    assert_includes stored, "See this"
+    assert_not_includes stored, "cid:"
+    assert_not_includes stored, "<img"
+  end
+
+  test "keeps a resolved cid image and drops unresolved ones" do
+    ticket = Support::Ticket.create!(
+      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
+    png = Base64.strict_encode64("fake-png")
+    html = [
+      %(<div>See <img src="cid:shot@mail" alt="kept">),
+      %(<img src="cid:missing@mail" alt="image.png">),
+      %(<img src="cid:gone@mail"></div>)
+    ].join(" ")
+
+    ingest(
+      "To" => ticket.inbound_email,
+      "From" => admins(:external).email,
+      "TextBody" => "See screenshot",
+      "HtmlBody" => html,
+      "MessageID" => "inbound-cid-mix",
+      "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-cid-mix@mail>" } ],
+      "Attachments" => [ {
+        "Name" => "shot.png",
+        "ContentType" => "image/png",
+        "ContentID" => "shot@mail",
+        "ContentLength" => 8,
+        "Content" => png
+      } ])
+
+    message = ticket.messages.order(:id).last
+    stored = stored_html(message)
+
+    assert_equal 0, message.attachments.count
+    assert message.html.body.attachments.any?
+    assert_includes stored, "action-text-attachment"
+    assert_includes stored, "[image.png]"
+    assert_not_includes stored, "cid:"
+    assert_not_includes stored, "<img"
+    assert_not_includes stored, "gone@mail"
+  end
+
+  test "drops an unresolved cid image from a converted quote" do
+    html = <<~HTML
+      <html><body>
+        <div>Here is the answer</div>
+        <blockquote type="cite">
+          <div>On Monday, Jane Doe &lt;#{admins(:external).email}&gt; wrote:</div>
+          <div>Hello from the member</div>
+          <div><img alt="image.png" src="cid:shot@mail"></div>
+        </blockquote>
+      </body></html>
+    HTML
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(
+          "To" => "ticket-#{Tenant.current}@#{Support::Ticket::INBOUND_DOMAIN}",
+          "From" => "support+high@csa-admin.org",
+          "Subject" => "Re: Informal help",
+          "TextBody" => "",
+          "HtmlBody" => html,
+          "MessageID" => "convert-unresolved-cid",
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-unresolved-cid@mail>" } ])
+      end
+    end
+
+    original = Support::Ticket.order(:id).last.messages.order(:id).first
+    stored = stored_html(original)
+
+    assert_includes stored, "Hello from the member"
+    assert_includes stored, "[image.png]"
+    assert_not_includes stored, "cid:"
+    assert_not_includes stored, "<img"
+  end
+
   test "puts convert file attachments on the opening admin message" do
     pdf = Base64.strict_encode64("fake-pdf")
     png = Base64.strict_encode64("fake-png")
@@ -754,6 +894,11 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert_includes inbound.reply.html, "quote 1"
     assert_not_includes inbound.reply.body, "did not arrive"
     assert_includes inbound.original.body, "did not arrive"
+  end
+
+  def stored_html(message)
+    message.reload
+    message.rich_text_html.body_before_type_cast.to_s
   end
 
   def inline_payload(extras)

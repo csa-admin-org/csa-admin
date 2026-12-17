@@ -75,9 +75,7 @@ module Support
 
     def attach_inbound(raw_attachments, html: nil)
       leftover, cid_blobs = Support::InboundAttachments.split(raw_attachments, html: html)
-      if html.present? && cid_blobs.any?
-        html = Support::InboundAttachments.rewrite_cids(html, cid_blobs)
-      end
+      html = Support::InboundAttachments.rewrite_cids(html, cid_blobs) if html.present?
       leftover.each { |decoded, raw| attach_decoded(decoded, raw) }
       html
     end

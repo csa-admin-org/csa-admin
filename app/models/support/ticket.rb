@@ -283,7 +283,9 @@ module Support
       message.skip_notify = true if skip_notify
       message.form_nudge = true if form_nudge
       rewritten = message.attach_inbound(attachments, html: html)
-      message.html = rewritten.presence || html if html.present? || rewritten.present?
+      # A blank rewrite must not fall back to cid images. Action Text would
+      # store the img and drop the cid src.
+      message.html = rewritten.presence if html.present? || rewritten.present?
       message.save!
       message
     end
