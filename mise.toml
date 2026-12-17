@@ -4,7 +4,8 @@ min_version = { hard = "2026.9.9" }
 ruby = "4.0.10"
 node = "latest"
 aube = "latest"
-jactionlint = "latest"
+# Pinned until migrated to arbitre (v3 renamed the repo, breaking jactionlint@latest provenance).
+jactionlint = "2.7.2"
 osv-scanner = "latest"
 pinact = "latest"
 shellcheck = "latest"
