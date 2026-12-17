@@ -18,7 +18,7 @@ gem "sqlite3"
 gem "sqlean"
 gem "aws-sdk-s3"
 gem "cloudflare", require: false
-gem "cloudflare-rails", require: false
+gem "cloudflare-rails"
 
 # Monitoring and Security
 gem "appsignal"

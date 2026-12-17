@@ -1,11 +1,15 @@
 john:
   member: john
   email: john@doe.com
+  token: john_fixture_session_token_000000001
+  redeemed_at: 2024-01-01 00:00:00
   user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.150 Safari/537.36
   remote_addr: 192.168.1.1
 
 ultra:
   admin: ultra
   email: info@csa-admin.org
+  token: ultra_fixture_session_token_00000001
+  redeemed_at: 2024-01-01 00:00:00
   user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.150 Safari/537.36
   remote_addr: 192.168.1.1

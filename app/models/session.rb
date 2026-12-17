@@ -7,6 +7,8 @@ class Session < ApplicationRecord
   EXPIRATION = 1.year
   RETENTION = 15.months
 
+  has_secure_token :token, length: 36
+
   generates_token_for :redeem, expires_in: 15.minutes do
     Tenant.current || raise("Cannot generate session redeem token outside tenant context")
   end
@@ -35,7 +37,7 @@ class Session < ApplicationRecord
   scope :recent, -> { where(last_used_at: 1.month.ago..) }
   scope :active, -> { where(created_at: EXPIRATION.ago..) }
   scope :expired, -> { where(created_at: ...EXPIRATION.ago) }
-  scope :usable, -> { where(revoked_at: nil).where.not(email: nil) }
+  scope :usable, -> { where(revoked_at: nil).where.not(email: nil).where.not(redeemed_at: nil) }
   scope :admin, -> { where.not(admin_id: nil) }
   scope :member, -> { where.not(member_id: nil) }
   scope :member_initiated, -> { where(admin_id: nil) }
@@ -45,6 +47,14 @@ class Session < ApplicationRecord
     when "Member" then member
     end
    }
+
+  def self.ransackable_attributes(_auth_object = nil)
+    %w[id admin_id member_id last_user_agent last_used_at created_at]
+  end
+
+  def self.ransackable_associations(_auth_object = nil)
+    %w[admin member]
+  end
 
   def self.ransackable_scopes(_auth_object = nil)
     super + %i[owner_type_eq]
@@ -80,8 +90,8 @@ class Session < ApplicationRecord
   end
 
   def request=(request)
-    self[:remote_addr] = request&.remote_addr || "127.0.0.1"
-    self[:user_agent] = request&.env&.dig("HTTP_USER_AGENT") || "-"
+    self[:remote_addr] = request&.remote_ip.presence || "127.0.0.1"
+    self[:user_agent] = request&.env&.dig("HTTP_USER_AGENT").presence || "-"
   end
 
   def expires_at
@@ -103,6 +113,7 @@ class Session < ApplicationRecord
   end
 
   def redeem!
+    regenerate_token unless token?
     touch(:redeemed_at) unless redeemed_at?
   end
 
@@ -119,6 +130,14 @@ class Session < ApplicationRecord
 
   def admin_originated?
     member && admin
+  end
+
+  def admin_session?
+    admin_id? && !member_id?
+  end
+
+  def member_session?
+    member_id?
   end
 
   def redeemable_as?(owner_type)
@@ -185,14 +204,6 @@ class Session < ApplicationRecord
     # Link scanners may GET the magic link without following the redirect.
     # Keep it reusable until an authenticated page records real session use.
     email? && !revoked? && !last_used_at? && !expired?
-  end
-
-  def admin_session?
-    admin_id? && !member_id?
-  end
-
-  def member_session?
-    member_id?
   end
 
   def truemail

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_02_115206) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_17_085725) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -1204,8 +1204,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_02_115206) do
     t.bigint "admin_id"
     t.datetime "revoked_at"
     t.datetime "redeemed_at"
+    t.string "token"
     t.index ["admin_id"], name: "index_sessions_on_admin_id"
     t.index ["member_id"], name: "index_sessions_on_member_id"
+    t.index ["token"], name: "index_sessions_on_token", unique: true
   end
 
   create_table "shop_order_groups", force: :cascade do |t|

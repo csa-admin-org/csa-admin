@@ -15,6 +15,10 @@ require "minitest/mock"
 # Disable all real HTTP connections in tests (WebMock will raise on any attempt)
 WebMock.disable_net_connect!
 
+# Use bundled Cloudflare IP ranges in tests instead of fetching from www.cloudflare.com.
+CLOUDFLARE_TEST_IPS = (CloudflareRails::FallbackIps::IPS_V4 + CloudflareRails::FallbackIps::IPS_V6).freeze
+CloudflareRails::Importer.define_singleton_method(:cloudflare_ips) { |refresh: false| CLOUDFLARE_TEST_IPS }
+
 Dir[Rails.root.join("test/support/**/*.rb")].each { |f| require f }
 
 TEST_PROF_ENV_PATTERN = /\A(EVENT_PROF|TAG_PROF|FDOC|SAMPLE|TEST_(MEM|RUBY|STACK)_PROF|TEST_VERNIER|TPS_PROF)/

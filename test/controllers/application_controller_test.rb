@@ -41,6 +41,17 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "conflicting Forwarded and X-Forwarded-For headers return 400" do
+    host! "admin.acme.test"
+
+    get login_path, headers: {
+      "Forwarded" => "for=1.2.3.4",
+      "X-Forwarded-For" => "5.6.7.8"
+    }
+
+    assert_response :bad_request
+  end
+
   test "admin layout loads the admin stylesheet" do
     host! "admin.acme.test"
 

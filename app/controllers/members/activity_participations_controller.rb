@@ -15,7 +15,7 @@ class Members::ActivityParticipationsController < Members::BaseController
 
   def create
     @activity_participation = current_member.activity_participations.new(protected_params)
-    @activity_participation.session_id = session_id
+    @activity_participation.session_id = current_session&.id
 
     if @activity_participation.save
       flash[:notice] = t(".flash.notice")

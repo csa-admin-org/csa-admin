@@ -14,7 +14,7 @@ class Members::AbsencesController < Members::BaseController
 
   def create
     @absence = current_member.absences.new(protected_params)
-    @absence.session_id = session_id
+    @absence.session_id = current_session&.id
 
     if @absence.save
       flash[:notice] = t(".flash.notice")

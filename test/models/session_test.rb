@@ -67,9 +67,49 @@ class SessionTest < ActiveSupport::TestCase
     assert_not sessions(:ultra).valid?
   end
 
-  test "usable scope with email and not revoked" do
+  test "generates a unique random token on create" do
+    first = create_session(admins(:ultra))
+    second = create_session(admins(:ultra))
+
+    assert_equal 36, first.token.length
+    assert_equal 36, second.token.length
+    assert_not_equal first.token, second.token
+  end
+
+  test "ransackable attributes exclude token and sensitive columns" do
+    attributes = Session.ransackable_attributes
+    assert_not_includes attributes, "token"
+    assert_not_includes attributes, "email"
+    assert_not_includes attributes, "remote_addr"
+    assert_not_includes attributes, "last_remote_addr"
+  end
+
+  test "redeem! generates a token when missing on a pre-existing row" do
+    session = create_session(admins(:ultra))
+    session.update_column(:token, nil)
+
+    session.redeem!
+
+    assert_equal 36, session.reload.token.length
+    assert_predicate session, :redeemed_at?
+
+    original_token = session.token
+    session.redeem!
+    assert_equal original_token, session.reload.token
+  end
+
+  test "request= falls back to dash when HTTP_USER_AGENT is empty" do
+    request = ActionDispatch::TestRequest.create("HTTP_USER_AGENT" => "", "REMOTE_ADDR" => "127.0.0.1")
+    session = Session.new(admin_email: admins(:ultra).email, request: request)
+
+    assert_equal "-", session.user_agent
+    assert_equal "127.0.0.1", session.remote_addr
+    assert session.valid?
+  end
+
+  test "usable scope with email, redeemed, and not revoked" do
     session = sessions(:john)
-    session.update!(revoked_at: nil)
+    session.update!(revoked_at: nil, redeemed_at: Time.current)
     assert_includes members(:john).sessions.usable, session
   end
 
@@ -82,6 +122,12 @@ class SessionTest < ActiveSupport::TestCase
   test "usable scope revoked" do
     session = sessions(:john)
     session.update!(revoked_at: Time.current)
+    assert_empty members(:john).sessions.usable
+  end
+
+  test "usable scope unredeemed" do
+    session = sessions(:john)
+    session.update!(redeemed_at: nil)
     assert_empty members(:john).sessions.usable
   end
 

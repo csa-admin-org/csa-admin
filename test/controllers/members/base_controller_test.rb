@@ -21,7 +21,21 @@ class Members::BaseControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_equal expected_demo_member, Session.member.last.member
+    session = Session.member.last
+    assert_equal expected_demo_member, session.member
+    assert_predicate session, :redeemed_at?
+
+    with_demo_tenant do
+      with_env("AUTO_SIGN_IN_ADMIN_EMAIL" => "admin@example.com") do
+        Rails.env.stub(:development?, true) do
+          assert_no_difference -> { Session.member.count } do
+            get members_deliveries_path
+          end
+        end
+      end
+    end
+
+    assert_response :success
   end
 
   test "does not auto sign in on a non-demo tenant" do

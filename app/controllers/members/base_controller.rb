@@ -24,7 +24,7 @@ class Members::BaseController < ApplicationController
         member_id: member.id,
         session_id: current_session.id)
       update_last_usage(current_session)
-    elsif current_session&.expired?
+    elsif current_session&.member_session? && current_session.expired?
       delete_session_cookie
       redirect_to members_login_path, alert: t("sessions.flash.expired")
     else
@@ -59,9 +59,9 @@ class Members::BaseController < ApplicationController
     return unless email
 
     session = Session.create!(
-      remote_addr: request.remote_addr,
-      user_agent: request.env.fetch("HTTP_USER_AGENT", "-"),
-      member_email: email)
+      request: request,
+      member_email: email,
+      redeemed_at: Time.current)
     sign_in_session(session)
     session.member
   end

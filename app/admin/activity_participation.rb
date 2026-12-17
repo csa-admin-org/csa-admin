@@ -317,7 +317,7 @@ ActiveAdmin.register ActivityParticipation do
   end
 
   before_build do |ap|
-    ap.session_id ||= session_id
+    ap.session_id ||= current_session&.id
     ap.member_id ||= smart_referer(:member_id)
     ap.activity_id ||= smart_referer(:activity_id)
   end

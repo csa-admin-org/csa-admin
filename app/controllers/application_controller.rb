@@ -52,7 +52,7 @@ class ApplicationController < ActionController::Base
     if admin = current_admin
       set_observability_context(subdomain: "admin", admin_id: admin.id, session_id: current_session.id)
       update_last_usage(current_session)
-    elsif current_session&.expired?
+    elsif current_session&.admin_session? && current_session.expired?
       delete_session_cookie
       redirect_to smart_login_path, alert: t("sessions.flash.expired"), allow_other_host: true
     else
@@ -70,7 +70,7 @@ class ApplicationController < ActionController::Base
   end
 
   def current_admin
-    auto_sign_in_admin_in_dev || unexpired_current_session&.admin
+    auto_sign_in_admin_in_dev || unexpired_current_session&.then { |session| session.admin if session.admin_session? }
   end
   alias_method :current_user, :current_admin
 
@@ -103,9 +103,9 @@ class ApplicationController < ActionController::Base
 
   def create_session!(admin)
     Session.create!(
-      remote_addr: request.remote_addr,
-      user_agent: request.env.fetch("HTTP_USER_AGENT", "-"),
-      admin_email: admin.email)
+      request: request,
+      admin_email: admin.email,
+      redeemed_at: Time.current)
   end
 
   def handle_outdated_browser

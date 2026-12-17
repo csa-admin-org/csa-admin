@@ -5,7 +5,7 @@ require "uri"
 
 module SessionsHelper
   def sign_in(owner, admin: nil, **attributes)
-    session = create_user_session(owner, admin: admin, redeemed_at: Time.current, **attributes)
+    session = create_user_session(owner, admin: admin, **{ redeemed_at: Time.current }.merge(attributes))
     set_session_cookie(session)
     session
   end
@@ -64,7 +64,7 @@ module SessionsHelper
   def encrypted_session_cookie(session)
     request = ActionDispatch::Request.new(Rails.application.env_config)
     jar = ActionDispatch::Cookies::CookieJar.build(request, {})
-    jar.encrypted[SessionTracking::SESSION_COOKIE] = session.id
+    jar.encrypted[SessionTracking::SESSION_COOKIE] = "#{Tenant.current}:#{session.token}"
     jar[SessionTracking::SESSION_COOKIE]
   end
 end
