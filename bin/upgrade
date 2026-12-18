@@ -128,6 +128,40 @@ def upgrade_herb_yml!
   system! "bin/herb", "lint", "--upgrade"
 end
 
+def importmap_preload_options(path = "config/importmap.rb")
+  File.readlines(path).each_with_object({}) do |line, options|
+    next unless (name = line[/^pin "([^"]+)"/, 1])
+    next unless (preload = line[/\bpreload:\s*(?:\[[^\]]+\]|true|false|["'][^"']*["'])/])
+
+    options[name] = preload
+  end
+end
+
+def restore_importmap_preload_options!(options, path = "config/importmap.rb")
+  return if options.empty?
+
+  importmap = File.read(path)
+  restored = importmap.lines.map do |line|
+    name = line[/^pin "([^"]+)"/, 1]
+    if (preload = options[name]) && !line.match?(/\bpreload:/)
+      line.sub(/([ \t]+#.*)?(\r?\n?\z)/, ", #{preload}\\1\\2")
+    else
+      line
+    end
+  end.join
+
+  File.write(path, restored) if restored != importmap
+end
+
+def update_importmap!
+  # importmap-rails only preserves `preload:` for packages returned by
+  # `npm.outdated_packages`, so subpath pins (like `@floating-ui/utils/dom`)
+  # and non-outdated transitive deps lose `preload: false` on update.
+  preload_options = importmap_preload_options
+  system! "bin/importmap", "update"
+  restore_importmap_preload_options!(preload_options)
+end
+
 def restore_chartjs_umd!
   # importmap update rewrites chart.js from jspm. That ESM entry imports an unpinned
   # helpers chunk and never assigns globalThis.Chart, which analytics expects.
@@ -264,7 +298,7 @@ FileUtils.chdir APP_ROOT do
   upgrade_herb_yml!
 
   puts "\n== Updating importmap pins =="
-  system! "bin/importmap", "update"
+  update_importmap!
 
   puts "\n== Restoring Chart.js UMD pin =="
   restore_chartjs_umd!
