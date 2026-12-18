@@ -9,10 +9,6 @@
     padding-block: 0.75rem;
     column-gap: 0.5rem;
     row-gap: 0;
-
-    @media (width < 40rem) {
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    }
   }
 
   .formtastic .inputs :is(.admin-formula-annually, .activity-participations-annually) {
