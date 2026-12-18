@@ -107,10 +107,7 @@ module Invoice::Processing
       I18n.with_locale(member.language) do
         PDF::InvoiceCancellationStamp.stamp!(file.path)
       end
-      pdf_file.attach(
-        io: File.open(file.path),
-        filename: pdf_filename,
-        content_type: "application/pdf")
+      File.open(file.path, "rb") { |io| upload_and_attach_pdf(io) }
     end
     touch(:stamped_at)
     Rails.event.notify(:invoice_cancellation_stamped, invoice_id: id)
@@ -157,10 +154,7 @@ module Invoice::Processing
       return if Thread.current[:skip_invoice_pdf] == true
 
       if Thread.current[:skip_invoice_pdf] == :stub
-        pdf_file.attach(
-          io: StringIO.new("%PDF-1.4\n%%EOF\n"),
-          filename: pdf_filename,
-          content_type: "application/pdf")
+        upload_and_attach_pdf(StringIO.new("%PDF-1.4\n%%EOF\n"))
         update_column(:pdf_stale, false)
         return
       end
@@ -168,10 +162,7 @@ module Invoice::Processing
 
     I18n.with_locale(member.language) do
       invoice_pdf = PDF::Invoice.new(self)
-      pdf_file.attach(
-        io: StringIO.new(invoice_pdf.render),
-        filename: pdf_filename,
-        content_type: "application/pdf")
+      upload_and_attach_pdf(StringIO.new(invoice_pdf.render))
     end
     update_column(:pdf_stale, false)
   end
@@ -230,6 +221,14 @@ module Invoice::Processing
   end
 
   private
+
+  def upload_and_attach_pdf(io)
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: io,
+      filename: pdf_filename,
+      content_type: "application/pdf")
+    pdf_file.attach(blob)
+  end
 
   def can_refresh?
     can_update? && !processing?

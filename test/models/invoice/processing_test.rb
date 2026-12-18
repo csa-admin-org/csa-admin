@@ -333,6 +333,66 @@ class Invoice::ProcessingTest < ActiveSupport::TestCase
     end
   end
 
+  test "stamp_pdf_as_canceled! uploads the stamped PDF before swapping the attachment" do
+    invoice = invoices(:annual_fee)
+    original_key = invoice.pdf_file.blob.key
+    service = invoice.pdf_file.blob.service
+    upload_method = service.class.instance_method(:upload)
+    key_during_upload = nil
+    uploaded_key = nil
+
+    invoice.cancel!
+    service.stub(:upload, ->(key, io, **options) {
+      uploaded_key = key
+      key_during_upload = Invoice.find(invoice.id).pdf_file.blob.key
+      upload_method.bind_call(service, key, io, **options)
+    }) do
+      invoice.stamp_pdf_as_canceled!
+    end
+
+    assert_equal original_key, key_during_upload
+    assert_not_equal original_key, uploaded_key
+    assert_equal uploaded_key, invoice.reload.pdf_file.blob.key
+    assert service.exist?(uploaded_key)
+  end
+
+  test "attach_pdf uploads the replacement PDF before swapping the attachment" do
+    stub_invoice_pdf
+    invoice = create_other_invoice(amount: 10)
+    original_key = invoice.pdf_file.blob.key
+    service = invoice.pdf_file.blob.service
+    upload_method = service.class.instance_method(:upload)
+    key_during_upload = nil
+    uploaded_key = nil
+
+    service.stub(:upload, ->(key, io, **options) {
+      uploaded_key = key
+      key_during_upload = Invoice.find(invoice.id).pdf_file.blob.key
+      upload_method.bind_call(service, key, io, **options)
+    }) do
+      invoice.attach_pdf
+    end
+
+    assert_equal original_key, key_during_upload
+    assert_not_equal original_key, uploaded_key
+    assert_equal uploaded_key, invoice.reload.pdf_file.blob.key
+    assert service.exist?(uploaded_key)
+  end
+
+  test "attach_pdf keeps the existing attachment when upload fails" do
+    stub_invoice_pdf
+    invoice = create_other_invoice(amount: 10)
+    original_key = invoice.pdf_file.blob.key
+    service = invoice.pdf_file.blob.service
+
+    service.stub(:upload, ->(*) { raise StandardError, "storage unavailable" }) do
+      assert_raises(StandardError) { invoice.attach_pdf }
+    end
+
+    assert_equal original_key, invoice.reload.pdf_file.blob.key
+    assert service.exist?(original_key)
+  end
+
   test "can destroy only if latest invoice id/number" do
     invoice = create_annual_fee_invoice
     assert invoice.can_destroy?

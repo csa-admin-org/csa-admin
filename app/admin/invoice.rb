@@ -697,10 +697,11 @@ ActiveAdmin.register Invoice do
           PDF::InvoiceCancellationStamp.stamp!(file.path) if resource.canceled?
         end
         File.open(file.path, "rb") do |io|
-          resource.pdf_file.attach(
+          blob = ActiveStorage::Blob.create_and_upload!(
             io: io,
             filename: resource.pdf_filename,
             content_type: "application/pdf")
+          resource.pdf_file.attach(blob)
         end
       end
     end
