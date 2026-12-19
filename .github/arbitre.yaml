@@ -1,3 +1,11 @@
 # Default is already the implicit profile. State it so a missing file cannot
 # silently fall back, and so the security/policy rules stay on.
 profile: default
+
+rules:
+  action-release-cooldown:
+    days: 3
+
+update:
+  cooldown-days: 3
+  freeze: true

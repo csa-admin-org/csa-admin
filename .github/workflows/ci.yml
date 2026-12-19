@@ -60,7 +60,7 @@ jobs:
         run: bin/herb lint . --github
 
       - name: Arbitre
-        run: bin/arbitre
+        run: bin/arbitre --format github
 
       - name: Shellcheck
         run: >

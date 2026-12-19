@@ -3,7 +3,6 @@
 
 require "fileutils"
 require "json"
-require "tempfile"
 require "tmpdir"
 
 APP_ROOT = File.expand_path("..", __dir__)
@@ -38,26 +37,12 @@ def gemfile_cooldown
 end
 
 def update_github_actions!(cooldown)
-  # pinact updates SHA pins to the newest release at least `cooldown` days old.
-  # Config min_age filters candidates. CLI --min-age also verifies current pins
-  # and exits 2 when one is still inside the window, which would abort this
-  # script after it had just written that pin.
-  config = nil
-  config = Tempfile.create([ "pinact", ".yaml" ])
-  config.write(<<~YAML)
-    version: 3
-    min_age:
-      value: #{cooldown}
-  YAML
-  config.flush
-
-  system! "mise", "install", "pinact"
-  system! "mise", "exec", "--", "pinact", "run", "--update", "-c", config.path
-ensure
-  if config
-    config.close
-    File.unlink(config.path)
-  end
+  # Pass --min-age from the Gemfile so `arbitre update` stays aligned with the
+  # Ruby cooldown even if .github/arbitre.yaml changes.
+  # Call `arbitre` directly because bin/arbitre prepends --shellcheck, which
+  # cannot be combined with subcommands.
+  system! "mise", "install", "arbitre"
+  system! "mise", "exec", "--", "arbitre", "update", "--apply", "--min-age", cooldown
 end
 
 def sync_dockerfile_ruby!

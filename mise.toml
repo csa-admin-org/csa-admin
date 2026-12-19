@@ -6,7 +6,6 @@ node = "latest"
 aube = "latest"
 arbitre = "latest"
 osv-scanner = "latest"
-pinact = "latest"
 shellcheck = "latest"
 
 [tasks.bootstrap]

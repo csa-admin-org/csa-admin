@@ -40,3 +40,8 @@ jobs:
 
       - name: Importmap Audit
         run: bin/importmap audit
+
+      - name: Arbitre (online)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bin/arbitre --online --format github
