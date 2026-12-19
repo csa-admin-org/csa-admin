@@ -771,6 +771,116 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert_empty reply.html.body.attachments
   end
 
+  test "converts an apple mail message whose inline image trails the closing quote" do
+    png = Base64.strict_encode64("fake-png")
+    html = <<~HTML
+      <html><body>
+        <div style="font-family:Helvetica;font-size:14px">
+          <div>Hey Jane,</div>
+          <div><br></div>
+          <div>Thanks for the screenshot, I fixed it.</div>
+          <div><br></div>
+          <div>On 19 Dec 2026, at 19:10, #{admins(:external).email} wrote:</div>
+          <blockquote type="cite"><p>Dear Support,<br><br>Do you see in the picture why it is not working?<br><br>Greetings<br>Jane</p></blockquote>
+        </div>
+        <img alt="screenshot.png" src="cid:trailing-shot@mail" width="640">
+      </body></html>
+    HTML
+    text = [
+      "Hey Jane,",
+      "",
+      "Thanks for the screenshot, I fixed it.",
+      "",
+      "On 19 Dec 2026, at 19:10, #{admins(:external).email} wrote:",
+      "> Dear Support,",
+      "> ",
+      "> Do you see in the picture why it is not working?",
+      "> ",
+      "> Greetings",
+      "> Jane",
+      "> ",
+      "\uFFFC"
+    ].join("\n")
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(
+          "To" => "ticket-acme@support.csa-admin.org",
+          "From" => "support+high@csa-admin.org",
+          "Subject" => "Re: Informal help",
+          "TextBody" => text,
+          "HtmlBody" => html,
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-trailing-img@mail>" } ],
+          "Attachments" => [ {
+            "Name" => "screenshot.png",
+            "ContentType" => "image/png",
+            "ContentID" => "trailing-shot@mail",
+            "ContentLength" => 8,
+            "Content" => png
+          } ])
+      end
+    end
+
+    ticket = Support::Ticket.order(:id).last
+    original, reply = ticket.messages.order(:id).to_a
+    assert_equal "admin", original.author
+    assert_equal admins(:external), original.admin
+    assert_includes original.body, "Do you see in the picture why it is not working?"
+    assert_not_includes original.body, "Thanks for the screenshot"
+    assert_not_includes original.body, "\uFFFC"
+    assert_not_includes original.html.to_s, "blockquote"
+    assert_not_includes original.html.to_s, "wrote:"
+    assert_not_includes original.html.to_s, "cid:"
+    assert original.html.body.attachments.any?
+    assert_equal 0, original.attachments.count
+
+    assert_equal "support", reply.author
+    assert_includes reply.body, "Thanks for the screenshot, I fixed it."
+    assert_not_includes reply.body, "Do you see in the picture"
+    assert_not_includes reply.html.to_s, "blockquote"
+    assert_not_includes reply.html.to_s, "wrote:"
+    assert_empty reply.html.body.attachments
+    assert_equal 0, reply.attachments.count
+  end
+
+  test "converts a plain text apple mail message with quoted lines and trailing object replacement character" do
+    text = [
+      "Hey Jane,",
+      "",
+      "Thanks for the screenshot, I fixed it.",
+      "",
+      "On 19 Dec 2026, at 19:10, #{admins(:external).email} wrote:",
+      "> Dear Support,",
+      "> ",
+      "> Do you see why this failed?",
+      "> ",
+      "> Greetings",
+      "> ",
+      "\uFFFC"
+    ].join("\n")
+
+    with_env(operator_env) do
+      assert_difference "Support::Ticket.count" => 1, "Support::Message.count" => 2 do
+        ingest(
+          "To" => "ticket-acme@support.csa-admin.org",
+          "From" => "support+high@csa-admin.org",
+          "Subject" => "Re: Informal help",
+          "TextBody" => text,
+          "Headers" => [ { "Name" => "Message-ID", "Value" => "<convert-plain-fffc@mail>" } ])
+      end
+    end
+
+    ticket = Support::Ticket.order(:id).last
+    original, reply = ticket.messages.order(:id).to_a
+    assert_equal "admin", original.author
+    assert_equal "Dear Support,\n\nDo you see why this failed?\n\nGreetings", original.body
+    assert_not_includes Support::MessageFormat.to_html(original.body), "<blockquote>"
+    assert_equal "support", reply.author
+    assert_includes reply.body, "Thanks for the screenshot, I fixed it."
+    assert_not_includes reply.body, "Do you see why this failed?"
+    assert_not_includes reply.body, "\uFFFC"
+  end
+
   test "converts apple mail sibling cite paragraphs into the original" do
     html = <<~HTML
       <html><body>

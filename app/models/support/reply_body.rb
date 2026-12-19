@@ -90,7 +90,7 @@ module Support
     def self.author_after_quote?(lines)
       seen_quote = false
       lines.each do |line|
-        next if line.strip.empty?
+        next if line.delete("\uFFFC").strip.empty?
         if quote_line?(line)
           seen_quote = true
         elsif seen_quote && !attribution_line?(line)
@@ -133,7 +133,7 @@ module Support
     private_class_method :quote_line?
 
     def self.quoted_or_blank?(line)
-      stripped = line.to_s.strip
+      stripped = line.to_s.delete("\uFFFC").strip
       stripped.empty? || stripped.start_with?(">")
     end
     private_class_method :quoted_or_blank?
@@ -152,10 +152,10 @@ module Support
 
     def self.original(text_body)
       _own, quoted = Support::ForwardedQuote.split(Support::Utf8.repair(text_body.to_s))
-      body = Support::ForwardedQuote.body(quoted).presence
-      return if body.blank?
+      return if quoted.blank?
 
-      Support::MailSignature.strip_text(body).presence
+      stripped = Support::MailSignature.strip_text(quoted.sub(/(?:[[:space:]]|\uFFFC)+\z/, ""))
+      Support::ForwardedQuote.body(stripped).presence
     end
   end
 end

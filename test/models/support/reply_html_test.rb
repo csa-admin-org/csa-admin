@@ -1141,4 +1141,77 @@ class Support::ReplyHtmlTest < ActiveSupport::TestCase
         root.css("blockquote").map { |node| node.text.strip }
     end
   end
+
+  test "extracts an apple mail trailing inline image after the closing quote wrapper" do
+    html = <<~HTML
+      <html><body>
+        <div style="font-family:Helvetica;font-size:14px">
+          <div>Hey Jane,</div>
+          <div><br></div>
+          <div>Thanks for the screenshot, it is fixed now.</div>
+          <div><br></div>
+          <div>On 19 Dec 2026, at 19:10, jane@example.test wrote:</div>
+          <blockquote type="cite"><p>Dear Support,<br><br>Do you see why this failed?</p></blockquote>
+        </div>
+        <img alt="screenshot.png" src="cid:orig@mail" width="640">
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+    extracted = Support::ReplyHtml.extract(html)
+
+    assert_includes reply, "Thanks for the screenshot"
+    assert_not_includes reply, "wrote:"
+    assert_not_includes reply, "blockquote"
+    assert_not_includes reply, "cid:orig@mail"
+    assert_includes extracted, "Thanks for the screenshot"
+    assert_not_includes extracted, "wrote:"
+    assert_not_includes extracted, "cid:orig@mail"
+    assert_includes original, "Do you see why this failed?"
+    assert_includes original, "cid:orig@mail"
+    assert_not_includes original, "blockquote"
+    assert_not_includes original, "wrote:"
+    assert_not_includes original, "Thanks for the screenshot"
+  end
+
+  test "extracts a trailing image wrapper after a cite while keeping reply images before it" do
+    html = <<~HTML
+      <html><body>
+        <div>Here is my reply.</div>
+        <div><img alt="reply.png" src="cid:reply@mail"></div>
+        <div>On 19 Dec 2026, at 19:10, jane@example.test wrote:</div>
+        <blockquote type="cite"><p>Original question.</p></blockquote>
+        <div><br><img alt="orig.png" src="cid:orig@mail"></div>
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+
+    assert_includes reply, "Here is my reply."
+    assert_includes reply, "cid:reply@mail"
+    assert_not_includes reply, "cid:orig@mail"
+    assert_not_includes reply, "Original question."
+    assert_includes original, "Original question."
+    assert_includes original, "cid:orig@mail"
+    assert_not_includes original, "cid:reply@mail"
+    assert_not_includes original, "blockquote"
+  end
+
+  test "keeps a trailing inline image when there is no trailing quote" do
+    html = <<~HTML
+      <html><body>
+        <div>Hello</div>
+        <blockquote type="cite"><div>Quoted question?</div></blockquote>
+        <div>See this screenshot:</div>
+        <img alt="reply.png" src="cid:reply@mail">
+      </body></html>
+    HTML
+
+    reply, original = Support::ReplyHtml.split_cited(html)
+
+    assert_nil original
+    assert_includes reply, "Quoted question?"
+    assert_includes reply, "See this screenshot:"
+    assert_includes reply, "cid:reply@mail"
+  end
 end

@@ -40,7 +40,9 @@ module Support
       text = unwrap_quotes(unmash(quoted).strip)
       lines = text.lines
       lines.shift while lines.any? && droppable_line?(lines.first)
-      lines.join.strip
+      text = strip_trailing_objects(lines.join)
+      text = unquote_lines(text)
+      strip_trailing_objects(text).strip
     end
 
     def self.normalize(text)
@@ -97,7 +99,7 @@ module Support
     private_class_method :unwrap_quotes
 
     def self.droppable_line?(line)
-      core = line.to_s.strip
+      core = line.to_s.delete("\uFFFC").strip
       return true if core.blank?
       return true if core.start_with?(">") && droppable_line?(core.delete_prefix(">").lstrip)
       return true if core.match?(MARKER)
@@ -109,6 +111,27 @@ module Support
       false
     end
     private_class_method :droppable_line?
+
+    def self.strip_trailing_objects(text)
+      text.to_s.sub(/(?:[[:space:]]|\uFFFC)+\z/, "")
+    end
+    private_class_method :strip_trailing_objects
+
+    def self.unquote_lines(text)
+      lines = text.lines
+      while lines.any? && all_quoted?(lines)
+        lines = lines.map { |line| line.sub(/\A[ \t]*>[ \t]?/, "") }
+        lines = strip_trailing_objects(lines.join).lines
+      end
+      lines.join
+    end
+    private_class_method :unquote_lines
+
+    def self.all_quoted?(lines)
+      non_blank = lines.reject { |line| line.strip.empty? }
+      non_blank.any? && non_blank.all? { |line| line.lstrip.start_with?(">") }
+    end
+    private_class_method :all_quoted?
 
     def self.unmash(quoted)
       text = quoted.to_s.sub(/\A\s+/, "")

@@ -60,8 +60,9 @@ module Support
       strip_styles!(root)
       return [ root.inner_html.to_s.strip.presence, nil ] if original.blank?
 
-      unwrap_quoted!(original)
+      trailing_images = unwrap_quoted!(original, trailing_images: true)
       Support::MailSignature.strip_fragment!(original)
+      join_fragments(original, trailing_images) if trailing_images
       collapse_breaks!(original)
       strip_styles!(original)
       original_html = original.inner_html.to_s.strip.presence
@@ -174,13 +175,12 @@ module Support
     private_class_method :cut_at_marker!
 
     def self.extract_cited!(root, quotes: :all)
-      take_from!(trailing_quote_node(root, quotes:))
+      take_trailing_quote!(root, quotes:)
     end
     private_class_method :extract_cited!
 
     def self.drop_trailing_quotes!(root, quotes: :all)
-      while (node = trailing_quote_node(root, quotes:))
-        take_from!(node)
+      while take_trailing_quote!(root, quotes:)
       end
     end
     private_class_method :drop_trailing_quotes!
@@ -206,19 +206,28 @@ module Support
     end
     private_class_method :join_fragments
 
-    def self.trailing_quote_node(root, quotes: :all)
+    def self.take_trailing_quote!(root, quotes: :all)
       children = split_children(root)
-      index = quote_run_index(children, quotes:)
-      return children[index] if index
+      if (index = quote_run_index(children, quotes:))
+        return take_from!(children[index])
+      end
 
       # Outlook puts the quoted body after #divRplyFwdMsg, not inside it.
       header = children.rindex { |node| outlook_header?(node) }
-      return children[header] if header&.positive?
+      return take_from!(children[header]) if header&.positive?
 
-      last = children.reverse.find { |node| !blank_node?(node) }
-      trailing_quote_node(last, quotes:) if last && wrapper?(last)
+      tail = trailing_non_image_index(children)
+      last = tail && children[tail]
+      return unless last && wrapper?(last)
+
+      fragment = take_trailing_quote!(last, quotes:)
+      return unless fragment
+
+      trailing = children[(tail + 1)..]
+      fragment = join_fragments(fragment, take_from!(trailing.first)) if trailing.any?
+      fragment
     end
-    private_class_method :trailing_quote_node
+    private_class_method :take_trailing_quote!
 
     def self.outlook_header?(node)
       node.element? && node["id"].to_s.casecmp?("divRplyFwdMsg")
@@ -226,11 +235,31 @@ module Support
     private_class_method :outlook_header?
 
     def self.quote_run_index(children, quotes: :all)
-      split = children.rindex { |node| !quote_region?(node, quotes:) }
+      tail = trailing_non_image_index(children)
+      return unless tail
+
+      split = children[0..tail].rindex { |node| !quote_region?(node, quotes:) }
       start = split ? split + 1 : 0
-      start if start < children.size && children[start..].any? { |node| quoteish?(node, quotes:) }
+      start if start <= tail && children[start..tail].any? { |node| quoteish?(node, quotes:) }
     end
     private_class_method :quote_run_index
+
+    def self.trailing_non_image_index(children)
+      children.rindex { |node| !blank_node?(node) && !image_only_node?(node) }
+    end
+    private_class_method :trailing_non_image_index
+
+    def self.image_only_node?(node)
+      return false unless node.element?
+      return true if node.name == "img"
+      return false unless wrapper?(node)
+
+      children = split_children(node)
+      children.any? &&
+        children.all? { |child| blank_node?(child) || image_only_node?(child) } &&
+        children.any? { |child| image_only_node?(child) }
+    end
+    private_class_method :image_only_node?
 
     def self.quote_region?(node, quotes: :all)
       blank_node?(node) || quoteish?(node, quotes:) || (node.text? && cite_header?(node))
@@ -246,9 +275,7 @@ module Support
       end
       return false unless wrapper?(node)
 
-      children = split_children(node)
-      children.any? && children.all? { |child| quote_region?(child, quotes:) } &&
-        children.any? { |child| quoteish?(child, quotes:) }
+      quote_run_index(split_children(node), quotes:) == 0
     end
     private_class_method :quoteish?
 
@@ -257,7 +284,11 @@ module Support
     def self.open_quote_container?(node, quotes: :all)
       return false unless node.matches?("div.gmail_quote, div.gmail_quote_container")
 
-      split_children(node).any? { |child| !quote_region?(child, quotes:) }
+      children = split_children(node)
+      tail = trailing_non_image_index(children)
+      return false unless tail
+
+      children[0..tail].any? { |child| !quote_region?(child, quotes:) }
     end
     private_class_method :open_quote_container?
 
@@ -361,14 +392,25 @@ module Support
     end
     private_class_method :blank_cited?
 
-    def self.unwrap_quoted!(root)
+    def self.unwrap_quoted!(root, trailing_images: false)
       unwrap_cite!(root)
+      detached = detach_trailing_images!(root) if trailing_images
       flatten_sibling_cites!(root)
       drop_cite_headers!(root)
       unwrap_cite!(root)
       flatten_sibling_cites!(root)
+      detached
     end
     private_class_method :unwrap_quoted!
+
+    def self.detach_trailing_images!(root)
+      children = split_children(root)
+      tail = trailing_non_image_index(children)
+      return unless tail && tail < children.size - 1
+
+      take_from!(children[tail + 1])
+    end
+    private_class_method :detach_trailing_images!
 
     def self.unwrap_cite!(root)
       loop do

@@ -63,6 +63,29 @@ class Support::ForwardedQuoteTest < ActiveSupport::TestCase
     assert_equal "Hello", Support::ForwardedQuote.body(quoted)
   end
 
+  test "body strips leading quote prefixes and trailing object replacement characters" do
+    quoted = [
+      "On 19 Dec 2026, at 19:10, jane@example.test wrote:",
+      "> Dear Support,",
+      "> ",
+      "> Do you see why this failed?",
+      "> ",
+      "> > Earlier note",
+      "> ",
+      "> Greetings",
+      "> ",
+      "\uFFFC"
+    ].join("\n")
+
+    body = Support::ForwardedQuote.body(quoted)
+
+    assert_equal "Dear Support,\n\nDo you see why this failed?\n\n> Earlier note\n\nGreetings", body
+    assert_not_includes body, "\uFFFC"
+    html = Support::MessageFormat.to_html(body)
+    assert_includes html, "<p>Dear Support,</p>"
+    assert_includes html, "<blockquote>\n  <p>Earlier note</p>\n</blockquote>"
+  end
+
   test "leaves a message without a forward alone" do
     text = "Salut Thibaud,\njuste une question sur les paniers."
 
