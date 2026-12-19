@@ -45,6 +45,8 @@ class Demo::PageVisitTest < ActiveSupport::TestCase
   end
 
   test "admin demo exploration helpers" do
+    freeze_time
+
     assert_not @admin.meaningfully_explored_demo?
 
     travel_to 3.hours.ago do
