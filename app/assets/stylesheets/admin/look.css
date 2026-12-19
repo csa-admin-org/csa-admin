@@ -97,6 +97,39 @@ a.export-link:where(.dark, .dark *):focus-visible {
   margin-inline-start: 0;
 }
 
+.data-table-resource-actions .icon-file-links {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.data-table-resource-actions a.export-link {
+  flex-direction: column;
+  gap: 1px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  padding: 0;
+  font-size: 0.575rem;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--color-gray-400);
+}
+
+.data-table-resource-actions a.export-link:hover {
+  border-color: transparent;
+  color: var(--color-green-600);
+}
+
+.data-table-resource-actions a.export-link:where(.dark, .dark *):hover {
+  border-color: transparent;
+  color: var(--color-green-400);
+}
+
+.data-table-resource-actions .export-link-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .admin-billing-snapshots + .icon-file-link {
   margin-inline-start: 0.75rem;
 }

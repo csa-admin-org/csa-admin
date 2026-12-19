@@ -504,9 +504,11 @@
 
   .data-table-resource-actions {
     display: flex;
+    min-width: max-content;
     align-items: center;
     justify-content: flex-end;
     gap: 0.5rem;
+    white-space: nowrap;
 
     a {
       color: var(--color-gray-400);
