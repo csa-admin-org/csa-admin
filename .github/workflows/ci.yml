@@ -59,8 +59,8 @@ jobs:
       - name: Herb lint
         run: bin/herb lint . --github
 
-      - name: Jactionlint
-        run: bin/jactionlint
+      - name: Arbitre
+        run: bin/arbitre
 
       - name: Shellcheck
         run: >

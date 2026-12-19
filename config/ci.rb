@@ -24,7 +24,7 @@ CI.run do
     step "Style: Oxlint", "bin/oxlint", "app/javascript"
     step "Style: Stylelint", "bin/stylelint", "app/assets/stylesheets/**/*.css"
     step "Style: Herb lint", "bin/herb", "lint", ".", "--no-custom-rules"
-    step "Style: Jactionlint", "bin/jactionlint"
+    step "Style: Arbitre", "bin/arbitre"
     step "Style: Shellcheck", "bin/shellcheck",
       ".kamal/hooks/pre-deploy",
       "bin/docker-entrypoint",

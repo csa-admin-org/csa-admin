@@ -18,5 +18,5 @@ Dir.chdir(root) do
   shellcheck_given = argv.any? { it == "--shellcheck" || it.start_with?("--shellcheck=") }
   argv.unshift("--shellcheck=#{mise_which("shellcheck")}") unless version_or_help || shellcheck_given
 
-  exec "mise", "exec", "--", mise_which("jactionlint"), *argv
+  exec "mise", "exec", "--", mise_which("arbitre"), *argv
 end
