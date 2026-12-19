@@ -32,21 +32,28 @@ ActiveAdmin.register Delivery do
   # Workaround for ActionController::UnknownFormat (xlsx download)
   # https://github.com/activeadmin/activeadmin/issues/4945#issuecomment-302729459
   index download_links: -> { params[:action] == "show" ? [ :xlsx, :pdf ] : [ :csv ] }, class: "table-auto" do
-    if future_fiscal_year_filter? || (feature?("shop") && coming_delivery_scope?)
-      selectable_column(class: "w-px")
+    if delivery_batch_actions_available?
+      column resource_selection_toggle_cell, class: "col-selectable w-px", sortable: false do |delivery|
+        if delivery_selectable?(delivery)
+          data = delivery_batch_destroyable?(delivery) ? {} : { batch_actions_disabled: "destroy" }
+          resource_selection_cell(delivery, data: data)
+        end
+      end
     end
+    has_complements = BasketComplement.kept.any?
+    has_shop = feature?("shop")
     column "#", ->(delivery) { delivery_number_tag(delivery) }, class: "w-px text-right col-secondary"
     column t("delivery.cweek_label"), ->(delivery) { delivery_cweek_tag(delivery) }, class: "w-px text-right col-secondary"
-    column :date, ->(delivery) { l(delivery.date, format: :medium).upcase_first }, class: "text-right is-nowrap"
-    if BasketComplement.kept.any?
+    column :date, ->(delivery) { l(delivery.date, format: :medium).upcase_first }, class: "w-px text-right is-nowrap"
+    if has_complements
       column(:basket_complements, class: "col-secondary") { |d| d.basket_complements.map(&:name).to_sentence }
     end
-    if feature?("shop")
+    if has_shop
       column :shop, ->(delivery) {
         aligned_status_tag(delivery.shop_configured_open?)
-      }, class: "text-right w-px"
+      }, class: [ "text-right", ("w-px" if has_complements) ].compact.join(" ")
     end
-    actions class: "w-px col-secondary" do |delivery|
+    actions class: [ ("w-px" if has_complements || has_shop), "col-secondary" ].compact.join(" ") do |delivery|
       icon_file_links(
         icon_file_link(:csv, baskets_path(q: { delivery_id_eq: delivery.id }, format: :csv), size: 5, title: Delivery.human_attribute_name(:summary)),
         icon_file_link(:xlsx, delivery_path(delivery, format: :xlsx), size: 5, title: Delivery.human_attribute_name(:summary)),
@@ -309,21 +316,22 @@ ActiveAdmin.register Delivery do
   # without a block stores an empty proc, so the POST returns 204 and deletes nothing.
   batch_action :destroy,
     confirm: proc { ActiveAdmin::Localizers.resource(active_admin_config).t(:delete_confirmation) },
-    if: proc { authorized?(:batch_action, Delivery) && future_fiscal_year_filter? } do |selection|
+    if: proc { destroy_batch_action_available? } do |selection|
     authorize! :batch_action, Delivery
 
     deliveries = Delivery.where(id: selection).to_a
-    eligible = deliveries.select { |delivery| authorized?(:destroy, delivery) }
-    authorize! :destroy, deliveries.first if eligible.empty? && deliveries.any?
+    blocked_ids = delivery_ids_with_baskets_or_shop_orders(deliveries.map(&:id))
+    eligible = deliveries.select { |delivery| delivery_batch_destroyable?(delivery, blocked_ids) }
+    if eligible.empty? && deliveries.any?
+      raise ActiveAdmin::AccessDenied.new(current_admin, :destroy, deliveries.first)
+    end
 
     eligible.each { |delivery| destroy_resource(delivery) }
 
     redirect_back fallback_location: collection_path, notice: destroyed_deliveries_notice(eligible)
   end
 
-  batch_action :open_shop, if: proc {
-    authorized?(:batch_action, Delivery) && feature?("shop") && (coming_delivery_scope? || future_fiscal_year_filter?)
-  } do |selection|
+  batch_action :open_shop, if: proc { shop_batch_actions_available? } do |selection|
     authorize! :batch_action, Delivery
     raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Delivery) unless Current.org.feature?("shop")
 
@@ -331,9 +339,7 @@ ActiveAdmin.register Delivery do
     redirect_back fallback_location: collection_path
   end
 
-  batch_action :close_shop, if: proc {
-    authorized?(:batch_action, Delivery) && feature?("shop") && (coming_delivery_scope? || future_fiscal_year_filter?)
-  } do |selection|
+  batch_action :close_shop, if: proc { shop_batch_actions_available? } do |selection|
     authorize! :batch_action, Delivery
     raise ActiveAdmin::AccessDenied.new(current_admin, :batch_action, Delivery) unless Current.org.feature?("shop")
 
@@ -358,7 +364,14 @@ ActiveAdmin.register Delivery do
     include TranslatedCSVFilename
     include UncachedSendData
 
-    helper_method :coming_delivery_scope?, :future_fiscal_year_filter?
+    helper_method :coming_delivery_scope?,
+      :future_fiscal_year_filter?,
+      :shop_batch_actions_available?,
+      :destroy_batch_action_available?,
+      :delivery_batch_actions_available?,
+      :delivery_selectable?,
+      :delivery_index_destroyable?,
+      :delivery_batch_destroyable?
 
     def coming_delivery_scope?
       params[:scope].blank? || params[:scope] == "coming"
@@ -366,6 +379,52 @@ ActiveAdmin.register Delivery do
 
     def future_fiscal_year_filter?
       params.dig(:q, :during_year).to_i > Current.fy_year
+    end
+
+    def shop_batch_actions_available?
+      authorized?(:batch_action, Delivery) &&
+        Current.org.feature?("shop") &&
+        (coming_delivery_scope? || future_fiscal_year_filter?)
+    end
+
+    def destroy_batch_action_available?
+      authorized?(:batch_action, Delivery) &&
+        authorized?(:destroy, Delivery) &&
+        (future_fiscal_year_filter? || collection.any? { |delivery| delivery_batch_destroyable?(delivery) })
+    end
+
+    def delivery_batch_actions_available?
+      destroy_batch_action_available? || shop_batch_actions_available?
+    end
+
+    def delivery_selectable?(delivery)
+      return true if shop_batch_actions_available? && delivery.coming?
+
+      delivery_batch_destroyable?(delivery)
+    end
+
+    def delivery_index_destroyable?(delivery)
+      delivery.can_destroy? &&
+        collection_delivery_ids_with_baskets_or_shop_orders.exclude?(delivery.id)
+    end
+
+    def delivery_batch_destroyable?(delivery, blocked_ids = collection_delivery_ids_with_baskets_or_shop_orders)
+      return false unless authorized?(:destroy, delivery)
+
+      delivery.fy_year > Current.fy_year || blocked_ids.exclude?(delivery.id)
+    end
+
+    def collection_delivery_ids_with_baskets_or_shop_orders
+      @collection_delivery_ids_with_baskets_or_shop_orders ||=
+        delivery_ids_with_baskets_or_shop_orders(collection.map(&:id))
+    end
+
+    def delivery_ids_with_baskets_or_shop_orders(ids)
+      return Set.new if ids.empty?
+
+      basket_ids = Basket.where(delivery_id: ids).distinct.pluck(:delivery_id)
+      order_ids = Shop::Order.where(delivery_type: "Delivery", delivery_id: ids).distinct.pluck(:delivery_id)
+      Set.new(basket_ids + order_ids)
     end
 
     def destroyed_deliveries_notice(deliveries)

@@ -171,6 +171,45 @@ test("availability sync toggles hint, aria-disabled, aria-describedby, and toggl
   assert.equal(item.getAttribute("aria-disabled"), "true")
 })
 
+test("selecting a row with data-batch-actions-disabled disables only those actions", () => {
+  const hint = makeElement({ id: "batch-actions-disabled-hint" })
+  const destroyItem = makeElement({
+    attrs: { "aria-disabled": "true" },
+    dataset: { action: "destroy" }
+  })
+  const openShopItem = makeElement({
+    attrs: { "aria-disabled": "true" },
+    dataset: { action: "open_shop" }
+  })
+  const destroyableBox = makeElement({ checked: true })
+  const blockedBox = makeElement({
+    checked: false,
+    dataset: { batchActionsDisabled: "destroy" }
+  })
+  const doc = makeDoc({
+    boxes: [destroyableBox, blockedBox],
+    items: [destroyItem, openShopItem],
+    hint
+  })
+
+  syncBatchActionAvailability(doc)
+  assert.equal(hint.hidden, true)
+  assert.equal(destroyItem.getAttribute("aria-disabled"), null)
+  assert.equal(openShopItem.getAttribute("aria-disabled"), null)
+
+  blockedBox.checked = true
+  syncBatchActionAvailability(doc)
+  assert.equal(hint.hidden, true)
+  assert.equal(destroyItem.getAttribute("aria-disabled"), "true")
+  assert.equal(destroyItem.getAttribute("aria-describedby"), null)
+  assert.equal(openShopItem.getAttribute("aria-disabled"), null)
+
+  blockedBox.checked = false
+  syncBatchActionAvailability(doc)
+  assert.equal(destroyItem.getAttribute("aria-disabled"), null)
+  assert.equal(openShopItem.getAttribute("aria-disabled"), null)
+})
+
 test("toggle-all with zero selectable rows leaves batch actions disabled", () => {
   const hint = makeElement({ id: "batch-actions-disabled-hint" })
   const item = makeElement({ attrs: { "aria-disabled": "true" } })

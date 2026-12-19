@@ -16,18 +16,24 @@ ActiveAdmin.after_load do
   end
 
   ActiveAdmin::BatchActions::ResourceSelectionCell.class_eval do
-    def build(resource)
+    def build(resource, options = {})
       accessible_name = I18n.t(
         "active_admin.batch_actions.select_resource",
         model: resource.class.model_name.human
       )
+      input_attrs = {
+        type: "checkbox",
+        id: "batch_action_item_#{resource.id}",
+        value: resource.id,
+        class: "batch-actions-resource-selection",
+        name: "collection_selection[]",
+        aria: { label: accessible_name }
+      }
+      options[:data]&.each do |key, value|
+        input_attrs[:"data-#{key.to_s.tr("_", "-")}"] = value
+      end
       label(class: "batch-actions-selection-label") do
-        input type: "checkbox",
-          id: "batch_action_item_#{resource.id}",
-          value: resource.id,
-          class: "batch-actions-resource-selection",
-          name: "collection_selection[]",
-          aria: { label: accessible_name }
+        input(**input_attrs)
       end
     end
   end

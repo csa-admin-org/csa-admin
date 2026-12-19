@@ -175,6 +175,91 @@ class AdminBatchActionsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".batch-actions-dropdown", false
   end
 
+  test "deliveries index shows batch destroy and selectable rows for empty future deliveries without fiscal year filter" do
+    travel_to "2024-06-01"
+    org(features: [])
+    login admins(:super)
+    past = deliveries(:monday_1)
+    future_with_baskets = deliveries(:monday_10)
+    future_empty = Delivery.create!(date: "2024-12-17")
+
+    get deliveries_path, params: { scope: :all }
+
+    assert_response :success
+    assert_select "[data-batch-action-item][data-action=destroy]"
+    assert_select "input#batch_action_item_#{future_empty.id}"
+    assert_select "input#batch_action_item_#{past.id}", count: 0
+    assert_select "input#batch_action_item_#{future_with_baskets.id}", count: 0
+
+    login admins(:external)
+    get deliveries_path, params: { scope: :all }
+
+    assert_response :success
+    assert_select "input[name='collection_selection[]']", false
+    assert_select ".batch-actions-dropdown", false
+  end
+
+  test "deliveries index marks current-year deliveries with baskets as batch-destroy disabled when selectable for shop" do
+    travel_to "2024-06-01"
+    org(features: [ :shop ])
+    login admins(:super)
+    current_with_baskets = deliveries(:monday_10)
+    current_empty = Delivery.create!(date: "2024-12-17")
+    future_fy = deliveries(:monday_future_1)
+    assert current_with_baskets.baskets.any?
+    assert future_fy.baskets.any?
+
+    get deliveries_path, params: { scope: :coming }
+
+    assert_response :success
+    assert_select "input#batch_action_item_#{current_with_baskets.id}[data-batch-actions-disabled='destroy']"
+    assert_select "input#batch_action_item_#{current_empty.id}:not([data-batch-actions-disabled])"
+    assert_select "input#batch_action_item_#{future_fy.id}:not([data-batch-actions-disabled])"
+  end
+
+  test "batch destroy deletes empty current-year future deliveries and skips ones with baskets or shop orders" do
+    travel_to "2024-06-01"
+    org(features: [ :shop ])
+    login admins(:super)
+    future_with_baskets = deliveries(:monday_10)
+    future_empty = Delivery.create!(date: "2024-12-17")
+    future_with_order = Delivery.create!(date: "2024-12-24")
+    create_shop_order(member: members(:jane), delivery: future_with_order)
+
+    assert_difference -> { Delivery.count }, -1 do
+      post batch_action_deliveries_path, params: {
+        batch_action: "destroy",
+        collection_selection: [ future_empty.id, future_with_baskets.id, future_with_order.id ],
+        scope: "all",
+        q: { during_year: 2024 }
+      }
+    end
+
+    assert_not Delivery.exists?(future_empty.id)
+    assert Delivery.exists?(future_with_baskets.id)
+    assert Delivery.exists?(future_with_order.id)
+  end
+
+  test "batch destroy denies current-year future deliveries that have baskets" do
+    travel_to "2024-06-01"
+    login admins(:super)
+    future_with_baskets = deliveries(:monday_10)
+    assert future_with_baskets.can_destroy?
+    assert future_with_baskets.baskets.any?
+
+    assert_no_difference -> { Delivery.count } do
+      post batch_action_deliveries_path, params: {
+        batch_action: "destroy",
+        collection_selection: [ future_with_baskets.id ],
+        scope: "all",
+        q: { during_year: 2024 }
+      }
+    end
+
+    assert_denied_batch_action
+    assert Delivery.exists?(future_with_baskets.id)
+  end
+
   test "read-only admin cannot open shop on deliveries" do
     travel_to "2024-01-01"
     org(features: [ :shop ])

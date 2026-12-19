@@ -58,24 +58,46 @@ export const batchActionFormSubmit = function (event, doc = document) {
   }
 }
 
-export const setBatchActionsAvailable = function (available, doc = document) {
+const disabledActionsFor = function (checkedBoxes) {
+  const disabled = new Set()
+  for (const box of checkedBoxes) {
+    const actions = box.dataset?.batchActionsDisabled
+    if (!actions) continue
+    for (const action of actions.split(/\s+/)) {
+      if (action) disabled.add(action)
+    }
+  }
+  return disabled
+}
+
+export const setBatchActionsAvailable = function (
+  available,
+  doc = document,
+  disabledActions = new Set()
+) {
   const hint = doc.querySelector("[data-batch-actions-hint]")
   if (hint) hint.hidden = available
 
   for (const item of doc.querySelectorAll("[data-batch-action-item]")) {
-    if (available) {
+    const blocked = !available || disabledActions.has(item.dataset?.action)
+    if (blocked) {
+      item.setAttribute("aria-disabled", "true")
+      if (!available && hint) {
+        item.setAttribute("aria-describedby", hint.id || HINT_ID)
+      } else {
+        item.removeAttribute("aria-describedby")
+      }
+    } else {
       item.removeAttribute("aria-disabled")
       item.removeAttribute("aria-describedby")
-    } else {
-      item.setAttribute("aria-disabled", "true")
-      if (hint) item.setAttribute("aria-describedby", hint.id || HINT_ID)
     }
   }
 }
 
 export const syncBatchActionAvailability = function (doc = document) {
   const boxes = doc.querySelectorAll(".batch-actions-resource-selection")
-  const numChecked = doc.querySelectorAll(".batch-actions-resource-selection:checked").length
+  const checkedBoxes = doc.querySelectorAll(".batch-actions-resource-selection:checked")
+  const numChecked = checkedBoxes.length
   const allChecked = boxes.length > 0 && numChecked === boxes.length
   const someChecked = numChecked > 0 && numChecked < boxes.length
 
@@ -85,7 +107,7 @@ export const syncBatchActionAvailability = function (doc = document) {
     toggleAll.indeterminate = someChecked
   }
 
-  setBatchActionsAvailable(numChecked > 0, doc)
+  setBatchActionsAvailable(numChecked > 0, doc, disabledActionsFor(checkedBoxes))
 }
 
 export const toggleAllChange = function (_event, doc = document) {

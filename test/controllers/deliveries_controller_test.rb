@@ -215,6 +215,71 @@ class DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr#delivery_#{deliveries(:monday_2).id}", count: 0
   end
 
+  test "index keeps the date column compact and right-aligned in its own cell" do
+    travel_to "2024-01-01"
+
+    get deliveries_path(scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    assert_select "th.w-px.text-right.is-nowrap[data-column='date']"
+    assert_select "td.w-px.text-right.is-nowrap[data-column='date']"
+  end
+
+  test "index lets actions absorb spare width when complements and shop are absent" do
+    travel_to "2024-01-01"
+    org(features: [])
+    BasketComplement.kept.update_all(discarded_at: Time.current)
+
+    get deliveries_path(scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    assert_select "th.w-px.text-right.is-nowrap[data-column='date']"
+    assert_select "td.col-secondary:not(.w-px) .data-table-resource-actions"
+  end
+
+  test "index shows row delete icon only for future deliveries without baskets or shop orders" do
+    travel_to "2024-06-01"
+    org(features: [ :shop ])
+    past_empty = Delivery.new(date: "2024-05-07")
+    past_empty.save!(validate: false)
+    future_with_baskets = deliveries(:monday_10)
+    assert future_with_baskets.future?
+    assert future_with_baskets.baskets.any?
+
+    future_empty = Delivery.create!(date: "2024-12-17")
+    future_with_order = Delivery.create!(date: "2024-12-24")
+    create_shop_order(member: members(:jane), delivery: future_with_order)
+
+    get deliveries_path(scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    assert_select "tr#delivery_#{future_empty.id} a.index-destructive-icon-action[href=?]", delivery_path(future_empty)
+    assert_select "tr#delivery_#{future_with_baskets.id} a.index-destructive-icon-action", count: 0
+    assert_select "tr#delivery_#{future_with_order.id} a.index-destructive-icon-action", count: 0
+    assert_select "tr#delivery_#{past_empty.id} a.index-destructive-icon-action", count: 0
+    assert_select ".tooltip-trigger.is-unavailable", count: 0
+
+    login admins(:external)
+    get deliveries_path(scope: :all, q: { during_year: 2024 })
+
+    assert_response :success
+    assert_select "a.index-destructive-icon-action", count: 0
+  end
+
+  test "destroy denies past deliveries even when empty" do
+    travel_to "2024-06-01"
+    past_empty = Delivery.new(date: "2024-05-07")
+    past_empty.save!(validate: false)
+
+    assert_no_difference -> { Delivery.count } do
+      delete delivery_path(past_empty)
+    end
+
+    assert_response :redirect
+    assert flash[:alert].present?
+    assert Delivery.exists?(past_empty.id)
+  end
+
   test "destroy handles memberships whose delivery cycle becomes empty" do
     travel_to "2024-01-01"
     org(features: [ :absence ], trial_baskets_count: 0, absences_billed: true)

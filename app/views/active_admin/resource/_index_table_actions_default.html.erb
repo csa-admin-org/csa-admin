@@ -1,4 +1,10 @@
-<% show_row_destroy = !resource.class.in?([ Member, Membership, Delivery ]) &&
+<% row_destroy_allowed = if resource.is_a?(Delivery)
+  delivery_index_destroyable?(resource)
+else
+  !resource.class.in?([ Member, Membership ])
+end %>
+
+<% show_row_destroy = row_destroy_allowed &&
   controller.action_methods.include?("destroy") &&
   authorized?(:destroy, resource.class) &&
   !(resource.respond_to?(:discarded?) && resource.discarded?) %>
