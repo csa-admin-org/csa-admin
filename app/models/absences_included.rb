@@ -43,9 +43,10 @@ class AbsencesIncluded
     end
   end
 
-  def initialize(membership)
+  def initialize(membership, logic: Current.org.absences_included_logic)
     @membership = membership
-    @liquid_template = Liquid::Template.parse(Current.org.absences_included_logic)
+    @strict_render = logic.is_a?(Liquid::Template)
+    @liquid_template = @strict_render ? logic : Liquid::Template.parse(logic)
   end
 
   def count
@@ -72,7 +73,9 @@ class AbsencesIncluded
   end
 
   def rendered_count(drop)
-    [ @liquid_template.render("membership" => drop).to_i, 0 ].max
+    context = { "membership" => drop }
+    rendered = @strict_render ? @liquid_template.render!(context) : @liquid_template.render(context)
+    [ rendered.to_i, 0 ].max
   end
 
   def fy_deliveries_count

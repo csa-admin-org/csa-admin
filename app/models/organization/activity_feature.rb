@@ -9,13 +9,30 @@ module Organization::ActivityFeature
     day_work
     basket_preparation
   ]
-  ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_DEFAULT = <<-LIQUID
-    {% if member.salary_basket %}
-      0
-    {% else %}
-      {{ membership.baskets | divided_by: membership.full_year_deliveries | times: membership.full_year_activity_participations | round }}
-    {% endif %}
-  LIQUID
+  ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_PRESETS = {
+    "pro_rata_cycle" => <<~LIQUID,
+      {% if member.salary_basket %}
+        0
+      {% else %}
+        {{ membership.baskets | divided_by: membership.full_year_deliveries | times: membership.full_year_activity_participations | round }}
+      {% endif %}
+    LIQUID
+    "pro_rata_max_deliveries" => <<~LIQUID,
+      {% if member.salary_basket %}
+        0
+      {% else %}
+        {{ membership.baskets | divided_by: full_year_max_deliveries | times: membership.full_year_activity_participations | round }}
+      {% endif %}
+    LIQUID
+    "full_year" => <<~LIQUID
+      {% if member.salary_basket %}
+        0
+      {% else %}
+        {{ membership.full_year_activity_participations }}
+      {% endif %}
+    LIQUID
+  }.freeze
+  ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_DEFAULT = ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_PRESETS["pro_rata_cycle"]
 
   included do
     attribute :activity_participations_demanded_logic, :string, default: -> {
@@ -41,6 +58,17 @@ module Organization::ActivityFeature
   class_methods do
     def activity_i18n_scopes = ACTIVITY_I18N_SCOPES
     def activity_participations_demanded_logic_default = ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_DEFAULT
+    def activity_participations_demanded_logic_presets = ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_PRESETS
+  end
+
+  def activity_participations_demanded_logic_preset
+    return "custom" if errors[:activity_participations_demanded_logic].any?
+
+    normalized = activity_participations_demanded_logic.to_s.squish
+    ACTIVITY_PARTICIPATIONS_DEMANDED_LOGIC_PRESETS.each do |key, template|
+      return key if template.squish == normalized
+    end
+    "custom"
   end
 
   def activity_participations_form?

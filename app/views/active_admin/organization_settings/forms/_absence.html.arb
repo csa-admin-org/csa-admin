@@ -36,6 +36,9 @@ context.instance_eval do
     end
   end
 
+  simulation = absences_included_simulation(f.object.absences_included_logic)
+  advanced_open = f.object.absences_included_advanced_open?
+
   f.inputs t("active_admin.resource.form.absence_included"), icon: "calendar-clock",
     action: handbook_icon_link("absence", anchor: "absence-included") do
     para t("active_admin.resource.form.absence_included_hint"), class: "description"
@@ -53,11 +56,55 @@ context.instance_eval do
         ]
       }
     mail_template_delay_field(self, "absence_included_reminder")
-    f.input :absences_included_logic,
-      as: :text,
-      hint: t("formtastic.hints.organization.absences_included_logic_html"),
-      input_html: {
-        data: { mode: "liquid", code_editor_target: "editor" }
-      }
+
+    li id: "absences_included_logic",
+      class: "input settings-anchor liquid-logic-section",
+      "data-controller" => "liquid-logic",
+      "data-liquid-logic-preview-url-value" => absences_included_preview_organization_path,
+      "data-liquid-logic-param-name-value" => "organization[absences_included_logic]",
+      "data-liquid-logic-default-logic-value" => Organization.absences_included_logic_default do
+      label Organization.human_attribute_name(:absences_included_logic), class: "label"
+
+      para t("active_admin.organization_settings.absences_logic.default_description"),
+        class: "liquid-default-description"
+
+      render(
+        partial: "active_admin/organization_settings/forms/logic_simulation_box",
+        locals: { simulation: simulation, kind: :absence })
+
+      details_attrs = { class: "arrow-details liquid-advanced" }
+      details_attrs[:open] = true if advanced_open
+
+      details(**details_attrs) do
+        summary do
+          span t("active_admin.organization_settings.advanced_liquid")
+          if f.object.absences_included_logic_custom?
+            span t("active_admin.organization_settings.customized"), class: "status-tag", data: { status: "active" }
+          end
+        end
+
+        div class: "liquid-advanced-body" do
+          f.input :absences_included_logic,
+            as: :text,
+            label: false,
+            hint: t("formtastic.hints.organization.absences_included_logic_html"),
+            input_html: {
+              data: {
+                mode: "liquid",
+                code_editor_target: "editor",
+                liquid_logic_target: "textarea"
+              }
+            }
+          if f.object.absences_included_logic_custom?
+            div class: "liquid-reset-row" do
+              button t("active_admin.organization_settings.reset_to_default"),
+                type: "button",
+                class: "btn btn-sm",
+                "data-action" => "click->liquid-logic#resetDefault"
+            end
+          end
+        end
+      end
+    end
   end
 end

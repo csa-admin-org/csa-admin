@@ -1,0 +1,126 @@
+<%
+  rows = basket_price_extra_editor_rows(org, label_overrides: label_overrides, detail_parsed: detail_parsed)
+  any_label_custom = label_structured.values.any?(false)
+  any_detail_custom = detail_structured.values.any?(false)
+  all_detail_custom = detail_structured.values.all?(false)
+  ctx = basket_price_extra_preview_context(org)
+  row_locals = {
+    org: org,
+    locales: locales,
+    label_structured: label_structured,
+    detail_structured: detail_structured,
+    show_yearly: show_yearly,
+    yearly_placeholder: yearly_placeholder
+  }
+%>
+
+<li class="input bpe-editor-input">
+  <label class="label"><%= Organization.human_attribute_name(:basket_price_extras) %></label>
+
+  <input
+    type="hidden"
+    name="organization[basket_price_extras]"
+    id="organization_basket_price_extras"
+    value="<%= org.basket_price_extras %>"
+    data-basket-price-extra-editor-target="extrasInput"
+  >
+
+  <div class="bpe-editor">
+    <div class="bpe-editor-table-wrap">
+      <table class="bpe-editor-table">
+        <thead>
+          <tr>
+            <th class="bpe-col-amount">
+              <%= t("active_admin.organization_settings.basket_price_extra.amount_column", currency: currency_symbol(org.currency_code)) %>
+            </th>
+
+            <th class="bpe-col-label">
+              <%= Organization.human_attribute_name(:basket_price_extra_label) %>
+            </th>
+
+            <th class="bpe-col-detail">
+              <%= Organization.human_attribute_name(:basket_price_extra_label_detail) %>
+            </th>
+
+            <th class="bpe-col-actions">
+              <span class="sr-only">
+                <%= t("active_admin.organization_settings.basket_price_extra.remove_option") %>
+              </span>
+            </th>
+          </tr>
+        </thead>
+
+        <tbody data-basket-price-extra-editor-target="rows">
+          <% rows.each do |row| %>
+            <%= render partial: "active_admin/organization_settings/forms/basket_price_extra_row", locals: row_locals.merge(row: row) %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bpe-editor-footer">
+      <button
+        type="button"
+        class="btn btn-sm bpe-add-btn"
+        data-action="click->basket-price-extra-editor#addRow"
+      >
+        <%= icon("plus", class: "icon-4") %>
+        <span><%= t("active_admin.organization_settings.basket_price_extra.add_option") %></span>
+      </button>
+
+      <% unless all_detail_custom %>
+        <label class="bpe-yearly-toggle">
+          <%= tag.input(
+            type: "checkbox",
+            checked: show_yearly,
+            data: {
+              basket_price_extra_editor_target: "yearlyCheckbox",
+              action: "change->basket-price-extra-editor#onYearlyToggle"
+            }) %>
+
+          <span><%= t("active_admin.organization_settings.basket_price_extra.show_yearly_total") %></span>
+        </label>
+      <% end %>
+    </div>
+
+    <% if any_label_custom || any_detail_custom %>
+      <p class="inline-hints bpe-custom-liquid-notice">
+        <%= icon("info", class: "icon-4") %>
+        <span><%= t("active_admin.organization_settings.basket_price_extra.custom_liquid_notice") %></span>
+      </p>
+    <% end %>
+  </div>
+
+  <template data-basket-price-extra-editor-target="rowTemplate">
+    <%= render partial: "active_admin/organization_settings/forms/basket_price_extra_row", locals: row_locals.merge(row: nil) %>
+  </template>
+</li>
+
+<li class="input bpe-preview-input">
+  <div class="liquid-preview-box">
+    <div class="liquid-preview-header">
+      <span class="liquid-preview-title">
+        <%= icon("eye", class: "icon-4") %>
+        <span><%= t("active_admin.resource.form.preview") %></span>
+      </span>
+
+      <span class="liquid-preview-meta">
+        <% parts = [] %>
+
+        <% if ctx[:basket_size] %>
+          <% parts << "#{ctx[:basket_size].name} (#{cur(ctx[:basket_size].price, currency_code: org.currency_code)})" %>
+        <% end %>
+
+        <% parts << t("active_admin.organization_settings.basket_price_extra.preview_deliveries", count: deliveries_count_range(ctx[:deliveries_counts])) %>
+        <%= parts.join(" · ") %>
+      </span>
+    </div>
+
+    <div
+      class="bpe-preview-body"
+      data-basket-price-extra-editor-target="preview"
+    >
+      <%= render partial: "active_admin/organization_settings/forms/basket_price_extra_preview", locals: { org: org, context: ctx } %>
+    </div>
+  </div>
+</li>

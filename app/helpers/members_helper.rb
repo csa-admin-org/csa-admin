@@ -328,20 +328,21 @@ module MembersHelper
     basket.baskets_basket_complements
   end
 
-  def basket_prices_extra_collection(data: {}, current_price_extra: nil)
-    return unless Current.org.basket_price_extras?
+  def basket_prices_extra_collection(data: {}, current_price_extra: nil, org: Current.org, deliveries_counts: billable_deliveries_counts)
+    return unless org.basket_price_extras?
 
-    label_template = Liquid::Template.parse(Current.org.basket_price_extra_label)
-    details_template = Liquid::Template.parse(Current.org.basket_price_extra_label_detail)
-    extras = Current.org[:basket_price_extras]
+    label_template = Liquid::Template.parse(org.basket_price_extra_label_for)
+    details_template = Liquid::Template.parse(org.basket_price_extra_label_detail_for)
+    extras = org[:basket_price_extras].dup
     extras << current_price_extra if current_price_extra
     extras.map(&:to_f).uniq.compact.sort.map do |extra|
-      full_year_price = deliveries_based_price_info(extra) if extra.positive?
+      full_year_price = deliveries_based_price_info(extra, deliveries_counts) if extra.positive?
       details = details_template.render(
         "extra" => extra,
         "full_year_price" => full_year_price)
 
       label = label_template.render("extra" => extra).strip
+      label = basket_price_extra_default_label(extra, org: org) if label.blank?
       text = collection_text(label, details: details)
       [ text, extra, data: data ]
     end
@@ -498,8 +499,10 @@ module MembersHelper
   def form_details_preview_attrs(raw)
     if raw.respond_to?(:to_unsafe_h)
       raw.to_unsafe_h.with_indifferent_access
+    elsif raw.is_a?(Hash)
+      raw.with_indifferent_access
     else
-      (raw || {}).to_h.with_indifferent_access
+      {}.with_indifferent_access
     end
   end
 

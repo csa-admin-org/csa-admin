@@ -637,6 +637,279 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_not Current.org.reload.feature?(:annual_fee)
   end
 
+  test "basket_price_extra edit renders structured row editor, preview, and collapsed advanced liquid by default" do
+    org(
+      features: Current.org.features | [ :basket_price_extra ],
+      basket_price_extras: [ 0.0, 2.0, 4.0 ],
+      basket_price_extra_labels: { "en" => "" },
+      basket_price_extra_label_details: { "en" => "{% if extra != 0 %}{{ full_year_price }}{% endif %}" },
+      basket_price_extra_dynamic_pricing: nil)
+    login admins(:super)
+
+    get edit_organization_path(:basket_price_extra)
+
+    assert_response :success
+    assert_select ".bpe-editor-table tbody tr.bpe-editor-row", count: 3
+    assert_select ".bpe-preview-radio", count: 3
+    assert_select "details.liquid-advanced:not([open])"
+  end
+
+  test "activating basket_price_extra with no options pre-fills default 0, 1, 2, 4 rows" do
+    org(
+      features: (Current.org.features - [ :basket_price_extra ]).map(&:to_s),
+      basket_price_extras: [],
+      basket_price_extra_labels: {},
+      basket_price_extra_label_details: { "en" => "{% if extra != 0 %}{{ full_year_price }}{% endif %}" })
+    login admins(:super)
+
+    get edit_organization_path(:basket_price_extra, activate: true)
+
+    assert_response :success
+    assert_select ".bpe-editor-table tbody tr.bpe-editor-row", count: 4
+    assert_select "input#organization_basket_price_extras[value='0.0, 1.0, 2.0, 4.0']"
+    assert_select ".bpe-preview-radio", count: 4
+  end
+
+  test "active basket_price_extra with empty options stays empty" do
+    org(
+      features: Current.org.features | [ :basket_price_extra ],
+      basket_price_extras: [])
+    login admins(:super)
+
+    get edit_organization_path(:basket_price_extra)
+
+    assert_response :success
+    assert_select ".bpe-editor-table tbody tr.bpe-editor-row", count: 0
+    assert_select "input#organization_basket_price_extras[value='']"
+  end
+
+  test "basket_price_extra edit auto-opens advanced liquid when custom liquid or dynamic pricing is set" do
+    org(
+      features: Current.org.features | [ :basket_price_extra ],
+      basket_price_extras: [ 1.0, 2.0 ],
+      basket_price_extra_dynamic_pricing: "{{ extra | times: 2 }}")
+    login admins(:super)
+
+    get edit_organization_path(:basket_price_extra)
+
+    assert_response :success
+    assert_select "details.liquid-advanced[open]"
+  end
+
+  test "basket_price_extra_preview renders live radio cards and catches liquid syntax errors" do
+    login admins(:super)
+
+    post basket_price_extra_preview_organization_path, params: {
+      organization: {
+        basket_price_extras: "0, 5",
+        basket_price_extra_public_title_en: "Solidarity",
+        basket_price_extra_label_en: "{% case extra %}\n{% when 5 %}Supporter\n{% endcase %}",
+        basket_price_extra_label_detail_en: "{% if extra != 0 %}{{ full_year_price }}{% endif %}"
+      }
+    }
+
+    assert_response :success
+    assert_select ".bpe-preview-legend", text: "Solidarity"
+    assert_select ".bpe-choice-title", text: "Base price"
+    assert_select ".bpe-choice-title", text: "Supporter"
+
+    post basket_price_extra_preview_organization_path, params: {
+      organization: {
+        basket_price_extras: "0, 5",
+        basket_price_extra_label_en: "{% if extra == 0 %}Broken"
+      }
+    }
+
+    assert_response :success
+    assert_select ".liquid-preview-error"
+
+    post basket_price_extra_preview_organization_path, params: {
+      organization: {
+        basket_price_extras: "1, 2",
+        basket_price_extra_dynamic_pricing: "{{ extra | times: 2 }}"
+      }
+    }
+
+    assert_response :success
+    assert_select ".bpe-choice-dynamic", count: 2
+
+    post basket_price_extra_preview_organization_path, params: {
+      organization: { basket_price_extras: "0, 1e308" }
+    }
+    assert_response :success
+    assert_select ".bpe-preview-radio", count: 1
+
+    post basket_price_extra_preview_organization_path, params: {
+      organization: "malformed"
+    }
+    assert_response :success
+
+    DeliveryCycle.update_all(discarded_at: Time.current)
+    post basket_price_extra_preview_organization_path, params: {
+      organization: { basket_price_extras: "0, 2" }
+    }
+    assert_response :success
+    assert_select ".bpe-preview-radio", count: 2
+  end
+
+  test "saving invalid basket_price_extra label or detail liquid fails with 422 and opens advanced section" do
+    org(features: Current.org.features | [ :basket_price_extra ])
+    login admins(:super)
+
+    patch organization_path, params: {
+      section: "basket_price_extra",
+      organization: {
+        features: [ "basket_price_extra" ],
+        basket_price_extra_label_en: "{% if extra == 0 %}Unclosed"
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "details.liquid-advanced[open]"
+    assert_includes response.body, "Liquid syntax error"
+
+    patch organization_path, params: {
+      section: "basket_price_extra",
+      organization: {
+        features: [ "basket_price_extra" ],
+        basket_price_extra_label_detail_en: "{% if extra != 0 %}{{ full_year_price }}"
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "details.liquid-advanced[open]"
+    assert_includes response.body, "Liquid syntax error"
+  end
+
+  test "activity edit selects matching preset, hides custom editor, and shows live simulation" do
+    org(
+      features: Current.org.features | [ :activity ],
+      activity_participations_demanded_logic: Organization.activity_participations_demanded_logic_presets["pro_rata_max_deliveries"])
+    login admins(:super)
+
+    get edit_organization_path(:activity)
+
+    assert_response :success
+    assert_select "input#activity_participations_demanded_logic_preset_pro_rata_max_deliveries[checked]"
+    assert_select ".liquid-custom-editor[hidden]"
+    assert_select ".liquid-sim-table tbody tr", minimum: 4
+  end
+
+  test "activity edit selects custom preset and reveals liquid editor for custom logic" do
+    org(
+      features: Current.org.features | [ :activity ],
+      activity_participations_demanded_logic: "{% if membership.baskets <= 10 %}0{% else %}{{ membership.full_year_activity_participations }}{% endif %}")
+    login admins(:super)
+
+    get edit_organization_path(:activity)
+
+    assert_response :success
+    assert_select "input#activity_participations_demanded_logic_preset_custom[checked]"
+    assert_select ".liquid-custom-editor:not([hidden])"
+  end
+
+  test "activity_participations_demanded_preview simulates logic and reports syntax errors" do
+    login admins(:super)
+
+    post activity_participations_demanded_preview_organization_path, params: {
+      organization: {
+        activity_participations_demanded_logic: Organization.activity_participations_demanded_logic_presets["full_year"]
+      }
+    }
+
+    assert_response :success
+    assert_select ".liquid-sim-table tbody tr", minimum: 4
+
+    post activity_participations_demanded_preview_organization_path, params: {
+      organization: {
+        activity_participations_demanded_logic: "{% if member.salary_basket %}0"
+      }
+    }
+
+    assert_response :success
+    assert_select ".liquid-preview-error"
+
+    travel_to "2030-01-01" do
+      Current.reset
+      login admins(:super)
+      post activity_participations_demanded_preview_organization_path, params: {
+        organization: {
+          activity_participations_demanded_logic: Organization.activity_participations_demanded_logic_default
+        }
+      }
+
+      assert_response :success
+      assert_select ".liquid-preview-error", count: 0
+      assert_select ".liquid-preview-empty"
+    end
+    Current.reset
+  end
+
+  test "absence edit shows default description, simulation table, and collapses advanced liquid unless custom" do
+    org(
+      features: Current.org.features | [ :absence ],
+      absences_included_logic: Organization.absences_included_logic_default)
+    login admins(:super)
+
+    get edit_organization_path(:absence)
+
+    assert_response :success
+    assert_select "#absences_included_logic .liquid-default-description"
+    assert_select "#absences_included_logic .liquid-sim-table tbody tr", minimum: 4
+    assert_select "#absences_included_logic details.liquid-advanced:not([open])"
+
+    org(absences_included_logic: "{% if membership.started_fy_month > 4 %}0{% else %}{{ membership.full_year_absences_included }}{% endif %}")
+
+    get edit_organization_path(:absence)
+
+    assert_response :success
+    assert_select "#absences_included_logic details.liquid-advanced[open]"
+  end
+
+  test "absences_included_preview simulates logic and handles blank or invalid liquid" do
+    login admins(:super)
+
+    post absences_included_preview_organization_path, params: {
+      organization: {
+        absences_included_logic: Organization.absences_included_logic_default
+      }
+    }
+
+    assert_response :success
+    assert_select ".liquid-sim-table tbody tr", minimum: 4
+
+    post absences_included_preview_organization_path, params: {
+      organization: {
+        absences_included_logic: ""
+      }
+    }
+
+    assert_response :success
+    assert_select ".liquid-preview-error"
+
+    bomb = '{% assign a = "xxxxxxxxxx" %}{% for i in (1..30) %}{% assign a = a | append: a %}{% endfor %}{{ a }}'
+    post absences_included_preview_organization_path, params: {
+      organization: { absences_included_logic: bomb }
+    }
+
+    assert_response :success
+    assert_select ".liquid-preview-error"
+  end
+
+  test "read-only admin cannot call liquid preview endpoints" do
+    login admins(:external)
+
+    [
+      basket_price_extra_preview_organization_path,
+      activity_participations_demanded_preview_organization_path,
+      absences_included_preview_organization_path
+    ].each do |path|
+      post path, params: { organization: {} }
+      assert_redirected_to root_path
+      assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+    end
+  end
+
   test "read-only admin cannot edit or update organization settings" do
     login admins(:external)
     original_name = Current.org.name

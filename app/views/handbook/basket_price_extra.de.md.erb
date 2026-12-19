@@ -13,25 +13,31 @@ Um den Abo-Preis zu senken, nutze lieber die [Preisreduktion](/handbook/price_re
 
 Sobald diese zusätzliche Funktion in [Deinen Einstellungen](/settings) aktiviert ist, kannst Du mit [mehreren Einstellungen](/settings#basket_price_extra) konfigurieren, wie diese Extras Deinen Mitgliedern bei ihrer Anmeldung oder [Erneuerung](/handbook/membership_renewal) ihres Abonnements präsentiert werden.
 
-Nachdem Du den Titel des Extras und einen (optionalen) Erklärungstext gewählt hast, kannst Du eine Liste von durch Kommas getrennten Extras definieren, zum Beispiel:
+Nachdem Du den Titel des Extras und einen (optionalen) Erklärungstext gewählt hast, konfiguriere jede Option in der Optionstabelle:
 
-~~~
-0.0, 1.0, 1.5, 3.0, 5.0
-~~~
+- **Betrag** – der zusätzliche Betrag pro <%= Basket.model_name.human %> (zum Beispiel `0`, `1`, `2`, `4`)
+- **Label** – lass es leer für das formatierte Standard-Label (Basispreis für `0`, sonst mit Deiner Währung und <%= Basket.model_name.human %> formatiert)
+- **Beschreibung** – aktiviere "Jahrestotal unter Optionen ungleich Null anzeigen" für das Jahrestotal oder trage pro Option eine eigene Beschreibung ein
 
-Lass [Dynamischer Preis](/settings#basket_price_extra) leer, ausser das abgerechnete Extra soll sich mit der <%= BasketSize.model_name.human %> oder den Ergänzungen ändern. Ist das Feld gefüllt, nutzen die Rechnungen sein Ergebnis. Der vom Mitglied gewählte Betrag ist nur der Ausgangswert.
+Eine Live-Vorschau unterhalb der Tabelle zeigt Dir direkt, wie die Optionen im Anmeldeformular erscheinen.
+
+### Erweiterte Konfiguration {#advanced-liquid}
+
+Für eigene Formeln oder dynamische Preise öffne den Bereich **Erweiterte Konfiguration** in [den Preis-Extra-Einstellungen](/settings#basket_price_extra).
+
+Lass **Dynamischer Preis** leer, ausser das abgerechnete Extra soll sich mit der <%= BasketSize.model_name.human %> oder den Zusätzen ändern. Ist das Feld gefüllt, nutzen die Rechnungen sein Ergebnis. Der vom Mitglied gewählte Betrag ist nur der Ausgangswert.
 
 Dynamischer Preis nutzt [Liquid](https://shopify.github.io/liquid). Diese Objekte stehen zur Verfügung:
 
 - **`extra`** – der vom Mitglied gewählte Betrag, pro Lieferung
 - **`basket_size_id`** – die ID der <%= BasketSize.model_name.human %>
 - **`basket_size_price`** – der Preis der <%= BasketSize.model_name.human %> für diese Lieferung
-- **`complements_price`** – der Preis der Ergänzungen für diese Lieferung
+- **`complements_price`** – der Preis der Zusätze für diese Lieferung
 - **`deliveries_count`** – die grösste Anzahl Lieferungen im Geschäftsjahr, über alle Zyklen. Bestehende Formeln, die das nutzen, funktionieren weiter.
 - **`delivery_cycle_id`** – die ID des Lieferzyklus des Abonnements
 - **`delivery_cycle_deliveries_count`** – abrechenbare Lieferungen für diesen Zyklus und diese <%= BasketSize.model_name.human %>. Dieselbe Anzahl wie die Schätzung bei der Anmeldung. Nutze das, wenn ein zweiwöchentliches Abonnement nicht wie ein wöchentliches abgerechnet werden soll.
 
-Anschliessend musst Du definieren, mit welchem Label Deine Extras angezeigt werden, zum Beispiel mit Hilfe der folgenden [Liquid-Syntax](https://shopify.github.io/liquid):
+Du kannst Labels und Beschreibungen auch direkt mit [Liquid-Syntax](https://shopify.github.io/liquid) anpassen, zum Beispiel:
 
 ~~~ liquid
 {% if extra == 0 %}

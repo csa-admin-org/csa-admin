@@ -76,9 +76,9 @@ Quando una <%= Basket.model_name.human.downcase %> è stata spostata, puoi visua
 
 ### Calcolo delle assenze incluse {#absence-included-logic}
 
-Il numero del ciclo vale per un anno fiscale completo. Di default, la quota dell'abbonamento è calcolata in proporzione al numero di <%= Basket.model_name.human(count: 2).downcase %>.
+Il numero del ciclo vale per un anno fiscale completo. Per impostazione predefinita, la quota dell'abbonamento è calcolata in proporzione al numero di <%= Basket.model_name.human(count: 2).downcase %>, arrotondata al numero intero più vicino.
 
-Puoi modificare questa logica con [la sintassi Liquid](https://shopify.github.io/liquid) nelle [impostazioni](/settings#absence). Trovi dettagli ed esempi nella versione inglese o francese di questa pagina.
+Nelle [impostazioni](/settings#absence), una simulazione in tempo reale mostra il risultato sui tuoi cicli di consegna. Per personalizzare la formula con [la sintassi Liquid](https://shopify.github.io/liquid), apri la sezione **Configurazione avanzata**. Trovi dettagli ed esempi nella versione inglese o francese di questa pagina.
 
 Valore predefinito:
 

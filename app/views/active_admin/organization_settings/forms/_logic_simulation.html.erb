@@ -1,0 +1,76 @@
+<% if simulation[:error].present? %>
+  <div class="liquid-preview-error" aria-live="polite">
+    <%= icon("triangle-alert", class: "icon-4") %>
+    <span><%= simulation[:error] %></span>
+  </div>
+<% elsif simulation[:rows].empty? %>
+  <p class="liquid-preview-empty">
+    <%= t("active_admin.organization_settings.simulation.empty") %>
+  </p>
+<% else %>
+  <div class="liquid-sim-table-wrap">
+    <table class="liquid-sim-table">
+      <thead>
+        <tr>
+          <th>
+            <%= t("active_admin.organization_settings.simulation.scenario_column") %>
+          </th>
+
+          <th><%= DeliveryCycle.model_name.human %></th>
+          <th class="is-num"><%= Delivery.model_name.human(count: 2) %></th>
+
+          <th class="is-num">
+            <% if kind == :activity %>
+              <%= t("active_admin.organization_settings.simulation.annual_participations_column") %>
+            <% else %>
+              <%= t("active_admin.organization_settings.simulation.annual_absences_column") %>
+            <% end %>
+          </th>
+
+          <th class="is-num">
+            <% if kind == :activity %>
+              <%= t("active_admin.organization_settings.simulation.demanded_column") %>
+            <% else %>
+              <%= t("active_admin.organization_settings.simulation.included_column") %>
+            <% end %>
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% simulation[:rows].each do |row| %>
+          <tr>
+            <td>
+              <span class="liquid-sim-scenario"><%= row[:label] %></span>
+
+              <% if row[:started_on] && row[:started_on] != simulation[:fy].beginning_of_year %>
+                <span class="liquid-sim-date"><%= l(row[:started_on], format: :short) %></span>
+              <% end %>
+            </td>
+
+            <td class="liquid-sim-cycle"><%= row[:cycle_name] %></td>
+
+            <td class="is-num tabular-nums">
+              <%= row[:baskets] %> / <%= row[:full_year_deliveries] %>
+            </td>
+
+            <td class="is-num tabular-nums"><%= row[:annual] %></td>
+
+            <td class="is-num tabular-nums liquid-sim-result">
+              <%= row[:result] %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <% if simulation[:assumed_annual] %>
+    <p class="liquid-sim-note">
+      <% if kind == :activity %>
+        <%= t("active_admin.organization_settings.simulation.assumed_annual_participations", count: simulation[:annual]) %>
+      <% else %>
+        <%= t("active_admin.organization_settings.simulation.assumed_annual_absences", count: simulation[:annual]) %>
+      <% end %>
+    </p>
+  <% end %>
+<% end %>

@@ -57,7 +57,12 @@ That number is for a full year. The actual count, and the adjustment, go through
 
 The configuration of the number of requested participations is always understood for a complete fiscal year; by default, the final number requested will be calculated pro-rata based on the number of deliveries in the membership.
 
-This logic can be modified using [Liquid syntax](https://shopify.github.io/liquid) in the "Logic for calculating requested participations" field in [the settings](/settings#activity).
+In [the settings](/settings#activity), you can pick from three built-in presets or choose **Advanced configuration**, with a live simulation table underneath showing how each rule applies to your delivery cycles and mid-year starts (all built-in presets require 0 participations for salary <%= Basket.model_name.human(count: 2).downcase %>):
+
+- **Pro-rata by delivery cycle (default)** – proportional to the deliveries in the member's own delivery cycle
+- **Pro-rata by longest delivery cycle** – proportional to the longest delivery cycle, so shorter cycles require fewer participations
+- **Always full-year count (no pro-rata)** – always uses the full-year number regardless of start date or delivery count
+- **Advanced configuration** – reveals the [Liquid](https://shopify.github.io/liquid) editor for custom rules (thresholds, caps, depot exceptions, late-start rules)
 
 Default:
 

@@ -1,0 +1,67 @@
+<%# locals: (org:, context: nil) %>
+<%
+  context ||= basket_price_extra_preview_context(org)
+  locales = org.languages
+%>
+
+<div class="bpe-preview-grid<%= " is-multi-locale" if locales.many? %>">
+  <% locales.each do |locale| %>
+    <% preview = basket_price_extra_preview_for(org, locale: locale, context: context) %>
+
+    <div class="bpe-preview-pane">
+      <% if locales.many? %>
+        <div class="bpe-preview-locale-label">
+          <%= t("languages.#{locale}") %>
+        </div>
+      <% end %>
+
+      <% if preview[:error].present? %>
+        <div class="liquid-preview-error" aria-live="polite">
+          <%= icon("triangle-alert", class: "icon-4") %>
+          <span><%= preview[:error] %></span>
+        </div>
+      <% elsif preview[:options].empty? %>
+        <p class="liquid-preview-empty">
+          <%= t("active_admin.organization_settings.basket_price_extra.preview_empty") %>
+        </p>
+      <% else %>
+        <fieldset class="bpe-preview-fieldset">
+          <legend class="bpe-preview-legend"><%= preview[:title] %></legend>
+
+          <div class="bpe-preview-radios">
+            <% preview[:options].each_with_index do |option, idx| %>
+              <div class="bpe-preview-radio">
+                <label>
+                  <%= tag.input(
+                    type: "radio",
+                    name: "bpe_preview_#{locale}",
+                    value: option[:extra],
+                    checked: idx.zero?,
+                    tabindex: -1) %>
+
+                  <div class="bpe-choice">
+                    <span class="bpe-choice-title"><%= option[:label] %></span>
+
+                    <% if option[:details].present? %>
+                      <span class="bpe-choice-details"><%= option[:details] %></span>
+                    <% end %>
+
+                    <% if option[:dynamic_note].present? %>
+                      <span class="bpe-choice-dynamic"><%= option[:dynamic_note] %></span>
+                    <% end %>
+                  </div>
+                </label>
+              </div>
+            <% end %>
+          </div>
+
+          <% if preview[:select_fallback] %>
+            <p class="bpe-preview-note">
+              <%= t("active_admin.organization_settings.basket_price_extra.preview_select_note", max: MembersHelper::RADIO_BUTTONS_MAX) %>
+            </p>
+          <% end %>
+        </fieldset>
+      <% end %>
+    </div>
+  <% end %>
+</div>

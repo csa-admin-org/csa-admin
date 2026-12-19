@@ -78,9 +78,9 @@ Il est possible de configurer un nombre d'absences incluses dans l'abonnement. C
 
 ### Calcul des absences incluses {#absence-included-logic}
 
-Le nombre du cycle vaut pour une année fiscale complète. Par défaut, le quota de l'abonnement est calculé au prorata du nombre de <%= Basket.model_name.human(count: 2).downcase %>.
+Le nombre du cycle vaut pour une année fiscale complète. Par défaut, le quota de l'abonnement est calculé au prorata du nombre de <%= Basket.model_name.human(count: 2).downcase %>, arrondi à l'entier le plus proche.
 
-Cette logique peut être modifiée avec [la syntaxe Liquid](https://shopify.github.io/liquid) dans [les paramètres](/settings#absence).
+Dans [les paramètres](/settings#absence), un tableau de simulation en direct montre le résultat sur vos cycles de livraisons et les débuts en cours d'année. Pour personnaliser la formule avec [la syntaxe Liquid](https://shopify.github.io/liquid), ouvrez la section **Configuration avancée**.
 
 Valeur par défaut:
 

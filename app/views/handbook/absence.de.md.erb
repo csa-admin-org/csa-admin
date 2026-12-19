@@ -76,9 +76,9 @@ Es ist möglich, eine Anzahl von Abwesenheiten zu konfigurieren, die im Abonneme
 
 ### Berechnung der inbegriffenen Abwesenheiten {#absence-included-logic}
 
-Die Zykluszahl gilt für ein ganzes Geschäftsjahr. Standardmässig wird das Kontingent der Mitgliedschaft anteilig zur Anzahl der <%= Basket.model_name.human(count: 2) %> berechnet.
+Die Zykluszahl gilt für ein ganzes Geschäftsjahr. Standardmässig wird das Kontingent des Abonnements anteilig zur Anzahl der <%= Basket.model_name.human(count: 2) %> berechnet und auf die nächste ganze Zahl gerundet.
 
-Diese Logik kannst Du mit [Liquid-Syntax](https://shopify.github.io/liquid) in [den Einstellungen](/settings#absence) ändern. Details und Beispiele findest Du in der englischen oder französischen Version dieser Seite.
+In [den Einstellungen](/settings#absence) zeigt Dir eine Live-Simulation das Ergebnis für Deine Lieferzyklen. Wenn Du die Formel mit [Liquid-Syntax](https://shopify.github.io/liquid) anpassen möchtest, öffne dort den Bereich **Erweiterte Konfiguration**. Details und Beispiele findest Du in der englischen oder französischen Version dieser Seite.
 
 Standard:
 

@@ -704,6 +704,228 @@ _:
       _de: Folgende
       _it: Successivo
       _nl: Volgende
+    organization_settings:
+      absences_logic:
+        default_description:
+          _en: By default, included absences are calculated pro-rata based on the member's deliveries in their delivery cycle, rounded to the nearest whole number.
+          _fr: Par défaut, les absences incluses sont calculées au prorata des livraisons de l'abonnement dans son cycle de livraisons, arrondi à l'entier le plus proche.
+          _de: Standardmässig werden die inbegriffenen Abwesenheiten anteilig nach den Lieferungen des Abonnements im jeweiligen Lieferzyklus berechnet und auf die nächste ganze Zahl gerundet.
+          _it: Per impostazione predefinita, le assenze incluse sono calcolate pro-rata in base alle consegne dell'abbonamento nel suo ciclo di consegne, arrotondate al numero intero più vicino.
+          _nl: Standaard worden inbegrepen afwezigheden pro rata berekend op basis van de leveringen van het lidmaatschap in de leveringscyclus, afgerond op het dichtstbijzijnde gehele getal.
+      activity_logic:
+        presets:
+          custom_hint:
+            _en: Define custom rules with Liquid syntax (thresholds, caps, depot exceptions, late-start rules).
+            _fr: Définir des règles personnalisées avec la syntaxe Liquid (seuils, plafonds, exceptions par dépôt, début tardif).
+            _de: Eigene Regeln mit Liquid-Syntax definieren (Schwellenwerte, Obergrenzen, Depot-Ausnahmen, später Start).
+            _it: Definire regole personalizzate con la sintassi Liquid (soglie, limiti, eccezioni per punto di ritiro, inizio tardivo).
+            _nl: Eigen regels definiëren met Liquid-syntaxis (drempelwaarden, maxima, depotuitzonderingen, late start).
+          full_year:
+            _en: Always full-year count (no pro-rata)
+            _fr: Toujours le nombre annuel complet (sans prorata)
+            _de: Immer volle Jahresanzahl (kein Pro-rata)
+            _it: Sempre il numero annuale completo (senza pro-rata)
+            _nl: Altijd het volledige jaaraantal (geen pro rata)
+          full_year_hint:
+            _en: Always requires the full-year number regardless of start date or delivery count.
+            _fr: Demande toujours le nombre annuel complet, indépendamment de la date de début ou du nombre de livraisons.
+            _de: Verlangt immer die volle Jahresanzahl, unabhängig von Startdatum oder Lieferanzahl.
+            _it: Richiede sempre il numero annuale completo, indipendentemente dalla data di inizio o dal numero di consegne.
+            _nl: Vereist altijd het volledige jaaraantal, ongeacht de startdatum of het aantal leveringen.
+          pro_rata_cycle:
+            _en: Pro-rata by delivery cycle (default)
+            _fr: Prorata selon le cycle de livraisons (par défaut)
+            _de: Pro-rata nach Lieferzyklus (Standard)
+            _it: Pro-rata in base al ciclo di consegne (predefinito)
+            _nl: Pro rata op basis van de leveringscyclus (standaard)
+          pro_rata_cycle_hint_html:
+            _en: Adjusted proportionally to the member's deliveries in their <a href="/delivery_cycles">delivery cycle</a>.
+            _fr: Ajusté proportionnellement aux livraisons de l'abonnement dans son <a href="/delivery_cycles">cycle de livraisons</a>.
+            _de: Anteilig angepasst an die Lieferungen des Abonnements im jeweiligen <a href="/delivery_cycles">Lieferzyklus</a>.
+            _it: Calcolato in proporzione alle consegne dell'abbonamento nel proprio <a href="/delivery_cycles">ciclo di consegne</a>.
+            _nl: Naar verhouding aangepast aan de leveringen van het lidmaatschap in de <a href="/delivery_cycles">leveringscyclus</a>.
+          pro_rata_max_deliveries:
+            _en: Pro-rata by longest delivery cycle
+            _fr: Prorata selon le cycle de livraisons le plus long
+            _de: Pro-rata nach dem längsten Lieferzyklus
+            _it: Pro-rata in base al ciclo di consegne più lungo
+            _nl: Pro rata op basis van de langste leveringscyclus
+          pro_rata_max_deliveries_hint_html:
+            _en: Adjusted proportionally to the longest <a href="/delivery_cycles">delivery cycle</a>, so shorter cycles require fewer participations.
+            _fr: Ajusté proportionnellement au <a href="/delivery_cycles">cycle de livraisons</a> le plus long, de sorte que les cycles plus courts demandent moins de participations.
+            _de: Anteilig angepasst an den längsten <a href="/delivery_cycles">Lieferzyklus</a>, sodass kürzere Zyklen weniger Teilnahmen erfordern.
+            _it: Calcolato in proporzione al <a href="/delivery_cycles">ciclo di consegne</a> più lungo, così i cicli più brevi richiedono meno partecipazioni.
+            _nl: Naar verhouding aangepast aan de langste <a href="/delivery_cycles">leveringscyclus</a>, zodat kortere cycli minder deelnames vereisen.
+      advanced_liquid:
+        _en: Advanced configuration
+        _fr: Configuration avancée
+        _de: Erweiterte Konfiguration
+        _it: Configurazione avanzata
+        _nl: Geavanceerde configuratie
+      basket_price_extra:
+        add_option:
+          _en: Add option
+          _fr: Ajouter une option
+          _de: Option hinzufügen
+          _it: Aggiungere opzione
+          _nl: Optie toevoegen
+        amount_column:
+          _en: Amount (%{currency})
+          _fr: Montant (%{currency})
+          _de: Betrag (%{currency})
+          _it: Importo (%{currency})
+          _nl: Bedrag (%{currency})
+        custom_liquid_notice:
+          _en: Custom rules are configured in "Advanced configuration" below. Amounts stay editable here; edit labels or descriptions there.
+          _fr: Une configuration personnalisée est active dans "Configuration avancée" ci-dessous. Les montants restent modifiables ici; modifiez les labels ou descriptions ci-dessous.
+          _de: Unter "Erweiterte Konfiguration" ist eine benutzerdefinierte Konfiguration aktiv. Beträge bleiben hier bearbeitbar; Labels oder Beschreibungen dort bearbeiten.
+          _it: In "Configurazione avanzata" qui sotto è attiva una configurazione personalizzata. Gli importi restano modificabili qui; modificate etichette o descrizioni sotto.
+          _nl: Onder "Geavanceerde configuratie" hieronder is een aangepaste configuratie actief. Bedragen blijven hier bewerkbaar; labels of beschrijvingen daaronder bewerken.
+        managed_in_liquid:
+          _en: Managed in Advanced configuration
+          _fr: Géré dans Configuration avancée
+          _de: In Erweiterte Konfiguration verwaltet
+          _it: Gestito in Configurazione avanzata
+          _nl: Beheerd in Geavanceerde configuratie
+        preview_deliveries:
+          _en: "%{count} deliveries"
+          _fr: "%{count} livraisons"
+          _de: "%{count} Lieferungen"
+          _it: "%{count} consegne"
+          _nl: "%{count} leveringen"
+        preview_dynamic_note:
+          _en: 'Billed: %{per_basket}/delivery (%{yearly}/year)'
+          _fr: 'Facturé: %{per_basket}/livraison (%{yearly}/an)'
+          _de: 'Verrechnet: %{per_basket}/Lieferung (%{yearly}/Jahr)'
+          _it: 'Fatturato: %{per_basket}/consegna (%{yearly}/anno)'
+          _nl: 'Gefactureerd: %{per_basket}/levering (%{yearly}/jaar)'
+        preview_empty:
+          _en: Add at least one option to preview how it appears on the registration form.
+          _fr: Ajoutez au moins une option pour prévisualiser l'affichage sur le formulaire d'inscription.
+          _de: Mindestens eine Option hinzufügen, um die Vorschau für das Anmeldeformular zu sehen.
+          _it: Aggiungete almeno un'opzione per vedere l'anteprima sul modulo di registrazione.
+          _nl: Minstens één optie toevoegen om een voorbeeld van het inschrijfformulier te zien.
+        preview_select_note:
+          _en: More than %{max} options are displayed as a dropdown menu on the registration form.
+          _fr: Au-delà de %{max} options, un menu déroulant est affiché sur le formulaire d'inscription.
+          _de: Bei mehr als %{max} Optionen wird im Anmeldeformular ein Auswahlmenü angezeigt.
+          _it: Con più di %{max} opzioni, nel modulo di registrazione viene mostrato un menu a discesa.
+          _nl: Bij meer dan %{max} opties wordt op het inschrijfformulier een keuzemenu getoond.
+        remove_option:
+          _en: Remove option
+          _fr: Supprimer l'option
+          _de: Option entfernen
+          _it: Rimuovere opzione
+          _nl: Optie verwijderen
+        show_yearly_total:
+          _en: Show yearly total below non-zero options
+          _fr: Afficher le total annuel sous les options non nulles
+          _de: Jahrestotal unter Optionen ungleich Null anzeigen
+          _it: Mostrare il totale annuale sotto le opzioni diverse da zero
+          _nl: Jaartotaal tonen onder opties ongelijk aan nul
+        yearly_total_placeholder:
+          _en: Yearly total (automatic)
+          _fr: Total annuel (automatique)
+          _de: Jahrestotal (automatisch)
+          _it: Totale annuale (automatico)
+          _nl: Jaartotaal (automatisch)
+      customized:
+        _en: Customized
+        _fr: Personnalisé
+        _de: Angepasst
+        _it: Personalizzato
+        _nl: Aangepast
+      reset_to_default:
+        _en: Reset to default
+        _fr: Réinitialiser par défaut
+        _de: Auf Standard zurücksetzen
+        _it: Ripristinare predefinito
+        _nl: Standaard herstellen
+      simulation:
+        annual_absences_column:
+          _en: Annual absences
+          _fr: Absences annuelles
+          _de: Jahresabwesenheiten
+          _it: Assenze annuali
+          _nl: Jaarlijkse afwezigheden
+        annual_participations_column:
+          _en: Annual count
+          _fr: Nombre annuel
+          _de: Jahresanzahl
+          _it: Numero annuale
+          _nl: Jaaraantal
+        assumed_annual_absences:
+          _en: No delivery cycle currently sets included absences; simulated using %{count} per full year.
+          _fr: Aucun cycle de livraisons ne définit actuellement d'absences incluses; simulation effectuée avec %{count} par année complète.
+          _de: Kein Lieferzyklus legt derzeit inbegriffene Abwesenheiten fest; simuliert mit %{count} pro vollem Jahr.
+          _it: Nessun ciclo di consegne imposta attualmente assenze incluse; simulazione eseguita con %{count} per anno completo.
+          _nl: Geen enkele leveringscyclus stelt momenteel inbegrepen afwezigheden in; gesimuleerd met %{count} per volledig jaar.
+        assumed_annual_participations:
+          _en: Simulated using %{count} per full year.
+          _fr: Simulation effectuée avec %{count} par année complète.
+          _de: Simuliert mit %{count} pro vollem Jahr.
+          _it: Simulazione eseguita con %{count} per anno completo.
+          _nl: Gesimuleerd met %{count} per volledig jaar.
+        cycle_full_year:
+          _en: Full year (%{cycle})
+          _fr: Année complète (%{cycle})
+          _de: Ganzes Jahr (%{cycle})
+          _it: Anno completo (%{cycle})
+          _nl: Volledig jaar (%{cycle})
+        demanded_column:
+          _en: Demanded
+          _fr: Demandées
+          _de: Gefordert
+          _it: Richieste
+          _nl: Vereist
+        empty:
+          _en: Configure at least one delivery cycle to preview the simulation.
+          _fr: Configurez au moins un cycle de livraisons pour afficher la simulation.
+          _de: Mindestens einen Lieferzyklus konfigurieren, um die Simulation anzuzeigen.
+          _it: Configurate almeno un ciclo di consegne per visualizzare la simulazione.
+          _nl: Minstens één leveringscyclus configureren om de simulatie te bekijken.
+        full_year:
+          _en: Full year
+          _fr: Année complète
+          _de: Ganzes Jahr
+          _it: Anno completo
+          _nl: Volledig jaar
+        half_year:
+          _en: Half-year start
+          _fr: Début à mi-année
+          _de: Start nach halbem Jahr
+          _it: Inizio a metà anno
+          _nl: Start halverwege het jaar
+        included_column:
+          _en: Included
+          _fr: Incluses
+          _de: Inbegriffen
+          _it: Incluse
+          _nl: Inbegrepen
+        late_start:
+          _en: Late start
+          _fr: Début tardif
+          _de: Später Start
+          _it: Inizio tardivo
+          _nl: Late start
+        quarter_year:
+          _en: Quarter-year start
+          _fr: Début après un trimestre
+          _de: Start nach einem Quartal
+          _it: Inizio dopo un trimestre
+          _nl: Start na een kwartaal
+        scenario_column:
+          _en: Scenario
+          _fr: Scénario
+          _de: Szenario
+          _it: Scenario
+          _nl: Scenario
+        title:
+          _en: Live simulation
+          _fr: Simulation en direct
+          _de: Live-Simulation
+          _it: Simulazione in tempo reale
+          _nl: Live simulatie
     page:
       index:
         absences_count:

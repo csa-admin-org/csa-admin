@@ -546,8 +546,9 @@ module MembershipsHelper
       }.join(" + ")
 
       if Current.org.basket_price_extra_dynamic_pricing?
-        label_template = Liquid::Template.parse(Current.org.basket_price_extra_label)
+        label_template = Liquid::Template.parse(Current.org.basket_price_extra_label_for)
         label = label_template.render("extra" => price_extra).strip
+        label = basket_price_extra_default_label(price_extra) if label.blank?
         if highlight
           label = content_tag(:strong, label)
         end

@@ -49,13 +49,78 @@ context.instance_eval do
       form_details_preview_placeholders(Current.org, :activity_participations_form_detail))
   end
 
-  f.inputs Organization.human_attribute_name(:activity_participations_demanded_logic), icon: "notebook-pen", id: "activity_participations_demanded_logic", class: "settings-anchor inputs",
-    action: handbook_icon_link("activity", anchor: "activity-participations-logic") do
-    f.input :activity_participations_demanded_logic,
-      as: :text,
-      hint: t("formtastic.hints.organization.activity_participations_demanded_logic_html"),
-      input_html: {
-        data: { mode: "liquid", code_editor_target: "editor" }
-      }
+  selected_preset = f.object.activity_participations_demanded_logic_preset
+  simulation = activity_participations_simulation(f.object.activity_participations_demanded_logic)
+
+  f.inputs Organization.human_attribute_name(:activity_participations_demanded_logic),
+    icon: "notebook-pen",
+    id: "activity_participations_demanded_logic",
+    class: "settings-anchor inputs",
+    action: handbook_icon_link("activity", anchor: "activity-participations-logic"),
+    "data-controller" => "liquid-logic",
+    "data-liquid-logic-preview-url-value" => activity_participations_demanded_preview_organization_path,
+    "data-liquid-logic-param-name-value" => "organization[activity_participations_demanded_logic]",
+    "data-liquid-logic-presets-value" => Organization.activity_participations_demanded_logic_presets.to_json do
+    li class: "radio input optional liquid-preset-input" do
+      fieldset class: "choices" do
+        ol class: "choices-group" do
+          %w[pro_rata_cycle pro_rata_max_deliveries full_year custom].each do |preset|
+            title =
+              if preset == "custom"
+                t("active_admin.organization_settings.advanced_liquid")
+              else
+                t("active_admin.organization_settings.activity_logic.presets.#{preset}")
+              end
+            hint =
+              if preset.in?(%w[pro_rata_cycle pro_rata_max_deliveries])
+                t("active_admin.organization_settings.activity_logic.presets.#{preset}_hint_html")
+              else
+                t("active_admin.organization_settings.activity_logic.presets.#{preset}_hint")
+              end
+
+            li class: "choice" do
+              text_node label_tag("activity_participations_demanded_logic_preset_#{preset}") {
+                radio_button_tag(
+                  "activity_participations_demanded_logic_preset",
+                  preset,
+                  selected_preset == preset,
+                  id: "activity_participations_demanded_logic_preset_#{preset}",
+                  data: { action: "change->liquid-logic#selectPreset" }) +
+                  content_tag(:span, class: "text-sm") {
+                    content_tag(:span, title, class: "is-block font-medium") +
+                    content_tag(:span, hint, class: "inline-hints")
+                  }
+              }
+            end
+          end
+        end
+      end
+    end
+
+    custom_attrs = {
+      class: "liquid-custom-editor",
+      "data-liquid-logic-target" => "customContainer"
+    }
+    custom_attrs[:hidden] = true if selected_preset != "custom"
+
+    div(**custom_attrs) do
+      f.input :activity_participations_demanded_logic,
+        as: :text,
+        label: false,
+        hint: t("formtastic.hints.organization.activity_participations_demanded_logic_html"),
+        input_html: {
+          data: {
+            mode: "liquid",
+            code_editor_target: "editor",
+            liquid_logic_target: "textarea"
+          }
+        }
+    end
+
+    li class: "input liquid-simulation-item" do
+      render(
+        partial: "active_admin/organization_settings/forms/logic_simulation_box",
+        locals: { simulation: simulation, kind: :activity })
+    end
   end
 end

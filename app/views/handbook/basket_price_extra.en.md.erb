@@ -13,13 +13,19 @@ To lower the membership price, prefer a [price reduction](/handbook/price_reduct
 
 Once this additional feature is activated in [your settings](/settings), [several settings](/settings#basket_price_extra) allow you to configure how these extras will be presented to your members during their registration or [membership renewal](/handbook/membership_renewal).
 
-After choosing the title of the extra and an explanation text (optional), you can then define a list of extras separated by commas, for example:
+After choosing the title of the extra and an explanation text (optional), configure each option in the options table:
 
-~~~
-0.0, 1.0, 1.5, 3.0, 5.0
-~~~
+- **Amount** – the extra amount per <%= Basket.model_name.human.downcase %> (for example `0`, `1`, `2`, `4`)
+- **Label** – leave empty to use the default formatted label (base price for `0`, otherwise formatted with your currency and <%= Basket.model_name.human.downcase %> name)
+- **Description** – toggle "Show yearly total below non-zero options" to display the annual total, or enter a custom description per option
 
-Leave [Dynamic price](/settings#basket_price_extra) empty unless the billed extra should change with <%= BasketSize.model_name.human.downcase %> or complements. When that field is filled, invoices use its result. The amount the member picked is only the input.
+A live preview below the table shows how the options will appear on the registration form.
+
+### Advanced configuration {#advanced-liquid}
+
+For custom formulas or dynamic pricing, open the **Advanced configuration** section in [the extra price settings](/settings#basket_price_extra).
+
+Leave **Dynamic price** empty unless the billed extra should change with <%= BasketSize.model_name.human.downcase %> or complements. When that field is filled, invoices use its result. The amount the member picked is only the input.
 
 Dynamic price uses [Liquid](https://shopify.github.io/liquid). These objects are available:
 
@@ -31,7 +37,7 @@ Dynamic price uses [Liquid](https://shopify.github.io/liquid). These objects are
 - **`delivery_cycle_id`** – the membership's delivery cycle id
 - **`delivery_cycle_deliveries_count`** – billable deliveries for that cycle and <%= BasketSize.model_name.human.downcase %>. Same count as the registration estimate. Use this when a bi-weekly membership must not be billed like a weekly one.
 
-Next, you need to define how your extras will be displayed, for example using [Liquid syntax](https://shopify.github.io/liquid) as follows:
+You can also customize labels and descriptions directly using [Liquid syntax](https://shopify.github.io/liquid), for example:
 
 ~~~ liquid
 {% if extra == 0 %}

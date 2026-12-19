@@ -78,9 +78,9 @@ It is possible to configure a number of absences included in the membership. The
 
 ### Calculation of included absences {#absence-included-logic}
 
-The cycle number is for a full fiscal year. By default, the membership quota is calculated in proportion to the number of <%= Basket.model_name.human(count: 2).downcase %>.
+The cycle number is for a full fiscal year. By default, the membership quota is calculated in proportion to the number of <%= Basket.model_name.human(count: 2).downcase %>, rounded to the nearest whole number.
 
-This can be changed with [Liquid syntax](https://shopify.github.io/liquid) in [the settings](/settings#absence).
+In [the settings](/settings#absence), a live simulation table shows how the rule applies across your delivery cycles and mid-year start dates. To customize the formula with [Liquid syntax](https://shopify.github.io/liquid), open the **Advanced configuration** section.
 
 Default:
 

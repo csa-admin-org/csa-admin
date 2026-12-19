@@ -13,13 +13,19 @@ Pour baisser le prix de l'abonnement, préférez la [réduction de prix](/handbo
 
 Une fois cette fonctionnalité supplémentaire activée dans [vos paramètres](/settings), [plusieurs réglages](/settings#basket_price_extra) vous permettent de configurer comment ces extra seront présentés à vos membres lors de leur inscription ou [le renouvellement](/handbook/membership_renewal) de leur abonnement.
 
-Une fois le titre de l'extra et un texte d'explication (optionnel) choisis, vous pouvez alors définir une liste d'extra séparés par virgules, par exemple:
+Une fois le titre de l'extra et un texte d'explication (optionnel) choisis, configurez chaque option dans le tableau des options:
 
-~~~
-0.0, 1.0, 1.5, 3.0, 5.0
-~~~
+- **Montant** – le montant de l'extra par <%= Basket.model_name.human.downcase %> (par exemple `0`, `1`, `2`, `4`)
+- **Label** – laissez vide pour utiliser le label par défaut (tarif de base pour `0`, sinon formaté avec votre devise, par <%= Basket.model_name.human.downcase %>)
+- **Description** – cochez "Afficher le total annuel sous les options non nulles" pour afficher le total annuel, ou saisissez une description personnalisée par option
 
-Laissez [Prix dynamique](/settings#basket_price_extra) vide, sauf si l'extra facturé doit changer avec la <%= BasketSize.model_name.human.downcase %> ou les compléments. Quand ce champ est rempli, les factures utilisent son résultat. Le montant choisi par le membre n'est que le point de départ.
+Un aperçu en direct sous le tableau montre comment les options s'afficheront sur le formulaire d'inscription.
+
+### Configuration avancée {#advanced-liquid}
+
+Pour des formules personnalisées ou un prix dynamique, ouvrez la section **Configuration avancée** dans [les réglages du prix extra](/settings#basket_price_extra).
+
+Laissez **Prix dynamique** vide, sauf si l'extra facturé doit changer avec la <%= BasketSize.model_name.human.downcase %> ou les compléments. Quand ce champ est rempli, les factures utilisent son résultat. Le montant choisi par le membre n'est que le point de départ.
 
 Prix dynamique utilise [Liquid](https://shopify.github.io/liquid). Ces objets sont disponibles:
 
@@ -31,7 +37,7 @@ Prix dynamique utilise [Liquid](https://shopify.github.io/liquid). Ces objets so
 - **`delivery_cycle_id`** – l'identifiant du cycle de livraisons de l'abonnement
 - **`delivery_cycle_deliveries_count`** – livraisons facturables pour ce cycle et cette <%= BasketSize.model_name.human.downcase %>. Même nombre que l'estimation à l'inscription. Utilisez-le quand un abonnement à la quinzaine ne doit pas être facturé comme un abonnement hebdomadaire.
 
-Ensuite, vous devez définir avec quel label vos extras seront affichés, par exemple à l'aide de [la syntaxe Liquid](https://shopify.github.io/liquid) suivante:
+Vous pouvez aussi personnaliser les labels et les descriptions directement avec [la syntaxe Liquid](https://shopify.github.io/liquid), par exemple:
 
 ~~~ liquid
 {% if extra == 0 %}

@@ -214,6 +214,7 @@ ActiveAdmin.register Organization do
     include MembershipsHelper
     include OrganizationsHelper
     include ActiveAdmin::OrganizationSettingsHelper
+    include ActiveAdmin::LiquidSettingsHelper
 
     defaults singleton: true
 
@@ -251,6 +252,32 @@ ActiveAdmin.register Organization do
         helpers.form_details_preview_organization(params[:organization]),
         :activity_participations_form_detail)
       render html: helpers.form_details_preview_frame("organization", placeholders)
+    end
+
+    def basket_price_extra_preview
+      authorize! :update, Current.org
+      org = helpers.basket_price_extra_preview_organization(params[:organization])
+      render partial: "active_admin/organization_settings/forms/basket_price_extra_preview",
+        locals: { org: org },
+        layout: false
+    end
+
+    def activity_participations_demanded_preview
+      authorize! :update, Current.org
+      logic = helpers.form_details_preview_attrs(params[:organization])[:activity_participations_demanded_logic]
+      simulation = helpers.activity_participations_simulation(logic)
+      render partial: "active_admin/organization_settings/forms/logic_simulation",
+        locals: { simulation: simulation, kind: :activity },
+        layout: false
+    end
+
+    def absences_included_preview
+      authorize! :update, Current.org
+      logic = helpers.form_details_preview_attrs(params[:organization])[:absences_included_logic]
+      simulation = helpers.absences_included_simulation(logic)
+      render partial: "active_admin/organization_settings/forms/logic_simulation",
+        locals: { simulation: simulation, kind: :absence },
+        layout: false
     end
 
     private

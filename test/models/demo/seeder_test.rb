@@ -659,7 +659,6 @@ class Demo::SeederTest < ActiveSupport::TestCase
         note: "Keine Garantie, Last-Minute-Änderungen sind möglich",
         extra_title: "Solidaritätspreis",
         extra_public_title: "Solidarität",
-        extra_label: "+ {{ extra | ceil }}.00/Anteil",
         invoice_info: "Zahlbar innerhalb von 30 Tagen, herzlichen Dank.",
         email_footer: "Falls Du Fragen oder Anmerkungen hast",
         email_signature: "Bis bald,",
@@ -671,7 +670,6 @@ class Demo::SeederTest < ActiveSupport::TestCase
         note: "Sans garantie, des changements de dernière minute sont possibles",
         extra_title: "Prix solidaire",
         extra_public_title: "Solidarité",
-        extra_label: "+ {{ extra | ceil }}.00/panier",
         invoice_info: "Payable dans les 30 jours, avec nos remerciements.",
         email_footer: "En cas de questions ou remarques",
         email_signature: "Au plaisir,",
@@ -683,7 +681,6 @@ class Demo::SeederTest < ActiveSupport::TestCase
         note: "No guarantee, last-minute changes are possible",
         extra_title: "Solidarity price",
         extra_public_title: "Solidarity",
-        extra_label: "+ {{ extra | ceil }}.00/basket",
         invoice_info: "Payable within 30 days, with our thanks.",
         email_footer: "If you have any questions or comments",
         email_signature: "Best regards,",
@@ -695,7 +692,6 @@ class Demo::SeederTest < ActiveSupport::TestCase
         note: "Nessuna garanzia, sono possibili cambiamenti dell'ultimo minuto",
         extra_title: "Prezzo solidale",
         extra_public_title: "Solidarietà",
-        extra_label: "+ {{ extra | ceil }}.00/cesta",
         invoice_info: "Pagabile entro 30 giorni, con le nostre ringraziamenti.",
         email_footer: "Se hai domande o commenti",
         email_signature: "Saluti,",
@@ -707,7 +703,6 @@ class Demo::SeederTest < ActiveSupport::TestCase
         note: "Geen garantie, last-minute wijzigingen zijn mogelijk",
         extra_title: "Solidariteitsprijs",
         extra_public_title: "Solidariteit",
-        extra_label: "+ {{ extra | ceil }}.00/pakket",
         invoice_info: "Betaalbaar binnen 30 dagen, met dank.",
         email_footer: "Als je vragen of opmerkingen hebt",
         email_signature: "Met vriendelijke groet,",
@@ -746,7 +741,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
         assert_equal values[:note], reset_org.basket_content_member_note
         assert_equal values[:extra_title], reset_org.basket_price_extra_title
         assert_equal values[:extra_public_title], reset_org.basket_price_extra_public_title
-        assert_includes reset_org.basket_price_extra_label, values[:extra_label]
+        assert_equal({}, reset_org[:basket_price_extra_labels])
         assert_equal values[:invoice_info], reset_org.invoice_info
         assert_includes reset_org.email_footer, values[:email_footer]
         assert_includes reset_org.email_footer, values[:creditor_name]

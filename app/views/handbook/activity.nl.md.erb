@@ -57,7 +57,7 @@ Dat aantal geldt voor een heel jaar. Het werkelijke aantal, en de aanpassing, lo
 
 De configuratie van het aantal gevraagde deelnames wordt altijd verstaan voor een volledig boekjaar; standaard wordt het definitieve gevraagde aantal berekend naar rato van het aantal leveringen in het lidmaatschap.
 
-Deze logica kan worden gewijzigd met behulp van [Liquid syntax](https://shopify.github.io/liquid) in het veld "Logica voor het berekenen van gevraagde deelnames" in [de instellingen](/settings#activity). Details en voorbeelden staan in de Engelse of Franse versie van deze pagina.
+In [de instellingen](/settings#activity) kun je kiezen uit drie voorinstellingen (pro rata op basis van de leveringscyclus, pro rata op basis van de langste leveringscyclus of altijd het volledige jaaraantal; alle voorinstellingen vragen 0 voor <%= Member.human_attribute_name(:salary_basket).downcase %>) of **Geavanceerde configuratie** selecteren voor eigen regels met [Liquid-syntax](https://shopify.github.io/liquid). Een live simulatie eronder laat direct het resultaat zien voor je leveringscycli. Details en Liquid-voorbeelden staan in de Engelse of Franse versie van deze pagina.
 
 Op een lidmaatschap slaat "Jaaraantal afdwingen" deze logica over. Het jaaraantal geldt ongewijzigd, ook voor een lidmaatschap dat halverwege het jaar begint of eindigt. De keuze wordt niet overgenomen bij verlenging.
 

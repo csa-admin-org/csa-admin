@@ -55,9 +55,9 @@ Quel numero è per un anno intero. Il numero reale, e l'adeguamento, passano dal
 
 ### Logica di calcolo delle partecipazioni richieste {#activity-participations-logic}
 
-La configurazione del numero di partecipazioni richieste si intende sempre per un intero anno fiscale; per impostazione predefinita, il numero finale richiesto sarà calcolato in proporzione al numero di consegne dell'abbonamento.
+La configurazione del numero di partecipazioni richieste si intende sempre per un intero anno fiscale; per impostazione predefinita, il numero finale richiesto viene calcolato in proporzione al numero di consegne dell'abbonamento.
 
-Questa logica può essere modificata utilizzando [la sintassi Liquid](https://shopify.github.io/liquid) nel campo "Logica di calcolo delle partecipazioni richieste" nelle [impostazioni](/settings#activity). Trovi dettagli ed esempi nella versione inglese o francese di questa pagina.
+Nelle [impostazioni](/settings#activity) puoi scegliere tra tre opzioni predefinite (pro-rata in base al ciclo di consegne, pro-rata in base al ciclo più lungo o sempre il numero annuale completo; tutte richiedono 0 per <%= Member.human_attribute_name(:salary_basket).downcase %>) oppure selezionare **Configurazione avanzata** per definire regole con [la sintassi Liquid](https://shopify.github.io/liquid). Una simulazione in tempo reale mostra subito i risultati sui tuoi cicli di consegna. Trovi dettagli ed esempi Liquid nella versione inglese o francese di questa pagina.
 
 Su un abbonamento, "Forzare il numero annuale" ignora questa logica. Il numero annuale vale così com'è, anche per un abbonamento che inizia o finisce a metà anno. La scelta non viene copiata al rinnovo.
 

@@ -1,41 +1,88 @@
 # frozen_string_literal: true
 
 context.instance_eval do
-  f.inputs t("active_admin.resources.organization.edit_model"), icon: "sliders-horizontal" do
-    translated_input(f, :basket_price_extra_titles, required: false)
-    translated_input(f, :basket_price_extra_public_titles,
-      hint: t("formtastic.hints.organization.basket_price_extra_public_title"),
-      required: false)
-    f.input :basket_price_extra_dynamic_pricing,
-      as: :text,
-      input_html: {
-        data: { mode: "liquid", code_editor_target: "editor" }
-      }
-  end
+  org = f.object
+  editor_org = basket_price_extra_editor_organization(org, activating: params[:activate].present?)
+  locales = org.languages
+  editor_state = editor_org.basket_price_extra_editor_state
+  default_templates = basket_price_extra_default_label_templates(org)
+  yearly_placeholder = t("active_admin.organization_settings.basket_price_extra.yearly_total_placeholder")
 
-  f.inputs t("active_admin.resource.form.registration_form"), icon: "form" do
-    word_count_wrapper(self, threshold: 40) do
-      translated_input(f, :basket_price_extra_texts,
-        hint: t("formtastic.hints.organization.basket_price_extra_text"),
-        required: false,
-        as: :action_text,
-        input_html: { rows: 5 })
+  div "data-controller" => "basket-price-extra-editor",
+    "data-basket-price-extra-editor-preview-url-value" => basket_price_extra_preview_organization_path,
+    "data-basket-price-extra-editor-locales-value" => locales.to_json,
+    "data-basket-price-extra-editor-label-structured-value" => editor_state[:label_structured].to_json,
+    "data-basket-price-extra-editor-detail-structured-value" => editor_state[:detail_structured].to_json,
+    "data-basket-price-extra-editor-default-templates-value" => default_templates.to_json,
+    "data-basket-price-extra-editor-default-detail-liquid-value" => Organization::BasketPriceExtraFeature::DEFAULT_DETAIL_LIQUID,
+    "data-basket-price-extra-editor-detail-yearly-prefix-value" => Organization::BasketPriceExtraFeature::DETAIL_YEARLY_PREFIX,
+    "data-basket-price-extra-editor-yearly-placeholder-value" => yearly_placeholder do
+    f.inputs t("active_admin.resources.organization.edit_model"), icon: "sliders-horizontal" do
+      translated_input(f, :basket_price_extra_titles, required: false)
+      translated_input(f, :basket_price_extra_public_titles,
+        hint: t("formtastic.hints.organization.basket_price_extra_public_title"),
+        required: false)
     end
-    f.input :basket_price_extras,
-      as: :string,
-      hint: true,
-      input_html: { value: f.object.basket_price_extras }
-    translated_input(f, :basket_price_extra_labels,
-      as: :text,
-      hint: t("formtastic.hints.organization.basket_price_extra_labels_html"),
-      input_html: {
-        data: { mode: "liquid", code_editor_target: "editor" }
-      })
-    translated_input(f, :basket_price_extra_label_details,
-      as: :text,
-      hint: t("formtastic.hints.organization.basket_price_extra_label_details_html"),
-      input_html: {
-        data: { mode: "liquid", code_editor_target: "editor" }
-      })
+
+    f.inputs t("active_admin.resource.form.registration_form"), icon: "form" do
+      word_count_wrapper(self, threshold: 40) do
+        translated_input(f, :basket_price_extra_texts,
+          hint: t("formtastic.hints.organization.basket_price_extra_text"),
+          required: false,
+          as: :action_text,
+          input_html: { rows: 5 })
+      end
+
+      render(
+        partial: "active_admin/organization_settings/forms/basket_price_extra_editor",
+        locals: {
+          org: editor_org,
+          locales: locales,
+          label_overrides: editor_state[:label_overrides],
+          detail_parsed: editor_state[:detail_parsed],
+          label_structured: editor_state[:label_structured],
+          detail_structured: editor_state[:detail_structured],
+          show_yearly: editor_state[:show_yearly_total],
+          yearly_placeholder: yearly_placeholder
+        })
+
+      li class: "input liquid-advanced-item" do
+        details_attrs = {
+          class: "arrow-details liquid-advanced",
+          "data-basket-price-extra-editor-target" => "advanced"
+        }
+        details_attrs[:open] = true if editor_state[:advanced_open]
+
+        details(**details_attrs) do
+          summary do
+            span t("active_admin.organization_settings.advanced_liquid")
+            if editor_state[:custom_liquid]
+              span t("active_admin.organization_settings.customized"), class: "status-tag", data: { status: "active" }
+            end
+          end
+
+          div class: "liquid-advanced-body" do
+            translated_input(f, :basket_price_extra_labels,
+              as: :text,
+              hint: t("formtastic.hints.organization.basket_price_extra_labels_html"),
+              input_html: {
+                data: { mode: "liquid", code_editor_target: "editor" }
+              })
+            translated_input(f, :basket_price_extra_label_details,
+              as: :text,
+              hint: t("formtastic.hints.organization.basket_price_extra_label_details_html"),
+              input_html: {
+                data: { mode: "liquid", code_editor_target: "editor" }
+              })
+            f.input :basket_price_extra_dynamic_pricing,
+              as: :text,
+              wrapper_html: { id: "basket_price_extra_dynamic_pricing", class: "settings-anchor" },
+              input_html: {
+                data: { mode: "liquid", code_editor_target: "editor" }
+              }
+          end
+        end
+      end
+    end
   end
 end

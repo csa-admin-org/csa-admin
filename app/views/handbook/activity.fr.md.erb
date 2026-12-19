@@ -55,9 +55,14 @@ Ce nombre est celui d'une année complète. Le nombre réel, et l'ajustement, pa
 
 ### Logique de calcul des participations demandées {#activity-participations-logic}
 
-La configuration du nombre de participations demandées s'entend toujours pour une année fiscale complète, par défaut, le nombre final demandé sera calculé au prorata du nombre de livraisons de l'abonnement.
+La configuration du nombre de participations demandées s'entend toujours pour une année fiscale complète; par défaut, le nombre final demandé est calculé au prorata du nombre de livraisons de l'abonnement.
 
-Cette logique peut être modifiée en utilisant [la syntaxe Liquid](https://shopify.github.io/liquid) dans le champ "Logique de calcul des participations demandées" dans [les paramètres](/settings#activity).
+Dans [les paramètres](/settings#activity), vous pouvez choisir parmi trois préréglages ou sélectionner **Configuration avancée**, avec un tableau de simulation en direct qui montre le résultat sur vos cycles de livraisons et les débuts en cours d'année (tous les préréglages demandent 0 participation pour <%= Member.human_attribute_name(:salary_basket).downcase %>):
+
+- **Prorata selon le cycle de livraisons (par défaut)** – proportionnel aux livraisons du cycle de l'abonnement
+- **Prorata selon le cycle de livraisons le plus long** – proportionnel au cycle de livraisons le plus long, afin que les cycles plus courts demandent moins de participations
+- **Toujours le nombre annuel complet (sans prorata)** – applique toujours le nombre annuel complet, quelle que soit la date de début ou le nombre de livraisons
+- **Configuration avancée** – affiche l'éditeur [Liquid](https://shopify.github.io/liquid) pour définir vos propres règles (seuils, plafonds, exceptions par dépôt, début tardif)
 
 Valeur par défaut:
 

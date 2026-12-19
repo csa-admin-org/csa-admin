@@ -100,6 +100,52 @@ class OrganizationTest < ActiveSupport::TestCase
     assert_includes org.errors[:basket_price_extra_dynamic_pricing], "Liquid syntax error: 'if' tag was never closed"
   end
 
+  test "validates basket_price_extra_labels liquid syntax" do
+    org = organizations(:acme)
+    org.basket_price_extra_label_en = "{% if extra == 0 %}Base"
+
+    assert_not org.valid?
+    assert_includes org.errors[:basket_price_extra_label_en], "Liquid syntax error: 'if' tag was never closed"
+  end
+
+  test "validates basket_price_extra_label_details liquid syntax" do
+    org = organizations(:acme)
+    org.basket_price_extra_label_detail_en = "{% if extra != 0 %}{{ full_year_price }}"
+
+    assert_not org.valid?
+    assert_includes org.errors[:basket_price_extra_label_detail_en], "Liquid syntax error: 'if' tag was never closed"
+  end
+
+  test "detects activity_participations_demanded_logic preset ignoring whitespace" do
+    org = organizations(:acme)
+
+    org.activity_participations_demanded_logic = "  {% if member.salary_basket %}\r\n 0 \r\n{% else %}\r\n {{ membership.baskets | divided_by: membership.full_year_deliveries | times: membership.full_year_activity_participations | round }} \r\n{% endif %} "
+    assert_equal "pro_rata_cycle", org.activity_participations_demanded_logic_preset
+
+    org.activity_participations_demanded_logic = Organization.activity_participations_demanded_logic_presets["pro_rata_max_deliveries"]
+    assert_equal "pro_rata_max_deliveries", org.activity_participations_demanded_logic_preset
+
+    org.activity_participations_demanded_logic = Organization.activity_participations_demanded_logic_presets["full_year"]
+    assert_equal "full_year", org.activity_participations_demanded_logic_preset
+
+    org.activity_participations_demanded_logic = "{% if membership.baskets <= 10 %}0{% else %}{{ membership.full_year_activity_participations }}{% endif %}"
+    assert_equal "custom", org.activity_participations_demanded_logic_preset
+  end
+
+  test "detects default vs custom absences_included_logic ignoring whitespace" do
+    org = organizations(:acme)
+
+    org.absences_included_logic = "  {{ membership.baskets | divided_by: membership.full_year_deliveries | times: membership.full_year_absences_included | round }}\r\n"
+    assert org.absences_included_logic_default?
+    assert_not org.absences_included_logic_custom?
+    assert_not org.absences_included_advanced_open?
+
+    org.absences_included_logic = "{% if membership.started_fy_month > 4 %}0{% else %}{{ membership.full_year_absences_included }}{% endif %}"
+    assert_not org.absences_included_logic_default?
+    assert org.absences_included_logic_custom?
+    assert org.absences_included_advanced_open?
+  end
+
   test "validates maps style" do
     assert_equal %w[positron bright liberty dark fiord], Organization.map_styles
     assert_equal "positron", Organization.new.maps_style

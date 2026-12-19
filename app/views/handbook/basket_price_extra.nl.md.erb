@@ -13,13 +13,19 @@ Om de abonnementsprijs te verlagen, gebruik je liever de [prijsreductie](/handbo
 
 Zodra deze aanvullende functie is geactiveerd in [je instellingen](/settings), stellen [verschillende instellingen](/settings#basket_price_extra) je in staat om te configureren hoe deze extra's aan je leden worden gepresenteerd tijdens hun registratie of [lidmaatschapsvernieuwing](/handbook/membership_renewal).
 
-Na het kiezen van de titel van de extra en een uitleg tekst (optioneel), kun je vervolgens een lijst van extra's definiëren gescheiden door komma's, bijvoorbeeld:
+Na het kiezen van de titel van de extra en een uitlegtekst (optioneel), configureer je elke optie in de optietabel:
 
-~~~
-0.0, 1.0, 1.5, 3.0, 5.0
-~~~
+- **Bedrag** – het extra bedrag per <%= Basket.model_name.human.downcase %> (bijvoorbeeld `0`, `1`, `2`, `4`)
+- **Label** – laat leeg om het standaard geformatteerde label te gebruiken (basisprijs voor `0`, anders geformatteerd met je valuta en <%= Basket.model_name.human.downcase %>)
+- **Beschrijving** – vink "Jaartotaal tonen onder opties ongelijk aan nul" aan om het jaartotaal te tonen, of vul per optie een eigen beschrijving in
 
-Laat [Dynamische prijs](/settings#basket_price_extra) leeg, tenzij de gefactureerde extra moet veranderen met de <%= BasketSize.model_name.human.downcase %> of de aanvullingen. Staat het veld ingevuld, dan gebruiken de facturen het resultaat. Het bedrag dat het lid koos is alleen het startpunt.
+Een live voorbeeld onder de tabel laat direct zien hoe de opties op het inschrijfformulier verschijnen.
+
+### Geavanceerde configuratie {#advanced-liquid}
+
+Voor eigen formules of dynamische prijzen open je de sectie **Geavanceerde configuratie** in [de instellingen voor extra prijs](/settings#basket_price_extra).
+
+Laat **Dynamische prijs** leeg, tenzij de gefactureerde extra moet veranderen met de <%= BasketSize.model_name.human.downcase %> of de aanvullingen. Staat het veld ingevuld, dan gebruiken de facturen het resultaat. Het bedrag dat het lid koos is alleen het startpunt.
 
 Dynamische prijs gebruikt [Liquid](https://shopify.github.io/liquid). Deze objecten zijn beschikbaar:
 
@@ -31,7 +37,7 @@ Dynamische prijs gebruikt [Liquid](https://shopify.github.io/liquid). Deze objec
 - **`delivery_cycle_id`** – het id van de leveringscyclus van het lidmaatschap
 - **`delivery_cycle_deliveries_count`** – factureerbare leveringen voor die cyclus en die <%= BasketSize.model_name.human.downcase %>. Hetzelfde aantal als de schatting bij inschrijving. Gebruik dit wanneer een tweewekelijks lidmaatschap niet als een wekelijks mag worden gefactureerd.
 
-Vervolgens moet je definiëren hoe je extra's worden weergegeven, bijvoorbeeld met behulp van [Liquid syntax](https://shopify.github.io/liquid) als volgt:
+Je kunt labels en beschrijvingen ook rechtstreeks aanpassen met [Liquid-syntax](https://shopify.github.io/liquid), bijvoorbeeld:
 
 ~~~ liquid
 {% if extra == 0 %}

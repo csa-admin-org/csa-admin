@@ -483,6 +483,55 @@ class MembersHelperTest < ActionView::TestCase
     Struct.new(:city, :zip).new(city, zip)
   end
 
+  test "basket_prices_extra_collection renders cur-formatted defaults when label is blank" do
+    org(
+      currency_code: "EUR",
+      languages: %w[fr en],
+      basket_price_extras: [ 0.0, 4.0, -2.5 ],
+      basket_price_extra_labels: {},
+      basket_price_extra_label_details: {})
+
+    I18n.with_locale("fr") do
+      items = basket_prices_extra_collection(deliveries_counts: [ 40 ])
+      titles = items.map { |html, _| Nokogiri::HTML5.fragment(html).at_css(".choice-title").text }
+
+      assert_equal [ "- 2.50\u00A0€/panier", "Tarif de base", "+ 4.00\u00A0€/panier" ], titles
+    end
+
+    I18n.with_locale("en") do
+      items = basket_prices_extra_collection(deliveries_counts: [ 40 ])
+      titles = items.map { |html, _| Nokogiri::HTML5.fragment(html).at_css(".choice-title").text }
+
+      assert_equal [ "- €\u00A02.50/basket", "Base price", "+ €\u00A04.00/basket" ], titles
+    end
+  end
+
+  test "basket_prices_extra_collection falls back to default for non-overridden options and isolates locales" do
+    org(
+      currency_code: "CHF",
+      languages: %w[fr de],
+      basket_price_extras: [ 0.0, 2.0, 5.0 ],
+      basket_price_extra_labels: {
+        "fr" => "{% case extra %}\n{% when 5 %}Solidaire\n{% endcase %}",
+        "de" => ""
+      },
+      basket_price_extra_label_details: {})
+
+    I18n.with_locale("fr") do
+      items = basket_prices_extra_collection(deliveries_counts: [ 40 ])
+      titles = items.map { |html, _| Nokogiri::HTML5.fragment(html).at_css(".choice-title").text }
+
+      assert_equal [ "Tarif de base", "+ CHF\u00A02.00/panier", "Solidaire" ], titles
+    end
+
+    I18n.with_locale("de") do
+      items = basket_prices_extra_collection(deliveries_counts: [ 40 ])
+      titles = items.map { |html, _| Nokogiri::HTML5.fragment(html).at_css(".choice-title").text }
+
+      assert_equal [ "Basispreis", "+ CHF\u00A02.00/Anteil", "+ CHF\u00A05.00/Anteil" ], titles
+    end
+  end
+
   def create_delivery_cycle_without_start_year_deliveries(depots: Depot.kept.to_a)
     create_delivery_cycle(
       names: { en: "Early Season" },

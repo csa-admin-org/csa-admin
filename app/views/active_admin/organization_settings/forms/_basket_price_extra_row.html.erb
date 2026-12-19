@@ -1,0 +1,92 @@
+<tr class="bpe-editor-row" data-basket-price-extra-editor-target="row">
+  <td class="bpe-col-amount">
+    <input
+      type="number"
+      step="any"
+      autocomplete="off"
+      value="<%= row&.dig(:formatted_amount) || "" %>"
+      class="bpe-amount-input"
+      aria-label="<%= t("active_admin.organization_settings.basket_price_extra.amount_column", currency: currency_symbol(org.currency_code)) %>"
+      data-role="amount"
+      data-action="input->basket-price-extra-editor#onAmountChange"
+    >
+  </td>
+
+  <td class="bpe-col-label">
+    <div class="bpe-locale-fields">
+      <% locales.each do |locale| %>
+        <div class="bpe-locale-field">
+          <% if locales.many? %>
+            <span class="bpe-locale-tag"><%= locale.upcase %></span>
+          <% end %>
+
+          <% if label_structured[locale] %>
+            <input
+              type="text"
+              autocomplete="off"
+              value="<%= row&.dig(:labels, locale) || "" %>"
+              placeholder="<%= row ? I18n.with_locale(locale) { basket_price_extra_default_label(row[:amount], org: org) } : "" %>"
+              aria-label="<%= Organization.human_attribute_name(:basket_price_extra_label) %><%= locales.many? ? " (#{locale.upcase})" : "" %>"
+              data-role="label"
+              data-locale="<%= locale %>"
+              data-action="input->basket-price-extra-editor#onLabelChange"
+            >
+          <% else %>
+            <input
+              type="text"
+              autocomplete="off"
+              disabled
+              placeholder="<%= t("active_admin.organization_settings.basket_price_extra.managed_in_liquid") %>"
+              aria-label="<%= Organization.human_attribute_name(:basket_price_extra_label) %><%= locales.many? ? " (#{locale.upcase})" : "" %>"
+            >
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </td>
+
+  <td class="bpe-col-detail">
+    <div class="bpe-locale-fields">
+      <% locales.each do |locale| %>
+        <div class="bpe-locale-field">
+          <% if locales.many? %>
+            <span class="bpe-locale-tag"><%= locale.upcase %></span>
+          <% end %>
+
+          <% if detail_structured[locale] %>
+            <input
+              type="text"
+              autocomplete="off"
+              value="<%= row&.dig(:details, locale) || "" %>"
+              placeholder="<%= (row && show_yearly && row[:amount].positive?) ? yearly_placeholder : "" %>"
+              aria-label="<%= Organization.human_attribute_name(:basket_price_extra_label_detail) %><%= locales.many? ? " (#{locale.upcase})" : "" %>"
+              data-role="detail"
+              data-locale="<%= locale %>"
+              data-action="input->basket-price-extra-editor#onDetailChange"
+            >
+          <% else %>
+            <input
+              type="text"
+              autocomplete="off"
+              disabled
+              placeholder="<%= t("active_admin.organization_settings.basket_price_extra.managed_in_liquid") %>"
+              aria-label="<%= Organization.human_attribute_name(:basket_price_extra_label_detail) %><%= locales.many? ? " (#{locale.upcase})" : "" %>"
+            >
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </td>
+
+  <td class="bpe-col-actions">
+    <button
+      type="button"
+      class="bpe-remove-btn"
+      title="<%= t("active_admin.organization_settings.basket_price_extra.remove_option") %>"
+      aria-label="<%= t("active_admin.organization_settings.basket_price_extra.remove_option") %>"
+      data-action="click->basket-price-extra-editor#removeRow"
+    >
+      <%= icon("trash", class: "icon-4") %>
+    </button>
+  </td>
+</tr>

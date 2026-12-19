@@ -32,6 +32,18 @@ module Organization::AbsenceFeature
     def absences_included_logic_default = ABSENCES_INCLUDED_LOGIC_DEFAULT
   end
 
+  def absences_included_logic_default?
+    absences_included_logic.to_s.squish == ABSENCES_INCLUDED_LOGIC_DEFAULT.squish
+  end
+
+  def absences_included_logic_custom?
+    !absences_included_logic_default?
+  end
+
+  def absences_included_advanced_open?
+    absences_included_logic_custom? || errors[:absences_included_logic].any?
+  end
+
   def basket_shift_enabled?
     absences_billed? && basket_shifts_annually != 0
   end

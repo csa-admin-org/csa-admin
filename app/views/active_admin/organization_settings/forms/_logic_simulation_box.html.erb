@@ -1,0 +1,18 @@
+<%# locals: (simulation:, kind:) %>
+
+<div class="liquid-preview-box">
+  <div class="liquid-preview-header">
+    <span class="liquid-preview-title">
+      <%= icon("eye", class: "icon-4") %>
+      <span><%= t("active_admin.organization_settings.simulation.title") %></span>
+    </span>
+
+    <% if simulation[:fy] %>
+      <span class="liquid-preview-meta"><%= simulation[:fy] %></span>
+    <% end %>
+  </div>
+
+  <div class="liquid-sim-body" data-liquid-logic-target="simulation">
+    <%= render partial: "active_admin/organization_settings/forms/logic_simulation", locals: { simulation: simulation, kind: kind } %>
+  </div>
+</div>

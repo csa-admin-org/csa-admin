@@ -48,19 +48,22 @@ class ActivityParticipationDemanded
     end
   end
 
-  def initialize(membership)
+  def initialize(membership, logic: Current.org.activity_participations_demanded_logic)
     @membership = membership
-    liquid_logic = Current.org.activity_participations_demanded_logic
-    @liquid_template = Liquid::Template.parse(liquid_logic)
+    @strict_render = logic.is_a?(Liquid::Template)
+    @liquid_template = @strict_render ? logic : Liquid::Template.parse(logic)
   end
 
   def count
     return @membership.activity_participations_demanded_annually.to_i if @membership.force_activity_participations_demanded_annually?
 
-    @liquid_template.render(
+    context = {
       "member" => MemberDrop.new(@membership.member),
       "membership" => MembershipDrop.new(@membership),
-      "full_year_max_deliveries" => full_year_max_deliveries).to_i
+      "full_year_max_deliveries" => full_year_max_deliveries
+    }
+    rendered = @strict_render ? @liquid_template.render!(context) : @liquid_template.render(context)
+    rendered.to_i
   end
 
   private

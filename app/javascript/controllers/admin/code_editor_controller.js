@@ -93,9 +93,19 @@ export default class extends Controller {
     wrap.querySelector(".codejar-linenumbers")?.setAttribute("aria-hidden", "true")
 
     jar.onUpdate((code) => {
+      if (element.value === code) return
+
       element.value = code
+      element.dispatchEvent(new Event("input", { bubbles: true }))
       this.updatePreview()
     })
+
+    const onSync = () => {
+      if (editDiv.textContent !== element.value) {
+        jar.updateCode(element.value, false)
+      }
+    }
+    element.addEventListener("code-editor:sync", onSync)
 
     const editor = {
       jar,
@@ -103,7 +113,8 @@ export default class extends Controller {
       wrap,
       wasRequired,
       label: null,
-      onLabelClick: null
+      onLabelClick: null,
+      onSync
     }
     this.syncEditorAttributes(element, editor)
     this.editors.set(element, editor)
@@ -234,6 +245,9 @@ export default class extends Controller {
 
     if (editor.label && editor.onLabelClick) {
       editor.label.removeEventListener("click", editor.onLabelClick)
+    }
+    if (editor.onSync) {
+      element.removeEventListener("code-editor:sync", editor.onSync)
     }
     editor.jar.destroy()
     editor.wrap.remove()

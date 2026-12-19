@@ -126,4 +126,16 @@ module NumbersHelper
 
     number == number.to_i ? number.to_i : number
   end
+
+  def basket_price_extra_default_label(extra, org: Current.org)
+    extra = extra.to_f
+    if extra.zero?
+      I18n.t("organization.basket_price_extra_label.base_price")
+    else
+      sign = extra.positive? ? "+" : "-"
+      amount = cur(extra.abs, currency_code: org.currency_code).strip
+      basket = I18n.t("organization.basket_price_extra_label.basket")
+      "#{sign} #{amount}/#{basket}"
+    end
+  end
 end

@@ -66,6 +66,12 @@ Rails.application.routes.draw do
     get "settings/:section/edit" => "organizations#edit", as: :edit_organization
     get "settings/form_details_preview" => "organizations#form_details_preview",
       as: :form_details_preview_organization
+    post "settings/basket_price_extra_preview" => "organizations#basket_price_extra_preview",
+      as: :basket_price_extra_preview_organization
+    post "settings/activity_participations_demanded_preview" => "organizations#activity_participations_demanded_preview",
+      as: :activity_participations_demanded_preview_organization
+    post "settings/absences_included_preview" => "organizations#absences_included_preview",
+      as: :absences_included_preview_organization
     resource :organization, path: "settings", only: %i[show update]
 
     get "handbook/search" => "handbook_search#show", as: :handbook_search
