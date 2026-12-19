@@ -16,23 +16,10 @@ module BasketSize::Deliverability
   def delivered_on?(delivery)
     return true if always_deliverable?
 
-    date_cweek = delivery.date.cweek
-    date_cwyear = delivery.date.cwyear
-
-    # Use fiscal year to determine the reference years for cweek comparisons
-    # This handles cross-calendar-year fiscal years (e.g., April to March)
-    first_cweek_year = delivery.fiscal_year.beginning_of_year.year
-    last_cweek_year = delivery.fiscal_year.end_of_year.year
-
-    in_range_after_first = first_cweek.nil?
-      || date_cwyear > first_cweek_year
-      || (date_cwyear == first_cweek_year && date_cweek >= first_cweek)
-
-    in_range_before_last = last_cweek.nil?
-      || date_cwyear < last_cweek_year
-      || (date_cwyear == last_cweek_year && date_cweek <= last_cweek)
-
-    in_range_after_first && in_range_before_last
+    delivery.fiscal_year.covers_cweek?(
+      delivery.date,
+      first_cweek: first_cweek,
+      last_cweek: last_cweek)
   end
 
   def filter_deliveries(deliveries)

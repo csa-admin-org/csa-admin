@@ -249,13 +249,13 @@ ActiveAdmin.register DeliveryCycle do
             as: :select,
             collection: (1..53).to_a,
             include_blank: true,
-            hint: t("formtastic.hints.delivery_cycle.first_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}"),
+            hint: true,
             input_html: { data: { cweek_range_target: "firstCweek", action: "change->cweek-range#updateCheckboxState" } }
           f.input :last_cweek,
             as: :select,
             collection: (1..53).to_a,
             include_blank: true,
-            hint: t("formtastic.hints.delivery_cycle.last_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}"),
+            hint: true,
             input_html: { data: { cweek_range_target: "lastCweek", action: "change->cweek-range#updateCheckboxState" } }
         end
         f.input :exclude_cweek_range,

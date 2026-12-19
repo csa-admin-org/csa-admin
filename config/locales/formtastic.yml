@@ -320,18 +320,11 @@ _:
           _it: Permette di forzare un ciclo di consegna specifico per questa dimensione della parte. La scelta non verrà proposta ai soci durante la registrazione.
           _nl: Hiermee kan een specifieke leveringscyclus worden geforceerd voor deze deelgrootte. De keuze wordt niet aangeboden aan leden tijdens registratie.
         first_cweek:
-          cross_year:
-            _en: Optional. Week number based on the year at the start of the fiscal year.
-            _fr: Optionnel. Numéro de semaine basé sur l'année du début de l'année fiscale.
-            _de: Optional. Wochennummer basierend auf dem Jahr zu Beginn des Geschäftsjahres.
-            _it: Opzionale. Numero di settimana basato sull'anno all'inizio dell'anno fiscale.
-            _nl: Optioneel. Weeknummer gebaseerd op het jaar aan het begin van het boekjaar.
-          standard:
-            _en: Optional. Week number of the first delivery.
-            _fr: Optionnel. Numéro de semaine de la première livraison.
-            _de: Optional. Wochennummer der ersten Lieferung.
-            _it: Opzionale. Numero di settimana della prima consegna.
-            _nl: Optioneel. Weeknummer van de eerste levering.
+          _en: Optional. Week number of the first delivery.
+          _fr: Optionnel. Numéro de semaine de la première livraison.
+          _de: Optional. Wochennummer der ersten Lieferung.
+          _it: Opzionale. Numero di settimana della prima consegna.
+          _nl: Optioneel. Weeknummer van de eerste levering.
         form_detail:
           _en: Leave blank for the default text.
           _fr: Laisser blanc pour le texte par défaut.
@@ -339,18 +332,11 @@ _:
           _it: Lasciare vuoto per il testo predefinito.
           _nl: Laat leeg voor de standaardtekst.
         last_cweek:
-          cross_year:
-            _en: Optional. Week number based on the year at the end of the fiscal year.
-            _fr: Optionnel. Numéro de semaine basé sur l'année de la fin de l'année fiscale.
-            _de: Optional. Wochennummer basierend auf dem Jahr am Ende des Geschäftsjahres.
-            _it: Opzionale. Numero di settimana basato sull'anno alla fine dell'anno fiscale.
-            _nl: Optioneel. Weeknummer gebaseerd op het jaar aan het einde van het boekjaar.
-          standard:
-            _en: Optional. Week number of the last delivery.
-            _fr: Optionnel. Numéro de semaine de la dernière livraison.
-            _de: Optional. Wochennummer der letzten Lieferung.
-            _it: Opzionale. Numero di settimana dell'ultima consegna.
-            _nl: Optioneel. Weeknummer van de laatste levering.
+          _en: Optional. Week number of the last delivery.
+          _fr: Optionnel. Numéro de semaine de la dernière livraison.
+          _de: Optional. Wochennummer der letzten Lieferung.
+          _it: Opzionale. Numero di settimana dell'ultima consegna.
+          _nl: Optioneel. Weeknummer van de laatste levering.
         price:
           _en: All price changes are only valid for new memberships and are not applied retroactively.
           _fr: Tout changement de prix est uniquement valable pour les nouveaux abonnements et n'est pas rétroactivement appliqué.
@@ -560,18 +546,11 @@ _:
           _it: Escludere le consegne all'interno dell'intervallo di settimane anziché all'esterno.
           _nl: Leveringen binnen het weekbereik uitsluiten in plaats van erbuiten.
         first_cweek:
-          cross_year:
-            _en: Week number based on the year at the start of the fiscal year.
-            _fr: Numéro de semaine basé sur l'année du début de l'année fiscale.
-            _de: Wochennummer basierend auf dem Jahr zu Beginn des Geschäftsjahres.
-            _it: Numero di settimana basato sull'anno all'inizio dell'anno fiscale.
-            _nl: Weeknummer gebaseerd op het jaar aan het begin van het boekjaar.
-          standard:
-            _en: Week number of the first delivery.
-            _fr: Numéro de semaine de la première livraison.
-            _de: Wochennummer der ersten Lieferung.
-            _it: Numero di settimana della prima consegna.
-            _nl: Weeknummer van de eerste levering.
+          _en: Week number of the first delivery.
+          _fr: Numéro de semaine de la première livraison.
+          _de: Wochennummer der ersten Lieferung.
+          _it: Numero di settimana della prima consegna.
+          _nl: Weeknummer van de eerste levering.
         form_detail:
           _en: Leave blank for the default text.
           _fr: Laisser blanc pour le texte par défaut.
@@ -585,18 +564,11 @@ _:
           _it: Se presente, sostituisce il nome visualizzato nella fattura.
           _nl: Indien aanwezig, vervangt de naam die wordt weergegeven op de factuur.
         last_cweek:
-          cross_year:
-            _en: Week number based on the year at the end of the fiscal year.
-            _fr: Numéro de semaine basé sur l'année de la fin de l'année fiscale.
-            _de: Wochennummer basierend auf dem Jahr am Ende des Geschäftsjahres.
-            _it: Numero di settimana basato sull'anno alla fine dell'anno fiscale.
-            _nl: Weeknummer gebaseerd op het jaar aan het einde van het boekjaar.
-          standard:
-            _en: Week number of the last delivery.
-            _fr: Numéro de semaine de la dernière livraison.
-            _de: Wochennummer der letzten Lieferung.
-            _it: Numero di settimana dell'ultima consegna.
-            _nl: Weeknummer van de laatste levering.
+          _en: Week number of the last delivery.
+          _fr: Numéro de semaine de la dernière livraison.
+          _de: Wochennummer der letzten Lieferung.
+          _it: Numero di settimana dell'ultima consegna.
+          _nl: Weeknummer van de laatste levering.
         periods_intro:
           _en: Periods divide the fiscal year into segments with their own filtering rules. Each period applies to a range of months and can have its own delivery selection criteria.
           _fr: Les périodes divisent l'année fiscale en segments avec leurs propres règles de filtrage. Chaque période s'applique à une plage de mois et peut avoir ses propres critères de sélection des livraisons.

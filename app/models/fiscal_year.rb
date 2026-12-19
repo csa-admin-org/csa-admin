@@ -79,7 +79,48 @@ class FiscalYear
     min..max
   end
 
+  def cweek_year(cweek)
+    return year if standard?
+
+    cweek >= beginning_of_year.cweek ? beginning_of_year.year : end_of_year.year
+  end
+
+  def cweek_range(first_cweek, last_cweek)
+    first_year = cweek_year(first_cweek) if first_cweek
+    last_year = cweek_year(last_cweek) if last_cweek
+    if first_cweek && last_cweek && !standard? &&
+        cweek_key(last_year, last_cweek) < cweek_key(first_year, first_cweek) &&
+        (last_cweek < first_cweek || last_cweek == end_of_year.cweek)
+      last_year = end_of_year.year
+    end
+    [ first_year, last_year ]
+  end
+
+  def covers_cweek?(date, first_cweek:, last_cweek:, exclude_cweek_range: false)
+    return true if first_cweek.blank? && last_cweek.blank?
+
+    first_year, last_year = cweek_range(first_cweek, last_cweek)
+    key = cweek_key(date.cwyear, date.cweek)
+
+    if first_cweek.present? && last_cweek.present?
+      first_key = cweek_key(first_year, first_cweek)
+      last_key = cweek_key(last_year, last_cweek)
+      after_first = key >= first_key
+      before_last = key <= last_key
+      in_range = first_key > last_key ? (after_first || before_last) : (after_first && before_last)
+      exclude_cweek_range ? !in_range : in_range
+    elsif first_cweek.present?
+      key >= cweek_key(first_year, first_cweek)
+    else
+      key <= cweek_key(last_year, last_cweek)
+    end
+  end
+
   private
+
+  def cweek_key(year, cweek)
+    (year * 100) + cweek
+  end
 
   def months_diff
     if @date.month < @start_month

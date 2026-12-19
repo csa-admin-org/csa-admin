@@ -218,14 +218,17 @@ ActiveAdmin.register Member do
             icon: member.waiting? ? "clock" : "calendar-range" do
             div class: "panel-inset" do
               if notice = waiting_membership_action_notice(member)
-                para notice, class: waiting_membership_action_notice_class(member)
+                waiting_membership_notice(self, notice, tone: waiting_membership_action_notice_tone(member))
               end
               if member.waiting_price_reduction
                 if reason = member.waiting_price_reduction_skip_reason
                   # A missing or expired card is refused on the member form.
                   # Cap, depot, and a discarded program can still change after the save.
                   unless reason == :card
-                    para t("active_admin.resource.show.price_reduction_skipped", reason: t("price_reductions.skip_reasons.#{reason}")), class: "waiting-notice is-warning"
+                    waiting_membership_notice(
+                      self,
+                      t("active_admin.resource.show.price_reduction_skipped", reason: t("price_reductions.skip_reasons.#{reason}")),
+                      tone: :warning)
                   end
                 end
               end

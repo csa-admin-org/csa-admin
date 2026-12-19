@@ -100,12 +100,12 @@ ActiveAdmin.register BasketSize do
           as: :select,
           collection: (1..53).to_a,
           include_blank: true,
-          hint: t("formtastic.hints.basket_size.first_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}")
+          hint: true
         f.input :last_cweek,
           as: :select,
           collection: (1..53).to_a,
           include_blank: true,
-          hint: t("formtastic.hints.basket_size.last_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}")
+          hint: true
       end
     end
 

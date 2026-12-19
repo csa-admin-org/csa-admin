@@ -53,11 +53,21 @@ module ActiveAdmin::MembershipHelper
     end
   end
 
-  def waiting_membership_action_notice_class(member)
-    if member.validation_waiting_membership_blocked? || member.activation_waiting_membership_blocked?
-      "waiting-notice is-alert"
-    else
-      "waiting-notice"
+  def waiting_membership_action_notice_tone(member)
+    :alert if member.validation_waiting_membership_blocked? || member.activation_waiting_membership_blocked?
+  end
+
+  def waiting_membership_notice(arbre, message, tone: nil)
+    classes = [ "waiting-notice", ("is-#{tone}" if tone) ].compact.join(" ")
+    icon_name = { alert: "circle-alert", warning: "triangle-alert" }[tone]
+
+    arbre.para class: classes do
+      if icon_name
+        arbre.text_node icon(icon_name, class: "waiting-notice-icon", aria_hidden: true)
+        arbre.span message
+      else
+        arbre.text_node message
+      end
     end
   end
 

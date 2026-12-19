@@ -450,6 +450,164 @@ class DeliveryCycle::DeliveriesTest < ActiveSupport::TestCase
     assert_includes cycle.deliveries(2023), jan_1
   end
 
+  test "exclude_cweek_range 52-53 in cross-year Apr-Mar fiscal year keeps Apr-Dec and Jan-Mar deliveries" do
+    org(fiscal_year_start_month: 4)
+    travel_to "2026-04-01"
+    Current.reset
+
+    # FY 2026-27: 2026-04-01 (week 14) to 2027-03-31 (week 13)
+    # 2026 has 53 ISO weeks; 2027-01-01 has cwyear 2026, cweek 53.
+    dates = [
+      Date.new(2026, 4, 3),   # Fri, 2026-W14
+      Date.new(2026, 12, 11), # Fri, 2026-W50
+      Date.new(2026, 12, 18), # Fri, 2026-W51
+      Date.new(2026, 12, 25), # Fri, 2026-W52 (excluded)
+      Date.new(2026, 12, 29), # Tue, 2026-W53 (excluded)
+      Date.new(2027, 1, 1),   # Fri, 2026-W53 (excluded)
+      Date.new(2027, 1, 5),   # Tue, 2027-W01
+      Date.new(2027, 1, 8),   # Fri, 2027-W01
+      Date.new(2027, 3, 26)   # Fri, 2027-W12
+    ]
+    created = dates.map { |d| Delivery.create!(date: d) }
+
+    cycle = delivery_cycles(:all)
+    cycle.update!(wdays: [ 2, 5 ], first_cweek: 52, last_cweek: 53, exclude_cweek_range: true)
+
+    expected = [
+      Date.new(2026, 4, 3),
+      Date.new(2026, 12, 11),
+      Date.new(2026, 12, 18),
+      Date.new(2027, 1, 5),
+      Date.new(2027, 1, 8),
+      Date.new(2027, 3, 26)
+    ]
+    assert_equal expected, cycle.deliveries(2026).map(&:date)
+    assert_equal expected, created.select { |d| cycle.covers_cweek?(d.date) }.map(&:date)
+
+    # Also verify non-53-week year (FY 2025-26: 2025-12-26 is 2025-W52, 2025-12-29 is 2026-W01)
+    travel_to "2025-06-01"
+    Current.reset
+    dec_26 = Delivery.create!(date: Date.new(2025, 12, 26)) # Fri, 2025-W52
+    jan_2 = Delivery.create!(date: Date.new(2026, 1, 2))    # Fri, 2026-W01
+    assert_not_includes cycle.deliveries(2025), dec_26
+    assert_not cycle.covers_cweek?(dec_26.date)
+    assert_includes cycle.deliveries(2025), jan_2
+    assert cycle.covers_cweek?(jan_2.date)
+  ensure
+    Current.reset
+  end
+
+  test "cross-year May-Apr fiscal year with first_cweek 20 and last_cweek 19 excludes week 19 of start year" do
+    org(fiscal_year_start_month: 5)
+    travel_to "2027-05-01"
+    Current.reset
+
+    # FY 2027-28: 2027-05-01 (2027-W17) to 2028-04-30 (2028-W17)
+    # first_cweek: 20, last_cweek: 19 spans 2027-W20..2028-W19, so 2027-W19 must be excluded.
+    dates = [
+      Date.new(2027, 5, 5),   # Wed, 2027-W18 (excluded)
+      Date.new(2027, 5, 12),  # Wed, 2027-W19 (excluded)
+      Date.new(2027, 5, 19),  # Wed, 2027-W20 (included)
+      Date.new(2027, 12, 29), # Wed, 2027-W52 (included)
+      Date.new(2028, 1, 5),   # Wed, 2028-W01 (included)
+      Date.new(2028, 4, 26)   # Wed, 2028-W17 (included)
+    ]
+    created = dates.map { |d| Delivery.create!(date: d) }
+
+    cycle = delivery_cycles(:all)
+    cycle.update!(wdays: [ 3 ], first_cweek: 20, last_cweek: 19, exclude_cweek_range: false)
+
+    expected = [
+      Date.new(2027, 5, 19),
+      Date.new(2027, 12, 29),
+      Date.new(2028, 1, 5),
+      Date.new(2028, 4, 26)
+    ]
+    assert_equal expected, cycle.deliveries(2027).map(&:date)
+    assert_equal expected, created.select { |d| cycle.covers_cweek?(d.date) }.map(&:date)
+  ensure
+    Current.reset
+  end
+
+  test "cross-year fiscal year handles same-half, single-bound, wrapped, and boundary-week ranges" do
+    org(fiscal_year_start_month: 4)
+    # FY 2024-25: 2024-04-01 (2024-W14) to 2025-03-31 (2025-W14)
+    dates = [
+      Date.new(2024, 4, 1),   # 2024-W14 (start boundary)
+      Date.new(2024, 5, 13),  # 2024-W20
+      Date.new(2024, 7, 1),   # 2024-W27
+      Date.new(2024, 9, 30),  # 2024-W40
+      Date.new(2024, 11, 11), # 2024-W46
+      Date.new(2025, 1, 6),   # 2025-W02
+      Date.new(2025, 1, 27),  # 2025-W05
+      Date.new(2025, 3, 3),   # 2025-W10
+      Date.new(2025, 3, 31)   # 2025-W14 (end boundary)
+    ]
+    created = dates.map { |d| Delivery.find_by(date: d) || Delivery.create!(date: d) }
+    cycle = delivery_cycles(:mondays)
+
+    check = ->(expected_dates) {
+      actual = cycle.deliveries(2024).map(&:date) & dates
+      assert_equal expected_dates, actual
+      assert_equal expected_dates, created.select { |d| cycle.covers_cweek?(d.date) }.map(&:date)
+    }
+
+    # Same-half range in first calendar year (weeks 20..40)
+    cycle.update!(first_cweek: 20, last_cweek: 40, exclude_cweek_range: false)
+    check.call([ Date.new(2024, 5, 13), Date.new(2024, 7, 1), Date.new(2024, 9, 30) ])
+
+    cycle.update!(exclude_cweek_range: true)
+    check.call(dates - [ Date.new(2024, 5, 13), Date.new(2024, 7, 1), Date.new(2024, 9, 30) ])
+
+    # Same-half range in second calendar year (weeks 2..5)
+    cycle.update!(first_cweek: 2, last_cweek: 5, exclude_cweek_range: false)
+    check.call([ Date.new(2025, 1, 6), Date.new(2025, 1, 27) ])
+
+    cycle.update!(exclude_cweek_range: true)
+    check.call(dates - [ Date.new(2025, 1, 6), Date.new(2025, 1, 27) ])
+
+    # Single bound in second calendar year (first_cweek: 2)
+    cycle.update!(first_cweek: 2, last_cweek: nil, exclude_cweek_range: false)
+    check.call([ Date.new(2025, 1, 6), Date.new(2025, 1, 27), Date.new(2025, 3, 3), Date.new(2025, 3, 31) ])
+
+    # Single bound in first calendar year (last_cweek: 40)
+    cycle.update!(first_cweek: nil, last_cweek: 40, exclude_cweek_range: false)
+    check.call([ Date.new(2024, 4, 1), Date.new(2024, 5, 13), Date.new(2024, 7, 1), Date.new(2024, 9, 30) ])
+
+    # Boundary-week overlap: first_cweek: 10 (2025-W10), last_cweek: 14 (2025-W14)
+    cycle.update!(first_cweek: 10, last_cweek: 14, exclude_cweek_range: false)
+    check.call([ Date.new(2025, 3, 3), Date.new(2025, 3, 31) ])
+
+    # Range wrapping the FY boundary: first_cweek: 10 (2025-W10) .. last_cweek: 20 (2024-W20)
+    cycle.update!(first_cweek: 10, last_cweek: 20, exclude_cweek_range: false)
+    check.call([ Date.new(2024, 4, 1), Date.new(2024, 5, 13), Date.new(2025, 3, 3), Date.new(2025, 3, 31) ])
+
+    cycle.update!(exclude_cweek_range: true)
+    check.call(dates - [ Date.new(2024, 4, 1), Date.new(2024, 5, 13), Date.new(2025, 3, 3), Date.new(2025, 3, 31) ])
+  end
+
+  test "standard fiscal year handles wrapping cweek range across year boundary" do
+    dates = [
+      Date.new(2024, 1, 8),   # 2024-W02
+      Date.new(2024, 1, 22),  # 2024-W04
+      Date.new(2024, 11, 4),  # 2024-W45
+      Date.new(2024, 11, 11), # 2024-W46
+      Date.new(2024, 12, 30)  # 2025-W01 (ISO week-year boundary in FY 2024)
+    ]
+    created = dates.map { |d| Delivery.create!(date: d) }
+    cycle = delivery_cycles(:mondays)
+
+    cycle.update!(first_cweek: 46, last_cweek: 3, exclude_cweek_range: false)
+    expected_in = [ Date.new(2024, 1, 8), Date.new(2024, 11, 11), Date.new(2024, 12, 30) ]
+    assert_equal expected_in, cycle.deliveries(2024).map(&:date) & dates
+    assert_equal expected_in, created.select { |d| cycle.covers_cweek?(d.date) }.map(&:date)
+
+    cycle.update!(exclude_cweek_range: true)
+    expected_out = [ Date.new(2024, 1, 22), Date.new(2024, 11, 4) ]
+    assert_equal expected_out, cycle.deliveries(2024).map(&:date) & dates
+    assert_equal expected_out, created.select { |d| cycle.covers_cweek?(d.date) }.map(&:date)
+  end
+
   test "only Monday, in April, odd weeks, and even results" do
     cycle = delivery_cycles(:mondays)
 

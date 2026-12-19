@@ -163,6 +163,29 @@ class BasketSize::DeliverabilityTest < ActiveSupport::TestCase
     assert_not basket_size.delivered_on?(delivery_on(Date.new(2025, 1, 20)))
   end
 
+  test "delivered_on? with cross-year fiscal year and same-half range" do
+    org(fiscal_year_start_month: 4)
+    basket_size = basket_sizes(:small)
+    basket_size.update!(first_cweek: 20, last_cweek: 40)
+
+    assert_not basket_size.delivered_on?(delivery_on(Date.new(2024, 4, 15)))  # W16
+    assert basket_size.delivered_on?(delivery_on(Date.new(2024, 5, 13)))      # W20
+    assert basket_size.delivered_on?(delivery_on(Date.new(2024, 9, 30)))      # W40
+    assert_not basket_size.delivered_on?(delivery_on(Date.new(2024, 10, 7)))  # W41
+    assert_not basket_size.delivered_on?(delivery_on(Date.new(2025, 1, 6)))   # W02
+  end
+
+  test "delivered_on? with standard fiscal year wrapping cweek range" do
+    basket_size = basket_sizes(:small)
+    basket_size.update!(first_cweek: 46, last_cweek: 3)
+
+    assert basket_size.delivered_on?(delivery_on(Date.new(2024, 1, 8)))       # W02
+    assert_not basket_size.delivered_on?(delivery_on(Date.new(2024, 1, 22)))  # W04
+    assert_not basket_size.delivered_on?(delivery_on(Date.new(2024, 11, 4)))  # W45
+    assert basket_size.delivered_on?(delivery_on(Date.new(2024, 11, 11)))     # W46
+    assert basket_size.delivered_on?(delivery_on(Date.new(2024, 12, 30)))     # 2025-W01
+  end
+
   test "first_cweek validation" do
     basket_size = basket_sizes(:small)
 

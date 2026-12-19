@@ -420,6 +420,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "p.waiting-notice", text: /Activation will create a membership starting on/
+    assert_select "p.waiting-notice svg.waiting-notice-icon", count: 0
     assert_select "details.waiting-price-estimate:not([open]) summary .waiting-price-estimate-amount",
       text: ApplicationController.helpers.cur(expected.price)
   end
@@ -515,6 +516,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     get member_path(member)
 
     assert_response :success
+    assert_select "p.waiting-notice.is-alert svg.waiting-notice-icon"
     assert_select "p.waiting-notice.is-alert a[href='#{membership_path(membership)}']"
     assert_select "button[disabled]", text: /Activate/
     assert_select "button:not([disabled])", text: /Activate/, count: 0
@@ -614,6 +616,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     get member_path(member)
 
     assert_response :success
+    assert_select "p.waiting-notice.is-alert svg.waiting-notice-icon"
     assert_select "p.waiting-notice.is-alert a[href='#{membership_path(membership)}']"
     assert_select "button[disabled]", text: /Validate/
   end
