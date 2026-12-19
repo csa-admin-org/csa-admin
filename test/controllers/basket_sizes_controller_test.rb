@@ -54,4 +54,47 @@ class BasketSizesControllerTest < ActionDispatch::IntegrationTest
       "Custom copy",
       count: 0
   end
+
+  test "edit collapses availability section when weeks are blank" do
+    login admins(:super)
+    size = basket_sizes(:small)
+    size.update!(first_cweek: nil, last_cweek: nil)
+
+    get edit_basket_size_path(size)
+
+    assert_response :success
+    assert_select "fieldset.inputs.is-collapsible details.fieldset-details:not([open])" do
+      assert_select "summary.fieldset-title", text: "Availability"
+      assert_select ".fieldset-body .description", text: /Leave blank in most cases/
+    end
+    assert_select "summary", text: /Advanced/, count: 0
+  end
+
+  test "edit expands availability section when either week is set" do
+    login admins(:super)
+    size = basket_sizes(:small)
+
+    size.update!(first_cweek: 14, last_cweek: nil)
+    get edit_basket_size_path(size)
+    assert_response :success
+    assert_select "fieldset.inputs.is-collapsible details.fieldset-details[open]"
+
+    size.update!(first_cweek: nil, last_cweek: 52)
+    get edit_basket_size_path(size)
+    assert_response :success
+    assert_select "fieldset.inputs.is-collapsible details.fieldset-details[open]"
+  end
+
+  test "update reopens availability section on validation errors" do
+    login admins(:super)
+    size = basket_sizes(:small)
+
+    patch basket_size_path(size), params: {
+      basket_size: { first_cweek: 99 }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "fieldset.inputs.is-collapsible details.fieldset-details[open]"
+    assert_select "#basket_size_first_cweek_input .inline-errors"
+  end
 end

@@ -61,22 +61,6 @@ ActiveAdmin.register BasketSize do
       end
     end
 
-    f.inputs t("active_admin.resources.basket_size.edit.availability"), icon: "calendar-range" do
-      para t("active_admin.resources.basket_size.edit.availability_hint"), class: "description is-tight"
-      div class: "single-line" do
-        f.input :first_cweek,
-          as: :select,
-          collection: (1..53).to_a,
-          include_blank: true,
-          hint: t("formtastic.hints.basket_size.first_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}")
-        f.input :last_cweek,
-          as: :select,
-          collection: (1..53).to_a,
-          include_blank: true,
-          hint: t("formtastic.hints.basket_size.last_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}")
-      end
-    end
-
     f.inputs t("active_admin.resource.show.member_new_form"), icon: "form",
       action: handbook_icon_link("registration", anchor: "basket-sizes"),
       "data-controller" => "form-details-preview",
@@ -99,6 +83,30 @@ ActiveAdmin.register BasketSize do
       text_node form_details_preview_frame(
         "basket-size",
         form_details_preview_placeholders(form_details, :basket_size_details))
+    end
+
+    availability_collapsed =
+      f.object.always_deliverable? &&
+      f.object.errors[:first_cweek].none? &&
+      f.object.errors[:last_cweek].none?
+
+    f.inputs t("active_admin.resources.basket_size.edit.availability"),
+      icon: "calendar-range",
+      collapsible: true,
+      collapsed: availability_collapsed do
+      para t("active_admin.resources.basket_size.edit.availability_hint"), class: "description"
+      div class: "single-line" do
+        f.input :first_cweek,
+          as: :select,
+          collection: (1..53).to_a,
+          include_blank: true,
+          hint: t("formtastic.hints.basket_size.first_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}")
+        f.input :last_cweek,
+          as: :select,
+          collection: (1..53).to_a,
+          include_blank: true,
+          hint: t("formtastic.hints.basket_size.last_cweek.#{Current.fiscal_year.standard? ? 'standard' : 'cross_year'}")
+      end
     end
 
     f.actions

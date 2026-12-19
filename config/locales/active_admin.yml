@@ -3393,41 +3393,41 @@ _:
             _it: Disponibilità
             _nl: Beschikbaarheid
           availability_hint/bag:
-            _en: Bags created outside this week range will have their quantity set to 0 (complements only).
-            _fr: Les sacs créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).
-            _de: Taschen, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).
-            _it: Le borse create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).
-            _nl: Tassen die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).
+            _en: 'Leave blank in most cases: the delivery cycle already defines the deliveries. Only needed for special cases, such as a winter bag. Bags created outside this week range will have their quantity set to 0 (complements only).'
+            _fr: 'Laisser vide dans la plupart des cas: le cycle de livraisons définit déjà les livraisons. Utile uniquement pour des cas particuliers, comme un sac d''hiver. Les sacs créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).'
+            _de: 'Meistens leer lassen: Der Lieferzyklus legt die Lieferungen bereits fest. Nur für Sonderfälle nötig, z.B. eine Wintertasche. Taschen, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).'
+            _it: 'Lasciare vuoto nella maggior parte dei casi: il ciclo di consegne definisce già le consegne. Necessario solo per casi particolari, come una borsa invernale. Le borse create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).'
+            _nl: 'Meestal leeg laten: de leveringscyclus bepaalt de leveringen al. Alleen nodig voor speciale gevallen, zoals een wintertas. Tassen die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).'
           availability_hint/basket:
-            _en: Baskets created outside this week range will have their quantity set to 0 (complements only).
-            _fr: Les paniers créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).
-            _de: Körbe, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).
-            _it: Le ceste create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).
-            _nl: Manden die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).
+            _en: 'Leave blank in most cases: the delivery cycle already defines the deliveries. Only needed for special cases, such as a winter basket. Baskets created outside this week range will have their quantity set to 0 (complements only).'
+            _fr: 'Laisser vide dans la plupart des cas: le cycle de livraisons définit déjà les livraisons. Utile uniquement pour des cas particuliers, comme un panier d''hiver. Les paniers créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).'
+            _de: 'Meistens leer lassen: Der Lieferzyklus legt die Lieferungen bereits fest. Nur für Sonderfälle nötig, z.B. ein Winterkorb. Körbe, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).'
+            _it: 'Lasciare vuoto nella maggior parte dei casi: il ciclo di consegne definisce già le consegne. Necessario solo per casi particolari, come una cesta invernale. Le ceste create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).'
+            _nl: 'Meestal leeg laten: de leveringscyclus bepaalt de leveringen al. Alleen nodig voor speciale gevallen, zoals een wintermand. Manden die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).'
           availability_hint/cone:
-            _en: Cones created outside this week range will have their quantity set to 0 (complements only).
-            _fr: Les cornets créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).
-            _de: Tüten, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).
-            _it: I coni creati al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).
-            _nl: Zakken die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).
+            _en: 'Leave blank in most cases: the delivery cycle already defines the deliveries. Only needed for special cases, such as a winter cone. Cones created outside this week range will have their quantity set to 0 (complements only).'
+            _fr: 'Laisser vide dans la plupart des cas: le cycle de livraisons définit déjà les livraisons. Utile uniquement pour des cas particuliers, comme un cornet d''hiver. Les cornets créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).'
+            _de: 'Meistens leer lassen: Der Lieferzyklus legt die Lieferungen bereits fest. Nur für Sonderfälle nötig, z.B. eine Wintertüte. Tüten, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).'
+            _it: 'Lasciare vuoto nella maggior parte dei casi: il ciclo di consegne definisce già le consegne. Necessario solo per casi particolari, come un cono invernale. I coni creati al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).'
+            _nl: 'Meestal leeg laten: de leveringscyclus bepaalt de leveringen al. Alleen nodig voor speciale gevallen, zoals een winterzak. Zakken die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).'
           availability_hint/crate:
-            _en: Crates created outside this week range will have their quantity set to 0 (complements only).
-            _fr: Les cagettes créées en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).
-            _de: Kisten, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).
-            _it: Le cassette create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).
-            _nl: Kratten die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).
+            _en: 'Leave blank in most cases: the delivery cycle already defines the deliveries. Only needed for special cases, such as a winter crate. Crates created outside this week range will have their quantity set to 0 (complements only).'
+            _fr: 'Laisser vide dans la plupart des cas: le cycle de livraisons définit déjà les livraisons. Utile uniquement pour des cas particuliers, comme une cagette d''hiver. Les cagettes créées en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).'
+            _de: 'Meistens leer lassen: Der Lieferzyklus legt die Lieferungen bereits fest. Nur für Sonderfälle nötig, z.B. eine Winterkiste. Kisten, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).'
+            _it: 'Lasciare vuoto nella maggior parte dei casi: il ciclo di consegne definisce già le consegne. Necessario solo per casi particolari, come una cassetta invernale. Le cassette create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).'
+            _nl: 'Meestal leeg laten: de leveringscyclus bepaalt de leveringen al. Alleen nodig voor speciale gevallen, zoals een winterkrat. Kratten die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).'
           availability_hint/package:
-            _en: Packages created outside this week range will have their quantity set to 0 (complements only).
-            _fr: Les colis créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).
-            _de: Pakete, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).
-            _it: I pacchi creati al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).
-            _nl: Pakketten die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).
+            _en: 'Leave blank in most cases: the delivery cycle already defines the deliveries. Only needed for special cases, such as a winter package. Packages created outside this week range will have their quantity set to 0 (complements only).'
+            _fr: 'Laisser vide dans la plupart des cas: le cycle de livraisons définit déjà les livraisons. Utile uniquement pour des cas particuliers, comme un colis d''hiver. Les colis créés en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).'
+            _de: 'Meistens leer lassen: Der Lieferzyklus legt die Lieferungen bereits fest. Nur für Sonderfälle nötig, z.B. ein Winterpaket. Pakete, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).'
+            _it: 'Lasciare vuoto nella maggior parte dei casi: il ciclo di consegne definisce già le consegne. Necessario solo per casi particolari, come un pacco invernale. I pacchi creati al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).'
+            _nl: 'Meestal leeg laten: de leveringscyclus bepaalt de leveringen al. Alleen nodig voor speciale gevallen, zoals een winterpakket. Pakketten die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).'
           availability_hint/share:
-            _en: Shares created outside this week range will have their quantity set to 0 (complements only).
-            _fr: Les parts créées en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).
-            _de: Anteile, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).
-            _it: Le parti create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).
-            _nl: Delen die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).
+            _en: 'Leave blank in most cases: the delivery cycle already defines the deliveries. Only needed for special cases, such as a winter share. Shares created outside this week range will have their quantity set to 0 (complements only).'
+            _fr: 'Laisser vide dans la plupart des cas: le cycle de livraisons définit déjà les livraisons. Utile uniquement pour des cas particuliers, comme une part d''hiver. Les parts créées en dehors de cette plage de semaines auront leur quantité définie à 0 (compléments uniquement).'
+            _de: 'Meistens leer lassen: Der Lieferzyklus legt die Lieferungen bereits fest. Nur für Sonderfälle nötig, z.B. ein Winteranteil. Anteile, die ausserhalb dieses Wochenbereichs erstellt werden, haben ihre Menge auf 0 gesetzt (nur Zusätze).'
+            _it: 'Lasciare vuoto nella maggior parte dei casi: il ciclo di consegne definisce già le consegne. Necessario solo per casi particolari, come una parte invernale. Le parti create al di fuori di questo intervallo di settimane avranno la loro quantità impostata a 0 (solo aggiunte).'
+            _nl: 'Meestal leeg laten: de leveringscyclus bepaalt de leveringen al. Alleen nodig voor speciale gevallen, zoals een winterdeel. Delen die buiten dit weekbereik worden aangemaakt, krijgen hun aantal op 0 gezet (alleen aanvullingen).'
         new_model:
           _en: New %{model}
           _fr: Nouvelle %{model}

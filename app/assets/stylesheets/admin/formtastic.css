@@ -261,6 +261,82 @@
       opacity: 0.5;
     }
 
+    fieldset.inputs.is-collapsible {
+      padding: 0;
+    }
+
+    .fieldset-details {
+      interpolate-size: allow-keywords;
+    }
+
+    fieldset.inputs.is-collapsible > .fieldset-details > summary.fieldset-title {
+      position: static;
+      inset-inline: auto;
+      margin: 0;
+      padding: 0.75rem 1rem;
+      display: flex;
+      cursor: pointer;
+      list-style-type: none;
+      align-items: center;
+      gap: 0.5rem;
+      user-select: none;
+      border-radius: 0.5rem;
+      color: inherit;
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+      font-weight: 200;
+
+      &::marker,
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:hover {
+        background-color: var(--color-fill);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-green-600);
+        outline-offset: -2px;
+      }
+    }
+
+    fieldset.inputs.is-collapsible > .fieldset-details[open] > summary.fieldset-title {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .fieldset-chevron {
+      margin-inline-start: auto;
+      display: flex;
+      align-items: center;
+      color: var(--color-ink-muted);
+      transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    fieldset.inputs.is-collapsible
+      > .fieldset-details[open]
+      > summary.fieldset-title
+      .fieldset-chevron {
+      transform: rotate(90deg);
+    }
+
+    .fieldset-body {
+      padding: 1rem;
+
+      .panel-actions {
+        position: static;
+        margin: 0 0 0.5rem;
+        justify-content: flex-end;
+      }
+
+      > ol > .description:first-child {
+        margin-top: 0;
+        margin-bottom: 1rem;
+      }
+    }
+
     li.subtitle {
       margin-top: 2rem;
       margin-bottom: 1rem;
