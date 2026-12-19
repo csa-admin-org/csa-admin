@@ -612,4 +612,14 @@ class Members::MembersTest < ApplicationSystemTestCase
     assert_equal farm_id, member.waiting_depot_id
     assert_equal mondays_id, member.waiting_delivery_cycle_id
   end
+
+  test "formats EUR prices with trailing euro sign in German member registration" do
+    german_org(annual_fee_support_member_only: true)
+
+    visit "/new"
+
+    assert_text "30 €"
+    assert_no_text "€ 30"
+    assert_text /\d+ € \(\d+\.\d{2} x \d+/
+  end
 end

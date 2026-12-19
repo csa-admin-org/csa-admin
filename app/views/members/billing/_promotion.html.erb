@@ -5,7 +5,7 @@
     <span class="price-label"><%= redemption.public_name %></span>
 
     <span class="price-value">
-      <%= cur(-redemption.benefit_amount) %>
+      <%= cur(-redemption.benefit_amount, unit: false) %>
     </span>
   </li>
 <% end %>

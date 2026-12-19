@@ -138,13 +138,13 @@ ActiveAdmin.register Invoice do
       if Array(params.dig(:q, :entity_type_in)).include?("Membership") && feature?("annual_fee")
         div number_line(Membership.model_name.human(count: 2), cur(all.sum(:memberships_amount), unit: false), bold: false)
         div number_line(t("billing.annual_fees"), cur(all.sum(:annual_fee), unit: false), bold: false)
-        div number_line(t(".amount"), cur(all.sum(:amount)), border_top: true)
+        div number_line(t(".amount"), cur(all.sum(:amount), unit: :prefix), border_top: true)
       elsif params[:scope].in? [ "open", "all", "closed", nil ]
         div number_line(t("billing.scope.paid"), cur(all.not_canceled.sum(:paid_amount), unit: false), bold: false)
         amount = all.not_canceled.sum("amount - paid_amount")
         title = amount >= 0 ? t("billing.scope.missing") : t(".overpaid")
         div number_line(title, cur(amount, unit: false), bold: false)
-        div number_line(t(".amount"), cur(all.not_canceled.sum(:amount)), border_top: true)
+        div number_line(t(".amount"), cur(all.not_canceled.sum(:amount), unit: :prefix), border_top: true)
       else
         div number_line(t(".amount"), cur(all.sum(:amount)))
       end

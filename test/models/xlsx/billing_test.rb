@@ -36,8 +36,23 @@ class XLSX::BillingTest < ActiveSupport::TestCase
     row = sheet.sheet_data.rows.compact.find { |cells| cells[0]&.value&.include?(basket_sizes(:small).name) }
 
     assert_equal 10.125, row[1].value
-    assert_equal "[\$€] #,##0.000;[\$€] -#,##0.000", row[1].number_format.format_code
-    assert_equal "[\$€] #,##0.00;[\$€] -#,##0.00", row[2].number_format.format_code
+    assert_equal "[\$€] #,##0.000;-[\$€] #,##0.000", row[1].number_format.format_code
+    assert_equal "[\$€] #,##0.00;-[\$€] #,##0.00", row[2].number_format.format_code
+
+    I18n.with_locale(:de) do
+      de_sheet = workbook_for.worksheets.first
+      de_row = de_sheet.sheet_data.rows.compact.find { |cells| cells[0]&.value&.include?(basket_sizes(:small).name) }
+
+      assert_equal "#,##0.000 [\$€];-#,##0.000 [\$€]", de_row[1].number_format.format_code
+      assert_equal "#,##0.00 [\$€];-#,##0.00 [\$€]", de_row[2].number_format.format_code
+    end
+
+    I18n.with_locale(:nl) do
+      nl_sheet = workbook_for.worksheets.first
+      nl_row = nl_sheet.sheet_data.rows.compact.find { |cells| cells[0]&.value&.include?(basket_sizes(:small).name) }
+
+      assert_equal "[\$€] #,##0.00;[\$€] -#,##0.00", nl_row[2].number_format.format_code
+    end
   end
 
   test "includes VAT, price reductions, previsional invoicing, cross-year invoices, and filename" do

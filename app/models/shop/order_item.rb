@@ -68,7 +68,7 @@ module Shop
     end
 
     def priced_quantity
-      price = cur(item_price, format: "%n")
+      price = cur(item_price, unit: false)
       if product_variant.kg?
         "#{I18n.t("units.kg_quantity", quantity: shop_quantity(quantity))} x #{price}/#{I18n.t("units.kg.flex")}"
       else

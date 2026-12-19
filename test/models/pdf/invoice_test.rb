@@ -935,4 +935,28 @@ class PDF::InvoiceTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "Germany invoice with VAT uses suffix euro sign in VAT footnote" do
+    travel_to "2024-01-01"
+    german_org(
+      features: Current.org.features | [ :vat ],
+      vat_number: "DE123456789",
+      vat_membership_rate: 7.0,
+      vat_activity_rate: 7.0,
+      vat_shop_rate: 7.0)
+    members(:john).update!(language: "de", country_code: "DE")
+    invoice = create_invoice(
+      entity: activity_participations(:john_harvest),
+      currency_code: "EUR")
+    pdf_strings = save_pdf_and_return_strings(invoice)
+
+    assert_contains pdf_strings, [
+      "Beschreibung", "Betrag (€)",
+      "Nicht geleisteter ½ Tag vom 1. Juli 2024 (2 teilnehmer)", "100.00",
+      "Gesamt", "* 100.00",
+      "* inkl. MwSt., 93.46\u00A0€ exkl. MwSt., 6.54\u00A0€ MwSt. (7.0%)",
+      "MwSt. Nr. DE123456789"
+    ]
+    assert_contains pdf_strings, [ "Betrag", "EUR 100.00" ]
+  end
 end

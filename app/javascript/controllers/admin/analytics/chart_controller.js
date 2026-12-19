@@ -488,14 +488,19 @@ export default class extends Controller {
     const fixed = absolute.toFixed(digits)
     const [integer, fraction] = fixed.split(".")
     const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, delimiter)
-    let number = digits > 0 ? `${grouped}${separator}${fraction}` : grouped
-    if (Number(value) < 0) number = `-${number}`
+    const isNegative = Number(value) < 0
+    const number = digits > 0 ? `${grouped}${separator}${fraction}` : grouped
 
-    if (percentage) return `${number}%`
-    if (!currency) return number
+    if (percentage) return `${isNegative ? "-" : ""}${number}%`
+    if (!currency) return `${isNegative ? "-" : ""}${number}`
 
     const unit = this.currencyUnit(options.currencyCode)
-    return unit ? `${unit}${NBSP}${number}` : number
+    if (!unit) return `${isNegative ? "-" : ""}${number}`
+
+    const format = isNegative
+      ? options.currencyNegativeFormat || `%u${NBSP}-%n`
+      : options.currencyFormat || `%u${NBSP}%n`
+    return format.replace("%u", unit).replace("%n", number)
   }
 
   currencyUnit(code) {

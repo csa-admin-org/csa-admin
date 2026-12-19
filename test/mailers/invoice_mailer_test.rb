@@ -313,4 +313,23 @@ class InvoiceMailerTest < ActionMailer::TestCase
 
     assert_equal "Reminder #2 😬", mail.subject
   end
+
+  test "created_email (partially paid, German EUR)" do
+    travel_to "2024-01-01"
+    german_org
+    template = mail_templates(:invoice_created)
+    invoice = invoices(:annual_fee)
+    invoice.update!(currency_code: "EUR")
+    invoice.member.update!(language: "de", country_code: "DE")
+    Payment.create!(invoice: invoice, amount: 11, date: Date.yesterday, currency_code: "EUR")
+    invoice.reload
+
+    mail = InvoiceMailer.with(
+      template: template,
+      invoice: invoice,
+    ).created_email
+
+    body = mail.html_part.body.to_s
+    assert_includes body, "19.00\u00A0€"
+  end
 end

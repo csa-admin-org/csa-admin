@@ -126,4 +126,26 @@ class Members::BillingTest < ApplicationSystemTestCase
       assert_no_text "John Doe"
     end
   end
+
+  test "formats EUR amounts with suffix in German billing while keeping prefix on breakdown totals" do
+    travel_to "2024-05-01"
+    german_org
+    member = members(:john)
+    member.update!(language: "de", country_code: "DE")
+    invoice = invoices(:other_closed)
+    invoice.update_columns(currency_code: "EUR")
+    Payment.where(member: member).update_all(currency_code: "EUR")
+    create_payment(amount: 42, member: member, currency_code: "EUR")
+
+    sign_in(member)
+    visit "/billing"
+
+    assert_text "Guthaben 42.00 €"
+    assert_text "Jahresbeitrag 30.00 €"
+    assert_text "€ 200.00"
+    assert_text "Bereits in Rechnung gestellt - 0.00"
+    assert_text "Noch zu verrechnen € 200.00"
+    assert_text "01.05.24 Einzahlung ohne Referenz -42.00 €"
+    assert_text "01.04.24 Rechnung ##{invoice.id} (Andere) 10.00 €"
+  end
 end

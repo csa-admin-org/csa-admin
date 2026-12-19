@@ -363,4 +363,23 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".panel-actions a.export-link", text: "XLSX"
     assert_select ".panel-actions a.export-link", text: "PDF"
   end
+
+  test "billing panel keeps prefix currency symbol on German EUR total rows for digit alignment" do
+    travel_to "2024-05-01"
+    german_org
+    admins(:super).update!(language: "de")
+    login admins(:super)
+
+    get root_path
+
+    assert_response :success
+    totals = InvoiceTotal.all(Current.fiscal_year)
+    projected_total = totals[-1].price
+    payment_total = PaymentTotal.all(Current.fiscal_year).last.price
+
+    assert_select ".data-table-invoice-total tr:last-child td.col-num",
+      text: "€\u00A0#{format("%.2f", projected_total)}"
+    assert_select ".data-table-total tr:last-child td.col-num",
+      text: "€\u00A0#{format("%.2f", payment_total)}"
+  end
 end

@@ -43,7 +43,7 @@
 
         <li class="price-total">
           <span class="price-total-mark">
-            <%= cur(@pledge.total_membership_price, format: "%u %n") %>
+            <%= cur(@pledge.total_membership_price, unit: :prefix) %>
           </span>
         </li>
 
@@ -54,7 +54,7 @@
                 <%= t("billing.year_division.x#{membership.billing_year_division}") %>:
               </span>
 
-              <%= cur(@pledge.total_membership_price / membership.billing_year_division.to_f, format: "%u %n") %>
+              <%= cur(@pledge.total_membership_price / membership.billing_year_division.to_f, unit: :prefix) %>
             </span>
           </li>
         <% end %>

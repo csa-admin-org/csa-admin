@@ -30,7 +30,7 @@ class PaymentTotal
       overpaid = @invoices.overpaid.sum("paid_amount - amount")
       if overpaid.positive?
         link = link_to_invoices(
-          I18n.t("billing.scope.overpaid_amount", amount: cur(overpaid, format: "%n")).html_safe,
+          I18n.t("billing.scope.overpaid_amount", amount: cur(overpaid, unit: false)).html_safe,
           scope: :closed,
           q: {
             amount_gt: 0,

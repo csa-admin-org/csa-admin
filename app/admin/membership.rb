@@ -146,7 +146,7 @@ ActiveAdmin.register Membership do
         div do
           div number_line(t(".invoices_done"), cur(invoiced, unit: false), bold: false)
           div number_line(t(".invoices_remaining"), cur(missing, unit: false), bold: false)
-          div number_line(t(".total"), cur(total), border_top: true)
+          div number_line(t(".total"), cur(total, unit: :prefix), border_top: true)
         end
         if authorized?(:future_billing, Membership) && missing.positive?
           future_only = all.minimum(:started_on).future?
@@ -198,7 +198,7 @@ ActiveAdmin.register Membership do
           sum = baskets.where("price_extra < 0").sum("quantity * price_extra")
           span cur(sum, unit: false), class: "tabular-nums"
         end
-        div number_line(t(".amount"), cur(total), border_top: true)
+        div number_line(t(".amount"), cur(total, unit: :prefix), border_top: true)
       else
         div number_line(t(".amount"), cur(total))
       end

@@ -724,11 +724,12 @@ module MembersHelper
 
   def deliveries_based_price_info(price, counts = billable_deliveries_counts)
     if counts.many?
-      range = [
-        counts.min * price,
-        counts.max * price
-      ].map { |p| price_info(p, format: "%n") }
-      cur(range.compact.join("-"))
+      prices = [ counts.min * price, counts.max * price ].select(&:positive?)
+      if prices.many?
+        cur_range(*prices.map { |p| price_info(p, unit: false) })
+      elsif prices.one?
+        price_info(prices.first)
+      end
     else
       price_info(counts.first.to_i * price)
     end

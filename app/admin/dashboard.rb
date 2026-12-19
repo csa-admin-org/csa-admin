@@ -127,7 +127,7 @@ ActiveAdmin.register_page "Dashboard" do
                     tr class: "dotted-row" do
                       td total.title
                       td class: "text-right tabular-nums col-num" do
-                        previsional_details(self, total.price, total.try(:previsional_amounts_by_month), unit: is_total)
+                        previsional_details(self, total.price, total.try(:previsional_amounts_by_month), unit: is_total && :prefix)
                       end
                     end
                   end
@@ -145,7 +145,7 @@ ActiveAdmin.register_page "Dashboard" do
                     tr class: "dotted-row" do
                       td total.title
                       td class: "text-right tabular-nums col-num" do
-                       cur(total.price, unit: is_total)
+                       cur(total.price, unit: is_total && :prefix)
                       end
                     end
                   end

@@ -455,6 +455,24 @@ class MembersHelperTest < ActionView::TestCase
     assert_not_includes html, "href"
   end
 
+  test "deliveries_based_price_info formats single and range prices per currency and locale" do
+    assert_equal "CHF\u00A0748", deliveries_based_price_info(22, [ 34 ])
+    assert_equal "CHF\u00A0748-946", deliveries_based_price_info(22, [ 34, 43 ])
+
+    org(currency_code: "EUR")
+
+    I18n.with_locale(:de) do
+      assert_equal "748\u00A0€", deliveries_based_price_info(22, [ 34 ])
+      assert_equal "748-946\u00A0€", deliveries_based_price_info(22, [ 34, 43 ])
+      assert_equal "748\u00A0€", deliveries_based_price_info(22, [ 0, 34 ])
+    end
+
+    I18n.with_locale(:nl) do
+      assert_equal "€\u00A0748", deliveries_based_price_info(22, [ 34 ])
+      assert_equal "€\u00A0748-946", deliveries_based_price_info(22, [ 34, 43 ])
+    end
+  end
+
   private
 
   def icon(*)

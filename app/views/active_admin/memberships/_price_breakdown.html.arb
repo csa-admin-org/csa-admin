@@ -67,6 +67,6 @@ attributes_table_for(membership) do
     }
   end
   row(:price, class: "row-rule font-bold tabular-nums") {
-    cur(membership.price, format: "%u %n")
+    cur(membership.price, unit: :prefix)
   }
 end

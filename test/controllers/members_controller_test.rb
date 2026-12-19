@@ -397,7 +397,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "details.waiting-price-estimate:not([open])" do
       assert_select "summary .waiting-price-estimate-label", text: "Estimated total"
       assert_select "summary .waiting-price-estimate-amount",
-        text: ApplicationController.helpers.cur(expected.price, format: "%u %n")
+        text: ApplicationController.helpers.cur(expected.price)
       assert_select ".waiting-price-estimate-breakdown.full-table .attributes-table" do
         assert_select "tr", text: /Baskets/
         assert_select "tr", text: /Complement/
@@ -421,7 +421,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "p.waiting-notice", text: /Activation will create a membership starting on/
     assert_select "details.waiting-price-estimate:not([open]) summary .waiting-price-estimate-amount",
-      text: ApplicationController.helpers.cur(expected.price, format: "%u %n")
+      text: ApplicationController.helpers.cur(expected.price)
   end
 
   test "show hides estimated membership price for salary basket member or zero deliverable baskets" do

@@ -49,6 +49,32 @@ class Analytics::ChartTest < ActiveSupport::TestCase
     assert_nil panel.config.dig(:options, :shareTotals)
   end
 
+  test "serializes locale-aware currency formats" do
+    panel = chart.line("prices", "Prices", "receipt-text", [ [ "Avg", [ 10 ] ] ], currency: true)
+    assert_equal "%u\u00A0%n", panel.config.dig(:options, :currencyFormat)
+    assert_equal "%u\u00A0-%n", panel.config.dig(:options, :currencyNegativeFormat)
+
+    org(currency_code: "EUR")
+
+    I18n.with_locale(:de) do
+      de_panel = chart.line("prices", "Prices", "receipt-text", [ [ "Avg", [ 10 ] ] ], currency: true)
+      assert_equal "%n\u00A0%u", de_panel.config.dig(:options, :currencyFormat)
+      assert_equal "-%n\u00A0%u", de_panel.config.dig(:options, :currencyNegativeFormat)
+    end
+
+    I18n.with_locale(:nl) do
+      nl_panel = chart.line("prices", "Prices", "receipt-text", [ [ "Avg", [ 10 ] ] ], currency: true)
+      assert_equal "%u\u00A0%n", nl_panel.config.dig(:options, :currencyFormat)
+      assert_equal "%u\u00A0-%n", nl_panel.config.dig(:options, :currencyNegativeFormat)
+    end
+
+    I18n.with_locale(:en) do
+      en_panel = chart.line("prices", "Prices", "receipt-text", [ [ "Avg", [ 10 ] ] ], currency: true)
+      assert_equal "%u\u00A0%n", en_panel.config.dig(:options, :currencyFormat)
+      assert_equal "-%u\u00A0%n", en_panel.config.dig(:options, :currencyNegativeFormat)
+    end
+  end
+
   private
 
   def chart

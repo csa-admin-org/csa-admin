@@ -169,7 +169,7 @@ ActiveAdmin.register BasketContent do
         end
         div class: "bc-producer-total is-total" do
           span t(".total"), class: "bc-producer-total-name"
-          span cur(rows.sum(&:price)), class: "bc-producer-total-price"
+          span cur(rows.sum(&:price), unit: :prefix), class: "bc-producer-total-price"
         end
       end
     end

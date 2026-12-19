@@ -150,7 +150,9 @@ module XLSX
       decimals = "0" * precision
       number = precision.positive? ? "#,##0.#{decimals}" : "#,##0"
       token = "[\$#{currency_symbol}]"
-      "#{token} #{number};#{token} -#{number}"
+      positive = currency_format.sub("%u", token).sub("%n", number).tr(NumbersHelper::NBSP, " ")
+      negative = currency_negative_format.sub("%u", token).sub("%n", number).tr(NumbersHelper::NBSP, " ")
+      "#{positive};#{negative}"
     end
 
     def quantity_format(precision = 3)

@@ -71,7 +71,7 @@ module ActiveAdmin::MembershipHelper
     arbre.details class: "arrow-details waiting-price-estimate" do
       arbre.summary class: "waiting-price-estimate-summary" do
         arbre.span t("active_admin.resource.show.membership_estimated_price"), class: "waiting-price-estimate-label"
-        arbre.span cur(membership.price, format: "%u %n"), class: "waiting-price-estimate-amount tabular-nums"
+        arbre.span cur(membership.price), class: "waiting-price-estimate-amount tabular-nums"
       end
       arbre.div class: "waiting-price-estimate-breakdown full-table" do
         arbre.render "active_admin/memberships/price_breakdown", membership: membership

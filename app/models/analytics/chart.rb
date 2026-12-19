@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Analytics::Chart
+  include NumbersHelper
+
   Panel = Data.define(:id, :title, :icon, :config)
 
   def initialize(page)
@@ -124,6 +126,8 @@ class Analytics::Chart
       defaultYearIndex: @page.default_year_index,
       openYearIndex: @page.open_year_index,
       currencyCode: Current.org.currency_code,
+      currencyFormat: currency_format,
+      currencyNegativeFormat: currency_negative_format,
       numberDelimiter: I18n.t("number.format.delimiter"),
       numberSeparator: I18n.t("number.format.separator"),
       layout: { padding: { top: 8, bottom: 4, left: 0, right: 4 } },

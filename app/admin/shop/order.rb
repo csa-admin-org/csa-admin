@@ -106,7 +106,7 @@ ActiveAdmin.register Shop::Order do
       if params[:scope].in? [ "invoiced", nil ]
         div number_line(t("billing.scope.paid"), cur(totals[:paid], unit: false), bold: false)
         div number_line(t("billing.scope.missing"), cur(totals[:missing], unit: false), bold: false)
-        div number_line(t(".amount"), cur(totals[:amount]), border_top: true)
+        div number_line(t(".amount"), cur(totals[:amount], unit: :prefix), border_top: true)
       else
         div number_line(t(".amount"), cur(totals[:amount]))
       end

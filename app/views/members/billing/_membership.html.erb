@@ -25,7 +25,7 @@
 
       <li class="price-total">
         <span class="price-total-mark">
-          <%= cur(membership.price, format: "%u %n") %>
+          <%= cur(membership.price, unit: :prefix) %>
         </span>
       </li>
 
@@ -36,7 +36,7 @@
 
         <span class="price-col">
           <span class="price-value">
-            <%= cur(membership.invoices_amount, format: "- %n") %>
+            <%= cur(membership.invoices_amount, unit: false, format: "- %n") %>
           </span>
         </span>
       </li>
@@ -48,7 +48,7 @@
 
         <span class="price-col">
           <span class="price-remaining">
-            <%= cur(membership.missing_invoices_amount, format: "%u %n") %>
+            <%= cur(membership.missing_invoices_amount, unit: :prefix) %>
           </span>
         </span>
       </li>

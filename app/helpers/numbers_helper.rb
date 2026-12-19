@@ -4,6 +4,7 @@ module NumbersHelper
   include ActiveSupport::NumberHelper
 
   NBSP = "\u00A0"
+  EUR_SUFFIX_LOCALES = %w[de fr it].freeze
 
   def currency_symbol(currency_code = nil)
     currency_code ||= Current.org.currency_code
@@ -14,26 +15,62 @@ module NumbersHelper
     end
   end
 
+  def currency_unit_suffix?(currency_code = nil, locale: I18n.locale)
+    code = (currency_code || Current.org.currency_code).to_s
+    code == "EUR" && EUR_SUFFIX_LOCALES.include?(locale.to_s)
+  end
+
+  def currency_format(currency_code = nil, locale: I18n.locale, prefix: false)
+    if !prefix && currency_unit_suffix?(currency_code, locale: locale)
+      "%n#{NBSP}%u"
+    else
+      "%u#{NBSP}%n"
+    end
+  end
+
+  def currency_negative_format(currency_code = nil, locale: I18n.locale, prefix: false)
+    code = (currency_code || Current.org.currency_code).to_s
+    if !prefix && currency_unit_suffix?(code, locale: locale)
+      "-%n#{NBSP}%u"
+    elsif code == "EUR" && locale.to_s == "en"
+      "-%u#{NBSP}%n"
+    else
+      "%u#{NBSP}-%n"
+    end
+  end
+
   def ccur(object, attr, **options)
     cur(object.public_send(attr), currency_code: object.currency_code, **options)
   end
 
   def cur(amount, unit: true, currency_code: nil, **options)
     amount ||= 0
-    options[:unit] = unit ? currency_symbol(currency_code) : ""
+    code = currency_code || Current.org.currency_code
+    options[:unit] = unit ? currency_symbol(code) : ""
     options[:format] ||=
       if unit
-        "%u#{NBSP}%n"
+        currency_format(code, prefix: unit == :prefix)
       else
         "%n"
       end
     options[:negative_format] ||=
       if unit
-        "%u#{NBSP}-%n"
+        currency_negative_format(code, prefix: unit == :prefix)
       else
         "-%n"
       end
     number_to_currency(amount, **options)
+  end
+
+  def cur_range(min, max, unit: true, currency_code: nil, **options)
+    min_str = min.is_a?(String) ? min : cur(min, unit: false, **options)
+    max_str = max.is_a?(String) ? max : cur(max, unit: false, **options)
+    range = "#{min_str}-#{max_str}"
+    return range unless unit
+
+    code = currency_code || Current.org.currency_code
+    format = options[:format] || currency_format(code, prefix: unit == :prefix)
+    format.sub("%u", currency_symbol(code)).sub("%n", range)
   end
 
   def kg(amount)
