@@ -307,4 +307,98 @@ class MembershipRenewalTest < ActiveSupport::TestCase
     assert_equal 9, renewed_membership.alternate_depot_price
     assert_equal delivery_cycles(:thursdays).id, renewed_membership.alternate_delivery_cycle_id
   end
+
+  test "rejects a delivery cycle not linked to the chosen depot" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays), delivery_cycles(:all) ])
+    Current.reset
+    membership = memberships(:jane)
+    attrs = { depot_id: farm_id, delivery_cycle_id: thursdays_id }
+
+    candidate = membership.dup
+    assert_not MembershipRenewal.new(membership).validate_delivery_cycle(candidate, attrs)
+    assert candidate.errors.added?(:delivery_cycle_id, :not_available_for_depot)
+
+    error = assert_raises(ActiveRecord::RecordInvalid) do
+      MembershipRenewal.new(membership).renew!(attrs)
+    end
+    assert error.record.errors.added?(:delivery_cycle_id, :not_available_for_depot)
+  end
+
+  test "allows keeping an unchanged admin-assigned delivery cycle not linked to the depot" do
+    admin_cycle = create_delivery_cycle(
+      names: { en: "Special" },
+      wdays: [ 1 ],
+      depots: [ depots(:home) ])
+    membership = memberships(:jane)
+    membership.update!(delivery_cycle: admin_cycle)
+
+    assert_not_includes membership.depot.delivery_cycle_ids, admin_cycle.id
+
+    assert_difference "Membership.count", 1 do
+      MembershipRenewal.new(membership).renew!(
+        depot_id: membership.depot_id,
+        delivery_cycle_id: admin_cycle.id)
+    end
+
+    assert_equal admin_cycle.id, membership.reload.renewed_membership.delivery_cycle_id
+  end
+
+  test "rejects a discarded depot" do
+    depots(:farm).discard!
+    membership = memberships(:jane)
+
+    [ { depot_id: farm_id }, { depot_id: farm_id, delivery_cycle_id: mondays_id } ].each do |attrs|
+      candidate = membership.dup
+      assert_not MembershipRenewal.new(membership).validate_delivery_cycle(candidate, attrs)
+      assert candidate.errors.added?(:delivery_cycle_id, :not_available_for_depot)
+
+      error = assert_raises(ActiveRecord::RecordInvalid) do
+        MembershipRenewal.new(membership).renew!(attrs)
+      end
+      assert error.record.errors.added?(:delivery_cycle_id, :not_available_for_depot)
+    end
+  end
+
+  test "resolves the new depot renewal-year delivery cycle when cycles are hidden" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays) ])
+    depots(:home).update!(delivery_cycles: [ delivery_cycles(:all) ])
+    Current.reset
+    assert_not DeliveryCycle.visible?
+
+    membership = memberships(:jane)
+
+    assert_difference "Membership.count", 1 do
+      MembershipRenewal.new(membership).renew!(depot_id: farm_id)
+    end
+
+    renewed = membership.reload.renewed_membership
+    assert_equal farm_id, renewed.depot_id
+    assert_equal mondays_id, renewed.delivery_cycle_id
+  end
+
+  test "rejects switching depots without a cycle when cycles are visible and current cycle is unavailable" do
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays), delivery_cycles(:all) ])
+    Current.reset
+    assert DeliveryCycle.visible?
+
+    membership = memberships(:jane)
+    attrs = { depot_id: farm_id }
+
+    candidate = membership.dup
+    assert_not MembershipRenewal.new(membership).validate_delivery_cycle(candidate, attrs)
+    assert candidate.errors.added?(:delivery_cycle_id, :not_available_for_depot)
+  end
+
+  test "skips depot delivery cycle validation when membership_renewal_depot_update is disabled" do
+    org(membership_renewal_depot_update: false)
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    Current.reset
+    membership = memberships(:jane)
+    attrs = { depot_id: farm_id, delivery_cycle_id: thursdays_id }
+
+    assert MembershipRenewal.new(membership).valid_delivery_cycle?(attrs)
+  end
 end

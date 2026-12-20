@@ -23,6 +23,9 @@ class MembershipRenewal
       raise MissingDeliveriesError, "Deliveries for the renewed fiscal year are missing."
     end
 
+    validate_delivery_cycle!(attrs)
+    attrs = resolve_delivery_cycle(attrs)
+
     fallback_cycle = membership.ensure_delivery_cycle_for_renewal!
     new_membership = Membership.new(renewed_attrs(attrs))
 
@@ -50,7 +53,66 @@ class MembershipRenewal
     new_membership
   end
 
+  def valid_delivery_cycle?(attrs = {})
+    return true unless Current.org.membership_renewal_depot_update?
+
+    depot_id = attrs[:depot_id].presence&.to_i || membership.depot_id
+    cycle_id = attrs[:delivery_cycle_id].presence&.to_i
+
+    if cycle_id.nil?
+      return true if depot_id == membership.depot_id
+
+      depot = Depot.kept.find_by(id: depot_id)
+      return false unless depot
+      return true if depot.delivery_cycle_ids.include?(membership.delivery_cycle_id)
+      return false if DeliveryCycle.visible?
+
+      renewal_depot_cycle_id(depot).present?
+    else
+      return true if depot_id == membership.depot_id && cycle_id == membership.delivery_cycle_id
+
+      depot = Depot.kept.find_by(id: depot_id)
+      return false unless depot
+
+      depot.delivery_cycle_ids.include?(cycle_id)
+    end
+  end
+
+  def validate_delivery_cycle(record, attrs = {})
+    return true if valid_delivery_cycle?(attrs)
+
+    record.errors.add(:delivery_cycle_id, :not_available_for_depot)
+    false
+  end
+
   private
+
+  def validate_delivery_cycle!(attrs)
+    return if valid_delivery_cycle?(attrs)
+
+    invalid = membership.dup
+    invalid.errors.add(:delivery_cycle_id, :not_available_for_depot)
+    raise ActiveRecord::RecordInvalid, invalid
+  end
+
+  def resolve_delivery_cycle(attrs)
+    return attrs unless Current.org.membership_renewal_depot_update?
+    return attrs if attrs[:delivery_cycle_id].present?
+
+    depot_id = attrs[:depot_id].presence&.to_i
+    return attrs unless depot_id && depot_id != membership.depot_id
+
+    depot = Depot.kept.find_by(id: depot_id)
+    return attrs unless depot
+    return attrs if depot.delivery_cycle_ids.include?(membership.delivery_cycle_id)
+
+    attrs.merge(delivery_cycle_id: renewal_depot_cycle_id(depot))
+  end
+
+  def renewal_depot_cycle_id(depot)
+    cycles = depot.delivery_cycles.select { |dc| dc.deliveries_count_for(fiscal_year.year).positive? }
+    (cycles.max_by { |dc| [ dc.billable_deliveries_count, dc.depot_ids.size ] } || depot.primary_delivery_cycle)&.id
+  end
 
   def renewed_attrs(attrs = {})
     membership

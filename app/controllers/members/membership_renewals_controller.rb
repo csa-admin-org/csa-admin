@@ -23,9 +23,13 @@ class Members::MembershipRenewalsController < Members::BaseController
       flash[:notice] = t(".flash.canceled")
     when "renew"
       attrs = renewal_params
-      return render_invalid_renewal(attrs) if invalid_renewal_delivery_cycle?(attrs)
+      candidate = build_renewal_candidate(attrs)
+      unless MembershipRenewal.new(@membership).validate_delivery_cycle(candidate, attrs)
+        @membership = candidate
+        set_basket_complements
+        return render :new, status: :unprocessable_entity
+      end
 
-      attrs = resolve_renewal_delivery_cycle(attrs)
       save_renewal_cards!
       membership = @membership.renew!(attrs)
       flash[:notice] = t(".flash.renewed")
@@ -136,60 +140,13 @@ class Members::MembershipRenewalsController < Members::BaseController
     permitted
   end
 
-  def invalid_renewal_delivery_cycle?(attrs)
-    return false unless Current.org.membership_renewal_depot_update?
-
-    depot_id = attrs[:depot_id].presence&.to_i || @current_membership.depot_id
-    cycle_id = attrs[:delivery_cycle_id].presence&.to_i
-
-    if cycle_id.nil?
-      return false if depot_id == @current_membership.depot_id
-
-      depot = Depot.kept.find_by(id: depot_id)
-      return true unless depot
-      return false if depot.delivery_cycle_ids.include?(@current_membership.delivery_cycle_id)
-      return true if DeliveryCycle.visible?
-
-      renewal_depot_cycle_id(depot).nil?
-    else
-      return false if depot_id == @current_membership.depot_id && cycle_id == @current_membership.delivery_cycle_id
-
-      depot = Depot.kept.find_by(id: depot_id)
-      return true unless depot
-
-      !depot.delivery_cycle_ids.include?(cycle_id)
+  def build_renewal_candidate(attrs)
+    @current_membership.dup.tap do |membership|
+      membership.assign_attributes(attrs.except(
+        :memberships_basket_complements_attributes,
+        :member_cards_attributes))
+      membership.renewal_decision = "renew"
     end
-  end
-
-  def resolve_renewal_delivery_cycle(attrs)
-    return attrs unless Current.org.membership_renewal_depot_update?
-    return attrs if attrs[:delivery_cycle_id].present?
-
-    depot_id = attrs[:depot_id].presence&.to_i
-    return attrs unless depot_id && depot_id != @current_membership.depot_id
-
-    depot = Depot.kept.find_by(id: depot_id)
-    return attrs unless depot
-    return attrs if depot.delivery_cycle_ids.include?(@current_membership.delivery_cycle_id)
-
-    attrs.merge(delivery_cycle_id: renewal_depot_cycle_id(depot))
-  end
-
-  def renewal_depot_cycle_id(depot)
-    year = @current_membership.fy_year + 1
-    cycles = depot.delivery_cycles.select { |dc| dc.deliveries_count_for(year).positive? }
-    (cycles.max_by { |dc| [ dc.billable_deliveries_count, dc.depot_ids.size ] } || depot.primary_delivery_cycle)&.id
-  end
-
-  def render_invalid_renewal(attrs)
-    @membership = @current_membership.dup
-    @membership.assign_attributes(attrs.except(
-      :memberships_basket_complements_attributes,
-      :member_cards_attributes))
-    @membership.renewal_decision = "renew"
-    @membership.errors.add(:delivery_cycle_id, :not_available_for_depot)
-    set_basket_complements
-    render :new, status: :unprocessable_entity
   end
 
   def renewal_permitted_keys
