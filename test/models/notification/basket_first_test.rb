@@ -24,12 +24,14 @@ class Notification::BasketFirstTest < ActiveSupport::TestCase
     create_absence(member: member3, started_on: "2024-03-31", ended_on: "2024-04-01")
 
     travel_to "2024-04-08"
+    basket_updated_at = member1.membership.baskets.maximum(:updated_at)
     assert_difference -> { BasketMailer.deliveries.size }, 4 do
       Notification::BasketFirst.notify
       perform_enqueued_jobs
     end
 
     assert_equal Time.current, member1.membership.first_basket_sent_at
+    assert_equal basket_updated_at, member1.membership.baskets.maximum(:updated_at)
 
     mail = BasketMailer.deliveries.last
     assert_equal "First basket of the year!", mail.subject

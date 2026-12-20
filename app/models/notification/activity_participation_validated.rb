@@ -9,7 +9,8 @@ class Notification::ActivityParticipationValidated < Notification::Base
 
     ActivityParticipationGroup.group(eligible_participations).each do |group|
       deliver(activity_participation_ids: group.ids)
-      group.touch(:review_sent_at)
+      now = Time.current
+      group.update_columns(review_sent_at: now, updated_at: now)
     end
   end
 

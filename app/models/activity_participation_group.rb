@@ -45,6 +45,10 @@ class ActivityParticipationGroup
     @participations.each { |p| p.touch(*args) }
   end
 
+  def update_columns(attributes)
+    @participations.each { |p| p.update_columns(attributes) }
+  end
+
   # Used for activity_participations_with_carpooling
   def activity_id
     [ activities.first.id, activities.last.id ].uniq

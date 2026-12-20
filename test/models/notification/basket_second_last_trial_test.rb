@@ -23,12 +23,14 @@ class Notification::BasketSecondLastTrialTest < ActiveSupport::TestCase
     create_membership(started_on: "2024-04-08", ended_on: "2024-04-22", member: create_member, second_last_trial_basket_sent_at: 1.minute.ago)
 
     travel_to "2024-04-08"
+    basket_updated_at = member.membership.baskets.maximum(:updated_at)
     assert_difference -> { BasketMailer.deliveries.size }, 1 do
       Notification::BasketSecondLastTrial.notify
       perform_enqueued_jobs
     end
 
     assert_equal Time.current, member.membership.second_last_trial_basket_sent_at
+    assert_equal basket_updated_at, member.membership.baskets.maximum(:updated_at)
 
     mail = BasketMailer.deliveries.last
     assert_equal "Second to last trial basket!", mail.subject

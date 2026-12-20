@@ -8,7 +8,8 @@ class Notification::BasketLastTrial < Notification::Base
 
     eligible_baskets.each do |basket|
       deliver(basket: basket)
-      basket.membership.touch(:last_trial_basket_sent_at)
+      now = Time.current
+      basket.membership.update_columns(last_trial_basket_sent_at: now, updated_at: now)
     end
   end
 

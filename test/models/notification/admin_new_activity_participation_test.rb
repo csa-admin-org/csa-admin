@@ -89,4 +89,27 @@ class Notification::AdminNewActivityParticipationTest < ActiveSupport::TestCase
     mail = AdminMailer.deliveries.last
     assert_equal [ "session@doe.com", "member@doe.com" ], mail.reply_to
   end
+
+  test "notify stamps admins_notified_at without updating memberships" do
+    admin = admins(:ultra)
+    admin.update(notifications: [ "new_activity_participation" ])
+
+    participation = create_participation(
+      member: members(:john),
+      activity: activities(:harvest_afternoon))
+
+    queries = capture_sql { Notification::AdminNewActivityParticipation.notify }
+
+    assert participation.reload.admins_notified_at?
+    assert_empty queries.grep(/\AUPDATE "memberships"/)
+  end
+
+  private
+
+  def capture_sql
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
 end

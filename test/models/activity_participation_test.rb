@@ -231,4 +231,42 @@ class ActivityParticipationTest < ActiveSupport::TestCase
       participation.reject!(admins(:super))
     end
   end
+
+  test "non-count updates and touch do not recalculate membership activity_participations_accepted" do
+    travel_to "2024-08-01"
+    participation = activity_participations(:john_harvest)
+
+    queries = capture_sql do
+      participation.update!(note: "Updated note")
+      participation.touch(:admins_notified_at)
+    end
+
+    assert_empty queries.grep(/\AUPDATE "memberships"/)
+  end
+
+  test "updating participants_count or destroying recalculates membership activity_participations_accepted" do
+    travel_to "2024-08-01"
+    membership = memberships(:john)
+    participation = ActivityParticipation.create!(
+      activity: activities(:harvest_afternoon),
+      member: members(:john),
+      participants_count: 1)
+
+    assert_difference -> { membership.reload.activity_participations_accepted }, 2 do
+      participation.update!(participants_count: 3)
+    end
+
+    assert_difference -> { membership.reload.activity_participations_accepted }, -3 do
+      participation.destroy!
+    end
+  end
+
+  private
+
+  def capture_sql
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
 end

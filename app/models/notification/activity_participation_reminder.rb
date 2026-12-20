@@ -8,7 +8,8 @@ class Notification::ActivityParticipationReminder < Notification::Base
 
     ActivityParticipationGroup.group(eligible_participations).each do |group|
       deliver(activity_participation_ids: group.ids)
-      group.touch(:latest_reminder_sent_at)
+      now = Time.current
+      group.update_columns(latest_reminder_sent_at: now, updated_at: now)
     end
   end
 

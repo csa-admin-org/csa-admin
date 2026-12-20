@@ -20,7 +20,7 @@ class Absence < ApplicationRecord
   validate :within_current_fiscal_year
 
   after_save :clear_conflicting_forced_deliveries!
-  after_commit :update_memberships!
+  after_commit :update_memberships!, on: %i[create update destroy], if: :membership_change?
   after_commit -> { MailTemplate.deliver(:absence_created, absence: self) }, on: :create
 
   def self.min_started_on
@@ -105,6 +105,11 @@ class Absence < ApplicationRecord
 
         forced_delivery.delete
       end
+  end
+
+  def membership_change?
+    previously_new_record? || destroyed? ||
+      saved_change_to_started_on? || saved_change_to_ended_on? || saved_change_to_member_id?
   end
 
   def update_memberships!

@@ -41,7 +41,9 @@ class ActivityParticipation < ApplicationRecord
     },
     unless: :validated_at?
 
-  after_commit :update_membership_activity_participations_accepted!
+  after_commit :update_membership_activity_participations_accepted!,
+    on: %i[create update destroy],
+    if: :accepted_count_change?
 
   scope :validated, -> { where(state: "validated") }
   scope :rejected, -> { where(state: "rejected") }
@@ -157,6 +159,14 @@ class ActivityParticipation < ApplicationRecord
 
   def validate_participants_count?
     activity.coming? && missing_participants_count
+  end
+
+  def accepted_count_change?
+    previously_new_record? || destroyed? ||
+      saved_change_to_state? ||
+      saved_change_to_participants_count? ||
+      saved_change_to_member_id? ||
+      saved_change_to_activity_id?
   end
 
   def update_membership_activity_participations_accepted!

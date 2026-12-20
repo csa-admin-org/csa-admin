@@ -11,7 +11,8 @@ class Notification::BiddingRoundOpenedReminder < Notification::Base
 
     eligible_memberships.find_each do |membership|
       deliver(bidding_round: bidding_round, member: membership.member)
-      membership.touch(:bidding_round_opened_reminder_sent_at)
+      now = Time.current
+      membership.update_columns(bidding_round_opened_reminder_sent_at: now, updated_at: now)
     end
   end
 

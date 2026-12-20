@@ -6,7 +6,8 @@ class Notification::AdminNewActivityParticipation < Notification::Base
 
     ActivityParticipationGroup.group(eligible_participations).each do |group|
       notify_admins(group)
-      group.touch(:admins_notified_at)
+      now = Time.current
+      group.update_columns(admins_notified_at: now, updated_at: now)
     end
   end
 

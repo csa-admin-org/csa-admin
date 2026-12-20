@@ -21,6 +21,8 @@ class Notification::BiddingRoundOpenedReminderTest < ActiveSupport::TestCase
       basket_size_price: memberships(:bob).basket_size.price + 1)
     memberships(:anna).touch(:bidding_round_opened_reminder_sent_at)
 
+    basket_updated_at = memberships(:john).baskets.maximum(:updated_at)
+
     assert_difference -> { BiddingRoundMailer.deliveries.size }, 2 do
       assert_no_changes -> { memberships(:anna).bidding_round_opened_reminder_sent_at } do
         Notification::BiddingRoundOpenedReminder.notify
@@ -34,6 +36,7 @@ class Notification::BiddingRoundOpenedReminderTest < ActiveSupport::TestCase
     assert_equal "Bidding round #1 is open (reminder)", mail.subject
     assert_equal [ "john@doe.com" ], mail.to
     assert memberships(:john).bidding_round_opened_reminder_sent_at?
+    assert_equal basket_updated_at, memberships(:john).baskets.maximum(:updated_at)
 
     mail = BiddingRoundMailer.deliveries.last
     assert_equal "Bidding round #1 is open (reminder)", mail.subject

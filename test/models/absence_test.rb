@@ -221,4 +221,63 @@ class AbsenceTest < ActiveSupport::TestCase
       started_on: Date.current,
       ended_on: Date.current + 2.days).valid?
   end
+
+  test "non-date updates and touch do not rebuild memberships" do
+    travel_to "2024-01-01"
+    membership = memberships(:john)
+    absence = create_absence(
+      member: members(:john),
+      started_on: "2024-05-01",
+      ended_on: "2024-05-15")
+
+    membership_updated_at = membership.reload.updated_at
+    basket_updated_at = membership.baskets.maximum(:updated_at)
+
+    travel_to "2024-01-02"
+    queries = capture_sql do
+      absence.update!(note: "Updated note")
+      absence.touch(:admins_notified_at)
+    end
+
+    assert_equal membership_updated_at, membership.reload.updated_at
+    assert_equal basket_updated_at, membership.baskets.maximum(:updated_at)
+    assert_empty queries.grep(/\A(?:INSERT INTO|UPDATE|DELETE FROM) "(?:memberships|baskets|baskets_basket_complements)"/)
+  end
+
+  test "destroy updates absent baskets state" do
+    travel_to "2024-01-01"
+    membership = memberships(:john)
+    absence = create_absence(
+      member: members(:john),
+      started_on: "2024-05-01",
+      ended_on: "2024-05-15")
+
+    assert membership.reload.baskets.absent.count.positive?
+
+    absence.destroy!
+
+    assert_equal 0, membership.reload.baskets.absent.count
+  end
+
+  test "changing member_id updates new member's memberships" do
+    travel_to "2024-01-01"
+    absence = create_absence(
+      member: members(:john),
+      started_on: "2024-05-01",
+      ended_on: "2024-05-15")
+    new_member = members(:jane)
+
+    assert_difference -> { memberships(:jane).reload.baskets.absent.count }, 1 do
+      absence.update!(member: new_member)
+    end
+  end
+
+  private
+
+  def capture_sql
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
 end

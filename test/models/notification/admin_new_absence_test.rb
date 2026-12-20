@@ -145,4 +145,37 @@ class Notification::AdminNewAbsenceTest < ActiveSupport::TestCase
       perform_enqueued_jobs
     end
   end
+
+  test "notify stamps admins_notified_at without rebuilding memberships or baskets" do
+    admin = admins(:ultra)
+    admin.update_column(:notifications, %w[new_absence])
+
+    travel_to "2024-04-01"
+    membership = memberships(:john)
+    absence = create_absence(
+      member: members(:john),
+      started_on: "2024-05-01",
+      ended_on: "2024-05-15")
+    absence.update_column(:created_at, 10.minutes.ago)
+
+    membership_updated_at = membership.reload.updated_at
+    basket_updated_at = membership.baskets.maximum(:updated_at)
+
+    travel_to "2024-04-01 00:10:00"
+    queries = capture_sql { Notification::AdminNewAbsence.notify }
+
+    assert_equal Time.current, absence.reload.admins_notified_at
+    assert_equal membership_updated_at, membership.reload.updated_at
+    assert_equal basket_updated_at, membership.baskets.maximum(:updated_at)
+    assert_empty queries.grep(/\A(?:INSERT INTO|UPDATE|DELETE FROM) "(?:memberships|baskets|baskets_basket_complements)"/)
+  end
+
+  private
+
+  def capture_sql
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
 end

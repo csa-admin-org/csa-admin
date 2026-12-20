@@ -4,7 +4,8 @@ class Notification::AdminNewAbsence < Notification::Base
   def notify
     eligible_absences.find_each do |absence|
       notify_admins(absence)
-      absence.touch(:admins_notified_at)
+      now = Time.current
+      absence.update_columns(admins_notified_at: now, updated_at: now)
     end
   end
 

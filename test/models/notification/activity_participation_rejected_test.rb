@@ -38,4 +38,27 @@ class Notification::ActivityParticipationRejectedTest < ActiveSupport::TestCase
       perform_enqueued_jobs
     end
   end
+
+  test "notify stamps review_sent_at without updating memberships" do
+    mail_templates(:activity_participation_rejected).update!(active: true)
+    participation = create_participation(
+      member: members(:john),
+      activity: activities(:harvest_afternoon),
+      review_sent_at: nil,
+      rejected_at: 1.day.ago)
+
+    queries = capture_sql { Notification::ActivityParticipationRejected.notify }
+
+    assert participation.reload.review_sent_at?
+    assert_empty queries.grep(/\AUPDATE "memberships"/)
+  end
+
+  private
+
+  def capture_sql
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
 end
