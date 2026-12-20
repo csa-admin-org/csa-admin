@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_17_085725) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_20_093420) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -964,7 +964,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_17_085725) do
     t.boolean "absences_billed", default: true, null: false
     t.integer "recurring_billing_wday"
     t.json "email_notifications", default: [], null: false
-    t.json "feature_flags", default: [], null: false
     t.string "iban"
     t.string "creditor_name", limit: 70
     t.string "creditor_street", limit: 70
@@ -1068,7 +1067,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_17_085725) do
     t.check_constraint "JSON_TYPE(basket_price_extras) = 'array'", name: "organizations_basket_price_extras_is_array"
     t.check_constraint "JSON_TYPE(billing_year_divisions) = 'array'", name: "organizations_billing_year_divisions_is_array"
     t.check_constraint "JSON_TYPE(email_notifications) = 'array'", name: "organizations_email_notifications_is_array"
-    t.check_constraint "JSON_TYPE(feature_flags) = 'array'", name: "organizations_feature_flags_is_array"
     t.check_constraint "JSON_TYPE(features) = 'array'", name: "organizations_features_is_array"
     t.check_constraint "JSON_TYPE(languages) = 'array'", name: "organizations_languages_is_array"
     t.check_constraint "JSON_TYPE(membership_renewed_attributes) = 'array'", name: "organizations_membership_renewed_attributes_is_array"
