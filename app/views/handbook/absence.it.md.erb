@@ -51,20 +51,16 @@ Conta come uno spostamento, stesso limite annuale. Annullare l'assenza rimette l
 
 ### Modello di newsletter
 
-Quando una <%= Basket.model_name.human.downcase %> è stata spostata, puoi visualizzare un promemoria nei tuoi [modelli di newsletter](/newsletter_templates) utilizzando le variabili `basket.shifted` e `basket.shifts`:
+Quando una <%= Basket.model_name.human.downcase %> è stata spostata, puoi visualizzare un promemoria nei tuoi [modelli di newsletter](/newsletter_templates) utilizzando le variabili `basket.shifted` e `basket.shifts` (usa la barra degli strumenti dell'editor per titoli, grassetto, elenchi e blocco evidenziazione):
 
 ~~~ liquid
 {% if basket and basket.shifted %}
-  {% highlight %}
-    <p><strong>📣 Promemoria importante!</strong></p>
-    <p>Hai <strong>{{ basket.quantity }} <%= Basket.model_name.human(count: 2).downcase %></strong> da ritirare questa settimana:</p>
-    <ul>
-      <li>La tua <%= Basket.model_name.human.downcase %> abituale</li>
-      {% for shift in basket.shifts %}
-        <li><%= Basket.model_name.human %> spostato dal {{ shift.old_delivery_date }}</li>
-      {% endfor %}
-    </ul>
-  {% endhighlight %}
+  📣 Promemoria importante!
+  Hai {{ basket.quantity }} <%= Basket.model_name.human(count: 2).downcase %> da ritirare questa settimana:
+  La tua <%= Basket.model_name.human.downcase %> abituale
+  {% for shift in basket.shifts %}
+    <%= Basket.model_name.human %> spostato dal {{ shift.old_delivery_date }}
+  {% endfor %}
 {% endif %}
 ~~~
 

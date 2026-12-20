@@ -56,6 +56,7 @@ Rails.application.routes.draw do
     resources :email_suppressions, only: :destroy
 
     get "search" => "search#index", as: :search
+    get "liquid_prompts" => "liquid_prompts#show", as: :liquid_prompts
 
     get "activity_participations/calendar" => "activity_participations_calendar#show",
       defaults: { format: :ics }

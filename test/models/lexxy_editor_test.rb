@@ -88,6 +88,23 @@ class LexxyEditorTest < ActiveSupport::TestCase
     assert_includes html, 'alt="plot"'
   end
 
+  test "an active storage blob url on an attachment does not wrap the image in a link and href takes precedence" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: file_fixture("logo.png").open,
+      filename: "plot.png",
+      content_type: "image/png")
+    blob_path = Rails.application.routes.url_helpers.rails_service_blob_path(blob.signed_id, blob.filename)
+
+    plain_html = ActionText::Content.new(%(<action-text-attachment sgid="#{blob.attachable_sgid}" url="#{blob_path}" alt="plot"></action-text-attachment>)).to_s
+    assert_not_includes plain_html, "<a "
+    assert_not_includes plain_html, %(href="#{blob_path}")
+    assert_includes plain_html, 'alt="plot"'
+
+    linked_html = ActionText::Content.new(%(<action-text-attachment sgid="#{blob.attachable_sgid}" url="https://admin.acme.test#{blob_path}" href="https://example.com/cta" alt="plot"></action-text-attachment>)).to_s
+    assert_includes linked_html, 'href="https://example.com/cta"'
+    assert_not_includes linked_html, %(href="https://admin.acme.test#{blob_path}")
+  end
+
   test "strike and table survive action text render" do
     html = ActionText::Content.new("<p><s>old</s></p><table><tr><td>cell</td></tr></table>").to_s
 

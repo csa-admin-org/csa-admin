@@ -27,7 +27,7 @@ class InvoiceMailerPreview < ActionMailer::Preview
   def cancelled_email_params = invoice_params
 
   def overdue_notice_email_params
-    { invoice: invoice(overdue_notices_count: 1, missing_amount: 512) }
+    { invoice: invoice(overdue_notices_count: 1, missing_amount: 512), member: member }
   end
 
   def invoice_params

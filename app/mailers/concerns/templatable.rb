@@ -33,8 +33,14 @@ module Templatable
     @data = data.dup
     @template = params[:template]
     @data["organization"] = Liquid::OrganizationDrop.new(Current.org)
-    @data.merge!(@template.liquid_data_preview) if @template.liquid_data_preview
-    @data["subject"] = data["subject"] || @data["subject"] || @template.subject
+    preview_data =
+      if @frozen_template_contents
+        params[:use_preview_data] ? @template&.liquid_data_preview : nil
+      else
+        @template&.liquid_data_preview
+      end
+    @data.merge!(preview_data) if preview_data
+    @data["subject"] = data["subject"] || @data["subject"] || @template&.subject
     set_template_content_blocks_data
   end
 
@@ -42,7 +48,12 @@ module Templatable
     return unless blocks = params.delete(:blocks)
 
     blocks.each do |b|
-      content = b.content_as_plain_text.present? ? b.content : ""
+      content =
+        if b.content_as_plain_text.present?
+          render_rich_text_liquid(b.public_send("content_#{I18n.locale}"))
+        else
+          ""
+        end
       @data[b.data_name] = Liquid::Template.parse(content).render(**@data)
     end
   end
@@ -52,7 +63,54 @@ module Templatable
   end
 
   def render_content
-    Liquid::Template.parse(@template.content).render(**@data)
+    if @frozen_template_contents
+      raw = @frozen_template_contents[I18n.locale.to_s] || @frozen_template_contents.values.first.to_s
+      Liquid::Template.parse(raw).render(**@data)
+    elsif @template.is_a?(Newsletter::Template)
+      render_newsletter_template_blocks(@template)
+    elsif @template.is_a?(TranslatedRichTexts)
+      content = render_rich_text_liquid(@template.public_send("content_#{I18n.locale}"))
+      Liquid::Template.parse(content).render(**@data)
+    else
+      Liquid::Template.parse(@template.content).render(**@data)
+    end
+  end
+
+  def render_newsletter_template_blocks(template)
+    locale = I18n.locale.to_s
+    template.ordered_blocks.filter_map { |block|
+      if block.editable?
+        body =
+          if @data.key?("#{block.block_id}_content")
+            @data["#{block.block_id}_content"].to_s.strip
+          else
+            raw = render_rich_text_liquid(block.public_send("content_#{locale}"))
+            Liquid::Template.parse(raw).render(**@data).strip
+          end
+        next if body.blank?
+
+        title = block.title(locale).to_s.strip
+        heading = title.present? ? %(<h2 class="content_title">#{ERB::Util.html_escape(title)}</h2>) : ""
+        <<~HTML
+          <div class="content-block" id="#{block.block_id}">
+            #{heading}
+            #{body}
+          </div>
+        HTML
+      else
+        raw = render_rich_text_liquid(block.public_send("content_#{locale}"))
+        next if raw.blank?
+
+        Liquid::Template.parse(raw).render(**@data)
+      end
+    }.join("\n\n")
+  end
+
+  def render_rich_text_liquid(rich_text)
+    return "" unless rich_text&.body
+
+    rendered = view_context.render_action_text_content(rich_text.body)
+    Liquid::HtmlNormalizer.normalize(%(<div class="rich-text">#{rendered}</div>))
   end
 
   def sanitize_html(string)

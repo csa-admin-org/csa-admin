@@ -431,7 +431,10 @@ lexxy-editor .lexxy-editor__toolbar-dropdown--link [data-dropdown-panel] input[t
   flex: 1 1 8rem;
 }
 
-lexxy-editor .lexxy-editor__toolbar-dropdown--link [data-dropdown-panel] button {
+lexxy-editor
+  .lexxy-editor__toolbar-dropdown--link
+  [data-dropdown-panel]
+  button:not(.lexxy-liquid-url-pick) {
   box-sizing: border-box;
   block-size: 2rem;
   margin-top: 0;
@@ -441,4 +444,409 @@ lexxy-editor .lexxy-editor__toolbar-dropdown--link [data-dropdown-panel] button 
   font-size: 0.875rem;
   line-height: 1.25rem;
   white-space: nowrap;
+}
+
+/* Liquid template editor blocks, floating controls, and CSS highlights */
+
+lexxy-editor .lexxy-liquid-blocks-dropdown svg,
+lexxy-editor .lexxy-liquid-variables-dropdown svg,
+lexxy-editor .lexxy-liquid-block-tools svg {
+  fill: none;
+  stroke: currentColor;
+}
+
+lexxy-editor .lexxy-liquid-control {
+  font-family:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+  background-color: color-mix(in oklch, var(--color-neutral-500) 13%, transparent);
+  padding: 0.08em 0.32em;
+  border-radius: var(--radius-sm);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-control {
+  background-color: color-mix(in oklch, var(--color-neutral-400) 18%, transparent);
+}
+
+/* Control-tag-only <li> items inside <ul>/<ol> are unwrapped on save by HtmlNormalizer;
+   hide their list marker in the editor so loops visually frame the list items. */
+lexxy-editor ul > li:has(> .lexxy-liquid-control):not(:has(> :not(.lexxy-liquid-control))),
+lexxy-editor ol > li:has(> .lexxy-liquid-control):not(:has(> :not(.lexxy-liquid-control))) {
+  list-style: none;
+  margin-inline-start: -1rem;
+}
+
+::highlight(liquid-delim) {
+  color: #6f42c1;
+}
+
+::highlight(liquid-keyword) {
+  color: #6f42c1;
+}
+
+::highlight(liquid-var) {
+  color: #005cc5;
+}
+
+::highlight(liquid-literal) {
+  color: #22863a;
+}
+
+::highlight(liquid-error) {
+  background-color: color-mix(in oklch, var(--color-red-500) 14%, transparent);
+  color: var(--color-red-700);
+  text-decoration: wavy underline var(--color-red-600);
+}
+
+:where(.dark, .dark *) ::highlight(liquid-delim) {
+  color: #d2a8ff;
+}
+
+:where(.dark, .dark *) ::highlight(liquid-keyword) {
+  color: #d2a8ff;
+}
+
+:where(.dark, .dark *) ::highlight(liquid-var) {
+  color: #79c0ff;
+}
+
+:where(.dark, .dark *) ::highlight(liquid-literal) {
+  color: #7ee787;
+}
+
+:where(.dark, .dark *) ::highlight(liquid-error) {
+  background-color: color-mix(in oklch, var(--color-red-400) 20%, transparent);
+  color: var(--color-red-300);
+  text-decoration: wavy underline var(--color-red-400);
+}
+
+lexxy-editor liquid-button {
+  display: table;
+  margin: 1.875rem auto;
+  padding: 10px 18px;
+  border-radius: 3px;
+  background-color: #22c55e;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
+  text-align: center;
+  min-inline-size: 6rem;
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.16);
+}
+
+lexxy-editor liquid-highlight {
+  display: block;
+  margin-block: 1rem 1.3125rem;
+  padding: 16px;
+  border-radius: 0;
+  background-color: #f4f4f7;
+}
+
+:where(.dark, .dark *) lexxy-editor liquid-highlight {
+  background-color: #222222;
+}
+
+lexxy-editor liquid-lowlight {
+  display: block;
+  margin-block: 1rem 1.3125rem;
+  padding: 0.7875em 0;
+  border-block: 1px solid #dddddd;
+  color: #888888;
+  font-size: 12px;
+  line-height: 1.4;
+  font-style: italic;
+}
+
+:where(.dark, .dark *) lexxy-editor liquid-lowlight {
+  border-color: var(--color-line);
+  color: var(--color-ink-muted);
+}
+
+lexxy-editor liquid-highlight > :first-child,
+lexxy-editor liquid-lowlight > :first-child {
+  margin-top: 0 !important;
+}
+
+lexxy-editor liquid-highlight > :last-child,
+lexxy-editor liquid-lowlight > :last-child {
+  margin-bottom: 0 !important;
+}
+
+lexxy-editor .lexxy-liquid-block-tools {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+lexxy-editor .lexxy-liquid-block-tools[hidden] {
+  display: none;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--lexxy-radius) * 1.5);
+  background-color: var(--lexxy-color-ink);
+  color: var(--lexxy-color-ink-inverted);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-block-tools__group {
+  background-color: var(--color-gray-950);
+  color: var(--color-gray-100);
+}
+
+lexxy-editor .lexxy-liquid-block-tools__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  block-size: 1.75rem;
+  min-inline-size: 1.75rem;
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__btn:hover,
+lexxy-editor .lexxy-liquid-block-tools__btn:focus-visible {
+  background-color: var(--color-gray-700);
+  color: var(--color-white);
+}
+
+lexxy-editor .lexxy-liquid-block-tools__btn svg {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__btn--label {
+  padding-inline: 0.5rem;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__remove:hover,
+lexxy-editor .lexxy-liquid-block-tools__remove:focus-visible {
+  background-color: var(--color-red-600);
+  color: var(--color-white);
+}
+
+lexxy-editor .lexxy-liquid-block-tools__popover {
+  inline-size: min(23rem, calc(100vw - 2rem));
+  padding: 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+lexxy-editor .lexxy-liquid-block-tools__popover[hidden] {
+  display: none;
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-block-tools__popover {
+  background-color: var(--color-gray-900);
+  border-color: var(--color-gray-700);
+  color: var(--color-gray-100);
+}
+
+lexxy-editor .lexxy-liquid-block-tools__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__form input[type="text"] {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 2rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  flex: 1 1 auto;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: auto;
+  block-size: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-strong);
+  color: var(--color-white);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+lexxy-editor .lexxy-liquid-block-tools__save:hover {
+  border-color: var(--color-green-700);
+  background-color: var(--color-green-700);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-block-tools__save:hover {
+  border-color: var(--color-green-800);
+  background-color: var(--color-green-800);
+}
+
+lexxy-editor .lexxy-liquid-url-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  inline-size: 100%;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--color-line);
+}
+
+lexxy-editor .lexxy-liquid-url-picks .lexxy-liquid-url-pick {
+  display: inline-flex;
+  align-items: center;
+  inline-size: auto;
+  block-size: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-fill);
+  color: var(--color-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+lexxy-editor .lexxy-liquid-url-picks .lexxy-liquid-url-pick:hover,
+lexxy-editor .lexxy-liquid-url-picks .lexxy-liquid-url-pick.is-active {
+  border-color: var(--color-green-500);
+  background-color: color-mix(in oklch, var(--color-green-500) 14%, transparent);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-url-picks .lexxy-liquid-url-pick {
+  background-color: var(--color-gray-800);
+  border-color: var(--color-gray-600);
+  color: var(--color-gray-100);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-url-picks .lexxy-liquid-url-pick:hover,
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-url-picks .lexxy-liquid-url-pick.is-active {
+  border-color: var(--color-green-500);
+  background-color: color-mix(in oklch, var(--color-green-500) 20%, transparent);
+}
+
+lexxy-editor .lexxy-liquid-dropdown-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-inline-size: 12rem;
+  padding: 0.35rem;
+}
+
+lexxy-editor .lexxy-liquid-variables-menu {
+  min-inline-size: 16rem;
+}
+
+lexxy-editor .lexxy-liquid-variables-menu__search {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 1.9rem;
+  margin-bottom: 0.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+}
+
+lexxy-editor .lexxy-liquid-variables-menu__list {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 16rem;
+  overflow-y: auto;
+}
+
+lexxy-editor .lexxy-liquid-dropdown-menu__item {
+  display: block;
+  inline-size: 100%;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+lexxy-editor .lexxy-liquid-dropdown-menu__item:hover {
+  background-color: var(--color-fill);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-dropdown-menu__item {
+  color: var(--color-gray-100);
+}
+
+:where(.dark, .dark *) lexxy-editor .lexxy-liquid-dropdown-menu__item:hover {
+  background-color: var(--color-gray-700);
+}
+
+lexxy-editor .lexxy-liquid-dropdown-menu__item--code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+
+.lexxy-liquid-warning {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--color-red-600);
+}
+
+:where(.dark, .dark *) .lexxy-liquid-warning {
+  color: var(--color-red-400);
+}
+
+.lexxy-liquid-prompt-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+
+.lexxy-liquid-prompt-item__kind {
+  font-family: inherit;
+  font-size: 0.7rem;
+  opacity: 0.65;
 }

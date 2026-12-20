@@ -37,9 +37,12 @@ class MailTemplatesTest < ApplicationSystemTestCase
     visit mail_template_path(mail_template)
     click_link "Edit"
 
+    assert_selector 'lexxy-editor[preset="mail_template"]'
+    assert_selector 'lexxy-editor[preset="mail_template"] lexxy-prompt[trigger="/"]', count: 2
+    assert_selector "details.mail-preview-data"
+
     check "Send"
     fill_in "Subject", with: "Welcome {{ member.name }}!!"
-    fill_in "Content", with: "<p>Basket: {{ membership.basket_size.name }}</p>"
 
     assert_difference "Audit.count", 1 do
       click_button "Update Automatic email"
@@ -49,7 +52,6 @@ class MailTemplatesTest < ApplicationSystemTestCase
     assert_text "Send Yes"
 
     assert iframe.has_selector?("h1", text: "Welcome Jane Doe!!")
-    assert iframe.has_selector?("p", text: "Basket: Medium basket")
     assert_equal "allow-scripts allow-popups allow-popups-to-escape-sandbox",
       page.find("iframe#mail_preview_en")[:sandbox]
   end

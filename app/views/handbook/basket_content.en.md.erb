@@ -70,18 +70,16 @@ The current visibility status for each delivery is shown in the sidebar of [the 
 
 ## Newsletter Integration {#newsletter-integration}
 
-<%= BasketContent.model_name.human %> are also available in newsletter templates using [Liquid syntax](https://shopify.github.io/liquid). The default ["Next delivery" newsletter template](/newsletter_templates) already includes a <%= BasketContent.model_name.human.downcase %> section. If your template doesn't include it, or if you'd like to customize it, you can use the following code:
+<%= BasketContent.model_name.human %> are also available in newsletter templates using [Liquid syntax](https://shopify.github.io/liquid). The default ["Next delivery" newsletter template](/newsletter_templates) already includes a <%= BasketContent.model_name.human.downcase %> section. If your template doesn't include it, or if you'd like to customize it, you can use the following Liquid lines (format the heading and list with the editor toolbar):
 
 ~~~ liquid
 {% if basket.contents.size > 0 and basket.quantity > 0 %}
-  <h2><%= BasketContent.model_name.human(count: 2) %></h2>
+  <%= BasketContent.model_name.human(count: 2) %>
 
-  <span>{{ basket.description }}:</span>
-  <ul>
-    {% for content in basket.contents %}
-      <li>{{ content.product }} ({{ content.quantity }})</li>
-    {% endfor %}
-  </ul>
+  {{ basket.description }}:
+  {% for content in basket.contents %}
+    {{ content.product }} ({{ content.quantity }})
+  {% endfor %}
 {% endif %}
 ~~~
 

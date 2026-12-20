@@ -213,9 +213,9 @@ Het is mogelijk om specifieke tekst toe te voegen in de ["Nieuwe factuur" e-mail
 ~~~ liquid
 {% case invoice.entity_type %}
   {% when 'ActivityParticipation' %}
-    <p>Mijn speciale tekst!</p>
+    Mijn speciale tekst!
   {% else %}
-    <p>Mijn standaard tekst.</p>
+    Mijn standaard tekst.
 {% endcase %}
 ~~~
 <% end %>

@@ -37,7 +37,7 @@ To facilitate the creation of your newsletters, CSA Admin offers a sophisticated
 
 By default, [2 templates](/newsletter_templates) are available:
 
-- <strong>Free text</strong>: a simple template with a single content block without a title.
+- <strong>Simple text</strong>: a simple template with a single content block without a title.
 - <strong>Next delivery</strong>: a more complex template with multiple content blocks, as well as dynamic information ([<%= BasketContent.model_name.human.downcase %>](/handbook/basket_content), [next activity](/handbook/activity), ...).
 
 Feel free to duplicate and modify them as you wish or [create new ones](/newsletter_templates/new).
@@ -46,27 +46,18 @@ Feel free to duplicate and modify them as you wish or [create new ones](/newslet
 
 ### Content Blocks
 
-Each template must contain at least one content block. This is a free text block that can be modified when creating a newsletter. A block whose content is left empty during newsletter editing will simply be ignored.
+Each template is organized into three sections: **Header**, **Content blocks**, and **Footer**. Header and footer are fixed rich-text sections included in every newsletter using the template. The template **Footer** appears before the email signature and footer configured in your settings.
 
-Each block is defined with a unique identifier (`id`) and optionally a title (`title`) as well as default content.
+In **Content blocks**, you can add, reorder (up/down), or remove two kinds of blocks:
 
-Example of a block with a title and default content:
+- **Editable content block**: a free-text block filled in when writing each newsletter. Give it a unique **Identifier** (letters, numbers, `_`, and `-` only), an optional **Title** (shown above the block only when content is written in the newsletter), and optional **Default content**. A block left empty during newsletter editing is simply omitted.
+- **Fixed content block**: static or dynamic Liquid content placed between editable blocks (for example delivery contents or reminders) that stays the same across every newsletter using the template.
 
-~~~ liquid
-{% content id: "identifier", title: "An optional title" %}
-<p>Optional default content</p>
-{% endcontent %}
-~~~
-
-Example of an empty block (to be filled in when creating a newsletter):
-
-~~~ liquid
-{% content id: "text" %}{% endcontent %}
-~~~
+Every section uses the rich-text editor, including uploading images directly from the toolbar.
 
 ### Template Language and Formatting {#liquid}
 
-Templates use the Liquid template language to insert dynamic member-specific data (name, <%= Basket.model_name.human.downcase %> details, membership info, ...) and conditional logic. For details on Liquid syntax, formatting tags, and the data preview panel, see the [Emails handbook page](/handbook/emails).
+Templates use the Liquid template language to insert dynamic member-specific data (name, <%= Basket.model_name.human.downcase %> details, membership info, ...) and conditional logic. For details on Liquid syntax, formatting blocks, and the data preview panel, see the [Emails handbook page](/handbook/emails).
 
 ## Attachments {#attachments}
 
@@ -125,16 +116,10 @@ You can expose selected editorial parts of sent newsletters through a public [At
 ### Enable the public feed on a template
 
 1. Open the [newsletter template](/newsletter_templates).
-2. Mark the `content` blocks that may be published with `public: true`:
+2. Check **Public feed** on the template.
+3. On each editable content block that may be published, check **Include in public feed** and save.
 
-~~~ liquid
-{% content id: 'intro', public: true %}{% endcontent %}
-{% content id: 'echo', title: 'Field notes', public: true %}{% endcontent %}
-~~~
-
-3. Check **Public feed** on the template and save.
-
-Only `content` blocks marked `public: true` are published. Signature, unsubscribe link, audience, deliveries, and member Liquid data (`member`, `membership`, `basket`, …) are never included.
+Only editable content blocks with **Include in public feed** checked are published. Header, footer, fixed blocks, signature, unsubscribe link, audience, deliveries, and member Liquid data (`member`, `membership`, `basket`, …) are never included.
 
 The **subject** is also rendered for the public feed without member data. Personalized subjects such as `Hello {{ member.name }}` are incompatible with the public feed and will fail validation.
 

@@ -84,7 +84,23 @@ module ApplicationHelper
     "__row_one" => "lexxy.ui.row_one",
     "__row_other" => "lexxy.ui.row_other",
     "__column_one" => "lexxy.ui.column_one",
-    "__column_other" => "lexxy.ui.column_other"
+    "__column_other" => "lexxy.ui.column_other",
+    "Block options" => "lexxy.ui.block_options",
+    "Button" => "lexxy.ui.button",
+    "Button link" => "lexxy.ui.button_link",
+    "Filter variables…" => "lexxy.ui.filter_variables",
+    "Highlight" => "lexxy.ui.highlight",
+    "Insert block" => "lexxy.ui.insert_block",
+    "Insert variable" => "lexxy.ui.insert_variable",
+    "Lowlight" => "lexxy.ui.lowlight",
+    "Set link" => "lexxy.ui.set_link",
+    "Switch to highlight" => "lexxy.ui.switch_to_highlight",
+    "Switch to lowlight" => "lexxy.ui.switch_to_lowlight",
+    "Unclosed Liquid tag" => "lexxy.ui.unclosed_liquid_tag",
+    "Unclosed Liquid variable" => "lexxy.ui.unclosed_liquid_variable",
+    "Unknown tag" => "lexxy.ui.unknown_tag",
+    "Unknown variable" => "lexxy.ui.unknown_variable",
+    "Unwrap block" => "lexxy.ui.unwrap_block"
   }.freeze
 
   def lexxy_labels_json
@@ -103,15 +119,27 @@ module ApplicationHelper
     safe_join([ strip_tags(title.to_s), site_title ], " #{separator} ")
   end
 
+  PREVIEW_ACTIVE_STORAGE_SRC_RE = /(\bsrc\s*=\s*)(["'])https?:\/\/[^"'\s]+(\/rails\/active_storage\/[^"'\s]+)\2/i
+
   def mail_preview_srcdoc(html)
     html = html.to_s
     return html if html.blank?
 
+    html = rewrite_preview_active_storage_urls(html)
     if html.match?(%r{</body>}i)
       html.sub(%r{</body>}i, "#{MAIL_PREVIEW_HEIGHT_SCRIPT}</body>")
     else
       "<!DOCTYPE html><html><body>#{html}#{MAIL_PREVIEW_HEIGHT_SCRIPT}</body></html>"
     end
+  end
+
+  def rewrite_preview_active_storage_urls(html)
+    return html unless html.include?("/rails/active_storage/")
+
+    base = respond_to?(:request) && request ? request.base_url : ""
+    html.gsub(PREVIEW_ACTIVE_STORAGE_SRC_RE) {
+      "#{Regexp.last_match(1)}#{Regexp.last_match(2)}#{base}#{Regexp.last_match(3)}#{Regexp.last_match(2)}"
+    }
   end
 
   def mail_preview_iframe(srcdoc, **options)

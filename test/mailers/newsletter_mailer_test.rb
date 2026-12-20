@@ -10,7 +10,7 @@ class NewsletterMailerTest < ActionMailer::TestCase
     mail = NewsletterMailer.with(
       tag: "newsletter-42",
       template: template,
-      template_contents: template.contents, # Avoid preview data usage
+      template_contents: template.snapshot_contents, # Avoid preview data usage
       subject: "My Newsletter",
       member: member,
       to: "john@doe.com"

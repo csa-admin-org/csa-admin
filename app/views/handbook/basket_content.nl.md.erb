@@ -70,18 +70,16 @@ De <%= BasketContent.model_name.human.downcase %> kan ook worden weergegeven op 
 
 ## Nieuwsbriefintegratie {#newsletter-integration}
 
-De <%= BasketContent.model_name.human.downcase %> is ook beschikbaar in nieuwsbriefsjablonen met behulp van [Liquid syntax](https://shopify.github.io/liquid). Het standaard ["Volgende levering" nieuwsbriefsjabloon](/newsletter_templates) bevat al een <%= BasketContent.model_name.human.downcase %>-sectie. Als je sjabloon dit niet bevat, of als je het wilt aanpassen, kun je de volgende code gebruiken:
+De <%= BasketContent.model_name.human.downcase %> is ook beschikbaar in nieuwsbriefsjablonen met behulp van [Liquid syntax](https://shopify.github.io/liquid). Het standaard ["Volgende levering" nieuwsbriefsjabloon](/newsletter_templates) bevat al een <%= BasketContent.model_name.human.downcase %>-sectie. Als je sjabloon dit niet bevat, of als je het wilt aanpassen, kun je de volgende Liquid-regels gebruiken (maak de kop en de lijst op met de werkbalk van de editor):
 
 ~~~ liquid
 {% if basket.contents.size > 0 and basket.quantity > 0 %}
-  <h2><%= BasketContent.model_name.human %></h2>
+  <%= BasketContent.model_name.human %>
 
-  <span>{{ basket.description }}:</span>
-  <ul>
-    {% for content in basket.contents %}
-      <li>{{ content.product }} ({{ content.quantity }})</li>
-    {% endfor %}
-  </ul>
+  {{ basket.description }}:
+  {% for content in basket.contents %}
+    {{ content.product }} ({{ content.quantity }})
+  {% endfor %}
 {% endif %}
 ~~~
 

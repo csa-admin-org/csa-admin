@@ -1,10 +1,12 @@
 <p><%= t(".members_list_paragraph") %></p>
 
-{% highlight_list %}
-  {% for basket in baskets %}
-    {{ forloop.index }}. <strong>{{ basket.member.name }}</strong>, {{ basket.description }}{% if basket.temporary_address %}<span style="color: #c00; margin-left: 5px; font-size: 15px;"><strong><%= t(".temporary_address") %></strong></span>{% endif %}
-  {% endfor %}
-{% endhighlight_list %}
+{% highlight %}
+  <ol>
+    {% for basket in baskets %}
+      <li><strong>{{ basket.member.name }}</strong>, {{ basket.description }}{% if basket.temporary_address %}<span style="color: #c00; margin-left: 5px; font-size: 15px;"><strong><%= t(".temporary_address") %></strong></span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+{% endhighlight %}
 
 {% if temporary_address %}
 <p><strong><%= t(".see_attachments_paragraph") %></strong></p>

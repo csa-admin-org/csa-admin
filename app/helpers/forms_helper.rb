@@ -23,6 +23,43 @@ module FormsHelper
     }
   end
 
+  def liquid_lexxy_prompts(surface:, title: nil, public_only: false, blocks: false)
+    base_params = { surface: surface }
+    base_params[:title] = title if title.present?
+    base_params[:public] = "true" if public_only
+
+    output_params = base_params.merge(context: "output")
+    output_params[:blocks] = "true" if blocks
+    tag_params = base_params.merge(context: "tag")
+
+    safe_join([
+      content_tag("lexxy-prompt", "",
+        trigger: "/",
+        "insert-editable-text": "",
+        "only-at": '^(?:(?!\{%[^%]*$)[\s\S])*(?:^|[ \n])\(?',
+        src: liquid_prompts_path(output_params)),
+      content_tag("lexxy-prompt", "",
+        trigger: "/",
+        "insert-editable-text": "",
+        "only-at": '\{%[^%]*[ (]',
+        src: liquid_prompts_path(tag_params))
+    ])
+  end
+
+  def liquid_lexxy_input_html(preset:, catalog:, surface:, title: nil, public_only: false, blocks: false, data: {})
+    {
+      preset: preset,
+      prompts: liquid_lexxy_prompts(
+        surface: surface,
+        title: title,
+        public_only: public_only,
+        blocks: blocks),
+      data: {
+        liquid_config: catalog.to_editor_config.to_json
+      }.merge(data)
+    }
+  end
+
   def newsletter_block_content_hint(block)
     if block.public_content? && block.public_feed?
       content_tag(:span, class: "newsletter-public-hint") do
@@ -64,14 +101,24 @@ module FormsHelper
                 id: "mail_preview_#{locale}",
                 "data-iframe-target" => "iframe")
             end
-            translated_input(form, :liquid_data_preview_yamls,
-              locale: locale,
-              as: :text,
-              hint: I18n.t("formtastic.hints.liquid_data_preview_html").html_safe,
-              input_html: {
-                data: { mode: "yaml", code_editor_target: "editor", max_height: "24em" },
-                name: "#{param_key}[liquid_data_preview_yamls][#{locale}]"
-              })
+            arbre.li class: "input liquid-advanced-item mail-preview-data-item" do
+              arbre.details class: "arrow-details liquid-advanced mail-preview-data" do
+                arbre.summary do
+                  arbre.span I18n.t("attributes.liquid_data_preview_yaml")
+                end
+                arbre.div class: "liquid-advanced-body" do
+                  translated_input(form, :liquid_data_preview_yamls,
+                    locale: locale,
+                    label: false,
+                    as: :text,
+                    hint: I18n.t("formtastic.hints.liquid_data_preview_html").html_safe,
+                    input_html: {
+                      data: { mode: "yaml", code_editor_target: "editor", max_height: "24em" },
+                      name: "#{param_key}[liquid_data_preview_yamls][#{locale}]"
+                    })
+                end
+              end
+            end
           end
         end
       end
@@ -121,16 +168,24 @@ module FormsHelper
         placeholder_option
       end
 
-      value = form.object.send(attr)[locale]
-      value = value.to_editor_html if value.respond_to?(:to_editor_html)
+      has_value_option = input_html.key?(:value)
+      value_option = input_html[:value]
+      value =
+        if value_option&.respond_to?(:call)
+          value_option.call(locale)
+        elsif has_value_option
+          value_option
+        else
+          raw_value = form.object.send(attr)[locale]
+          raw_value.respond_to?(:to_editor_html) ? raw_value.to_editor_html : raw_value
+        end
       input_class = "#{klass}_#{attr.to_s.singularize}" unless options[:as] == :action_text
       form.input "#{attr.to_s.singularize}_#{locale}".to_sym, {
         label: label,
         placeholder: placeholder,
         input_html: {
-          class: input_class,
-          value: value
-        }.merge(input_html)
+          class: input_class
+        }.merge(input_html).merge(value: value)
       }.deep_merge(options)
     end
   end

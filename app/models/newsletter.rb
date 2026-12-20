@@ -115,7 +115,7 @@ class Newsletter < ApplicationRecord
       super
     else
       template.liquid_data_preview_yamls = liquid_data_preview_yamls
-      template.contents
+      template.snapshot_contents
     end
   end
 
@@ -125,7 +125,7 @@ class Newsletter < ApplicationRecord
     transaction do
       self[:liquid_data_preview_yamls] = liquid_data_preview_yamls
       set_audience_names
-      self.template_contents = template.contents
+      self.template_contents = template.snapshot_contents
       self.scheduled_at = nil
       self.sent_at = Time.current
       save!
@@ -147,19 +147,21 @@ class Newsletter < ApplicationRecord
   end
 
   def mail_preview(locale)
-    if sent?
-      template.contents = template_contents
-      template.liquid_data_preview_yamls = self[:liquid_data_preview_yamls]
-    else
-      template.liquid_data_preview_yamls = liquid_data_preview_yamls
-    end
-    mailer_preview.call(email_method,
+    preview_params = {
       template: template,
       subject: subject(locale).to_s,
       blocks: relevant_blocks,
       signature: signature_without_fallback(locale),
       locale: locale
-    ).html_part.body.encoded
+    }
+    if sent? && self[:template_contents].present?
+      preview_params[:template_contents] = self[:template_contents]
+      preview_params[:use_preview_data] = true
+      template.liquid_data_preview_yamls = self[:liquid_data_preview_yamls]
+    else
+      template.liquid_data_preview_yamls = liquid_data_preview_yamls
+    end
+    mailer_preview.call(email_method, **preview_params).html_part.body.encoded
   rescue => e
     e.message
   end
@@ -198,7 +200,11 @@ class Newsletter < ApplicationRecord
   end
 
   def blocks
-    @blocks ||= blocks_for(Newsletter::Template.all)
+    @blocks ||= blocks_for(
+      Newsletter::Template.includes(
+        body_blocks: Current.org.languages.map { |l| :"rich_text_content_#{l}" }
+      )
+    )
   end
 
   def can_destroy?
@@ -241,7 +247,9 @@ class Newsletter < ApplicationRecord
   end
 
   def at_least_one_block_must_be_present
-    if relevant_blocks.none?(&:any_contents?)
+    if relevant_blocks.empty?
+      errors.add(:blocks, :empty) unless template&.ordered_blocks&.any?(&:any_contents?)
+    elsif relevant_blocks.none?(&:any_contents?)
       errors.add(:blocks, :empty)
     end
   end

@@ -17,13 +17,16 @@ Signatures and footers are translated for each organization language. The signat
 
 Email templates use the [Liquid](https://shopify.github.io/liquid) template language, which lets you insert dynamic member-specific data and add conditional logic. Despite a "group" sending, the content of each email is generated individually based on the information of each member (name, language, membership, ...).
 
+Use the editor toolbar for formatting (headings, lists, bold text) and image uploads; do not type raw HTML tags, which are kept as literal text.
+
 ### Displaying Data
 
 Use double curly braces to insert a value:
 
 ~~~ liquid
-<p>Hello {{ member.name }},</p>
-<p>Your next delivery is on {{ basket.delivery.date }}.</p>
+Hello {{ member.name }},
+
+Your next delivery is on {{ basket.delivery.date }}.
 ~~~
 
 ### Conditions
@@ -32,7 +35,7 @@ Use `{% if %}` to show content only when a condition is met:
 
 ~~~ liquid
 {% if basket.contents.size > 0 %}
-  <h2><%= BasketContent.model_name.human(count: 2) %></h2>
+  <%= BasketContent.model_name.human(count: 2) %>
   ...
 {% endif %}
 ~~~
@@ -41,63 +44,39 @@ You can use `and`, `or`, as well as `{% elsif %}` and `{% else %}` to combine co
 
 ~~~ liquid
 {% if membership.trial_baskets_count > 0 %}
-  <p>You are still in your trial period ({{ membership.trial_baskets_count }} <%= Basket.model_name.human(count: 2).downcase %> remaining).</p>
+  You are still in your trial period ({{ membership.trial_baskets_count }} <%= Basket.model_name.human(count: 2).downcase %> remaining).
 {% elsif membership.activity_participations_missing_count > 0 %}
-  <p>You still have {{ membership.activity_participations_missing_count }} participations to complete.</p>
+  You still have {{ membership.activity_participations_missing_count }} participations to complete.
 {% else %}
-  <p>Everything is up to date, thank you!</p>
+  Everything is up to date, thank you!
 {% endif %}
 ~~~
 
 ### Loops
 
-Use `{% for %}` to repeat content for each item in a list:
+Use `{% for %}` to repeat content for each item in a list (format the items as a bullet or numbered list with the toolbar if needed):
 
 ~~~ liquid
-<ul>
-  {% for content in basket.contents %}
-    <li>{{ content.product }} ({{ content.quantity }})</li>
-  {% endfor %}
-</ul>
+{% for content in basket.contents %}
+  {{ content.product }} ({{ content.quantity }})
+{% endfor %}
 ~~~
 
-## Formatting Tags {#formatting-tags}
+## Formatting Blocks {#formatting-tags}
 
-In addition to standard HTML, several special formatting tags are available:
+In the rich-text editor, insert formatting blocks from the toolbar menu (or by typing `/`). Click inside a block to reveal its floating controls (switch style, change link, unwrap, or remove):
 
-**Highlight block** — Displays content in a colored highlight box, useful for important announcements:
-
-~~~ liquid
-{% highlight %}
-  <p><strong>📣 Important!</strong></p>
-  <p>Your <%= Basket.model_name.human.downcase %> will be extra large this week.</p>
-{% endhighlight %}
-~~~
-
-**Lowlight block** — Displays content in a subtle grey box, useful for secondary information:
-
-~~~ liquid
-{% lowlight %}
-  <p>Manage your registrations from
-    <a href="{{ member.activities_url }}">your account</a>.</p>
-{% endlowlight %}
-~~~
-
-**Button** — Displays a prominent call-to-action button. Pass the name of a variable containing the URL:
-
-~~~ liquid
-{% button member.activities_url %}
-  Sign up for an activity
-{% endbutton %}
-~~~
+- **Highlight**: displays content in a tinted highlight box for important announcements (`{% highlight %}`).
+- **Lowlight**: displays secondary information in a subtle bordered note (`{% lowlight %}`).
+- **Button**: displays a prominent call-to-action button (`{% button %}`). Pick a URL variable (such as `member.activities_url`) or enter a full `https://` URL.
 
 ## Data Preview {#data-preview}
 
-When editing an email template or a newsletter template, a preview panel is displayed below the code editor. This preview shows your template rendered with sample data for each language.
+When editing an email template or a newsletter template, a live preview panel is displayed below the editor. It renders your template with sample data for each language as you type.
 
-Below each preview, a data panel shows the exact data structure available to your template. This data is generated semi-randomly from your actual organization data. You can modify the values in this panel to test how your template renders with different scenarios (e.g. empty <%= BasketContent.model_name.human.downcase %>, zero missing activities, etc.).
+Below each preview, expand **Data preview** to inspect the exact data structure available to your template. This data is generated semi-randomly from your organization data, and you can edit its YAML values to test different scenarios (e.g. empty <%= BasketContent.model_name.human.downcase %>, zero missing activities, etc.).
 
-> The data preview is the best way to discover all available variables and test your template. Each type of email template has its own set of available data — always check the preview panel to see what's available.
+> Type `/` in the editor or expand the data preview to discover every variable available for the template you are editing.
 
 ## Common Liquid Variables {#variables}
 

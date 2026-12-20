@@ -15,8 +15,8 @@ Es ist möglich, einen spezifischen Text in der [E-Mail-Vorlage "Neue Rechnung"]
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'NewMemberFee' %}
-  <p>Hier ist Deine neue Rechnung für Deine Teilnahmegebühr; alle Details findest Du im angehängten PDF.</p>
+  Hier ist Deine neue Rechnung für Deine Teilnahmegebühr; alle Details findest Du im angehängten PDF.
 {% else %}
-  <p>Hier ist Deine neue Rechnung; alle Details findest Du im angehängten PDF.</p>
+  Hier ist Deine neue Rechnung; alle Details findest Du im angehängten PDF.
 {% endcase %}
 ~~~

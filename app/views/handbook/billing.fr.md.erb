@@ -212,9 +212,9 @@ Vous pouvez ajouter un texte spécifique dans le [modèle d'e-mail "Nouvelle fac
 ~~~ liquid
 {% case invoice.entity_type %}
   {% when 'ActivityParticipation' %}
-    <p>Mon texte spécial!</p>
+    Mon texte spécial!
   {% else %}
-    <p>Mon texte standard.</p>
+    Mon texte standard.
 {% endcase %}
 ~~~
 <% end %>

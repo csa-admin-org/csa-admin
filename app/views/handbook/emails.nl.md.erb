@@ -17,13 +17,16 @@ Handtekeningen en voetteksten worden vertaald voor elke taal van de organisatie.
 
 E-mailsjablonen gebruiken de [Liquid](https://shopify.github.io/liquid)-sjabloontaal, waarmee je dynamische lidspecifieke gegevens kunt invoegen en voorwaardelijke logica kunt toevoegen. Ondanks een "groeps"verzending wordt de inhoud van elke e-mail individueel gegenereerd op basis van de informatie van elk lid (naam, taal, lidmaatschap, ...).
 
+Gebruik de werkbalk van de editor voor opmaak (koppen, lijsten, vetgedrukte tekst) en het uploaden van afbeeldingen; typ geen ruwe HTML-tags, want die worden als gewone tekst weergegeven.
+
 ### Gegevens weergeven
 
 Gebruik dubbele accolades om een waarde in te voegen:
 
 ~~~ liquid
-<p>Hallo {{ member.name }},</p>
-<p>Je volgende levering is op {{ basket.delivery.date }}.</p>
+Hallo {{ member.name }},
+
+Je volgende levering is op {{ basket.delivery.date }}.
 ~~~
 
 ### Voorwaarden
@@ -32,7 +35,7 @@ Gebruik `{% if %}` om inhoud alleen te tonen wanneer aan een voorwaarde is volda
 
 ~~~ liquid
 {% if basket.contents.size > 0 %}
-  <h2><%= BasketContent.model_name.human %></h2>
+  <%= BasketContent.model_name.human %>
   ...
 {% endif %}
 ~~~
@@ -41,63 +44,39 @@ Je kunt `and`, `or`, evenals `{% elsif %}` en `{% else %}` gebruiken om voorwaar
 
 ~~~ liquid
 {% if membership.trial_baskets_count > 0 %}
-  <p>Je bent nog in je proefperiode ({{ membership.trial_baskets_count }} <%= Basket.model_name.human(count: 2).downcase %> resterend).</p>
+  Je bent nog in je proefperiode ({{ membership.trial_baskets_count }} <%= Basket.model_name.human(count: 2).downcase %> resterend).
 {% elsif membership.activity_participations_missing_count > 0 %}
-  <p>Je hebt nog {{ membership.activity_participations_missing_count }} activiteit(en) te voltooien.</p>
+  Je hebt nog {{ membership.activity_participations_missing_count }} activiteit(en) te voltooien.
 {% else %}
-  <p>Alles is up-to-date, bedankt!</p>
+  Alles is up-to-date, bedankt!
 {% endif %}
 ~~~
 
 ### Lussen
 
-Gebruik `{% for %}` om inhoud te herhalen voor elk element in een lijst:
+Gebruik `{% for %}` om inhoud te herhalen voor elk element in een lijst (maak de items indien gewenst op als opsommings- of genummerde lijst via de werkbalk):
 
 ~~~ liquid
-<ul>
-  {% for content in basket.contents %}
-    <li>{{ content.product }} ({{ content.quantity }})</li>
-  {% endfor %}
-</ul>
+{% for content in basket.contents %}
+  {{ content.product }} ({{ content.quantity }})
+{% endfor %}
 ~~~
 
-## Opmaaktags {#formatting-tags}
+## Opmaakblokken {#formatting-tags}
 
-Naast standaard HTML zijn er verschillende speciale opmaaktags beschikbaar:
+In de teksteditor kun je opmaakblokken invoegen via het menu in de werkbalk (of door `/` te typen). Klik in een blok om de zwevende opties te tonen (stijl wisselen, link wijzigen, blok uitpakken of verwijderen):
 
-**Markeerblok** — Toont inhoud in een gekleurd markeervak, nuttig voor belangrijke aankondigingen:
-
-~~~ liquid
-{% highlight %}
-  <p><strong>📣 Belangrijk!</strong></p>
-  <p>Je <%= Basket.model_name.human.downcase %> zal deze week extra groot zijn.</p>
-{% endhighlight %}
-~~~
-
-**Subtiel blok** — Toont inhoud in een subtiel grijs vak, nuttig voor secundaire informatie:
-
-~~~ liquid
-{% lowlight %}
-  <p>Beheer je inschrijvingen vanaf
-    <a href="{{ member.activities_url }}">je account</a>.</p>
-{% endlowlight %}
-~~~
-
-**Knop** — Toont een opvallende actieknop. Geef de naam van een variabele door die de URL bevat:
-
-~~~ liquid
-{% button member.activities_url %}
-  Inschrijven voor een activiteit
-{% endbutton %}
-~~~
+- **Markering**: toont inhoud in een gekleurd markeervak voor belangrijke aankondigingen (`{% highlight %}`).
+- **Voetnootblok**: toont secundaire informatie in een subtiel blok met randen (`{% lowlight %}`).
+- **Knop**: toont een opvallende actieknop (`{% button %}`). Kies een URL-variabele (zoals `member.activities_url`) of vul een volledige `https://`-URL in.
 
 ## Gegevensvoorbeeld {#data-preview}
 
-Bij het bewerken van een e-mailsjabloon of een nieuwsbriefsjabloon wordt een voorbeeldpaneel weergegeven onder de code-editor. Dit voorbeeld toont je sjabloon gerenderd met voorbeeldgegevens voor elke taal.
+Bij het bewerken van een e-mailsjabloon of een nieuwsbriefsjabloon wordt onder de editor een live voorbeeld weergegeven met voorbeeldgegevens voor elke taal.
 
-Onder elk voorbeeld toont een gegevenspaneel de exacte gegevensstructuur die beschikbaar is voor je sjabloon. Deze gegevens worden semi-willekeurig gegenereerd uit je werkelijke organisatiegegevens. Je kunt de waarden in dit paneel wijzigen om te testen hoe je sjabloon wordt weergegeven met verschillende scenario's (bijv. lege <%= BasketContent.model_name.human.downcase %>, nul ontbrekende activiteiten, enz.).
+Onder elk voorbeeld kun je **Gegevensvoorbeeld** openklappen om de exacte beschikbare gegevensstructuur te bekijken. Deze gegevens worden semi-willekeurig gegenereerd uit je organisatiegegevens en je kunt de YAML-waarden aanpassen om verschillende scenario's te testen (bijv. lege <%= BasketContent.model_name.human.downcase %>, nul ontbrekende activiteiten, enz.).
 
-> Het gegevensvoorbeeld is de beste manier om alle beschikbare variabelen te ontdekken en je sjabloon te testen. Elk type e-mailsjabloon heeft zijn eigen set beschikbare gegevens — controleer altijd het voorbeeldpaneel om te zien wat beschikbaar is.
+> Typ `/` in de editor of klap het gegevensvoorbeeld open om alle beschikbare variabelen te zien voor het sjabloon dat je bewerkt.
 
 ## Veelgebruikte Liquid-variabelen {#variables}
 

@@ -84,6 +84,22 @@ class FormsHelperTest < ActionView::TestCase
     assert_includes srcdoc, ApplicationHelper::MAIL_PREVIEW_HEIGHT_MESSAGE
   end
 
+  test "mail_preview_srcdoc rewrites active storage image srcs to current request origin" do
+    html = <<~HTML
+      <html><body>
+        <img src="https://members.acme.test/rails/active_storage/representations/redirect/abc/def/photo.png" alt="Photo" />
+        <img src="https://cdn.csa-admin.org/logos/acme" alt="Logo" />
+        <a href="https://members.acme.test/login">Login</a>
+      </body></html>
+    HTML
+
+    srcdoc = mail_preview_srcdoc(html)
+
+    assert_includes srcdoc, %(src="#{request.base_url}/rails/active_storage/representations/redirect/abc/def/photo.png")
+    assert_includes srcdoc, %(src="https://cdn.csa-admin.org/logos/acme")
+    assert_includes srcdoc, %(href="https://members.acme.test/login")
+  end
+
   test "catalog_price_placeholder drops trailing zeros" do
     assert_equal "20", catalog_price_placeholder(20.0)
     assert_equal "20.5", catalog_price_placeholder(20.5)

@@ -28,7 +28,7 @@ class Liquid::ContentBlock < Liquid::Block
 
     <<-HTML
       <div class="content-block" id="#{ @id }">
-        #{@title && "<h2 class=\"content_title\">#{@title}</h2>" }
+        #{@title && "<h2 class=\"content_title\">#{ERB::Util.html_escape_once(@title)}</h2>" }
         #{content}
       </div>
     HTML

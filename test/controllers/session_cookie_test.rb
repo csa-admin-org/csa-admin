@@ -784,7 +784,9 @@ class SessionCookieTest < ActionDispatch::IntegrationTest
       Permission.delete_all
       DeliveryCycle::Period.delete_all
       DeliveryCycle.delete_all
+      ActionText::RichText.delete_all
       MailTemplate.delete_all
+      Newsletter::Template::Block.delete_all
       Newsletter::Template.delete_all
       Organization.delete_all
     end

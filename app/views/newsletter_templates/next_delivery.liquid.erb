@@ -16,7 +16,7 @@
 {% if basket and basket.contents.size > 0 and basket.quantity > 0 %}
   <h2><%= t(".basket_contents_title") %></h2>
 
-  <span>{{ basket.description }}:</span>
+  <p>{{ basket.description }}:</p>
   <ul>
     {% for content in basket.contents %}
       <li>{{ content.product }} ({{ content.quantity }})</li>
@@ -35,24 +35,23 @@
 {% if member.activities_url %}
   {% lowlight %}
     {% if future_activities.size > 0 %}
-      <span><%= t(".upcoming_activities_paragraph") %></span>
+      <p><%= t(".upcoming_activities_paragraph") %></p>
       <ul>
-        {% assign activities = future_activities | slice: 0, 7 %}
-        {% for activity in activities %}
+        {% for activity in future_activities limit: 7 %}
           <li>{{ activity.date_long }}, {{ activity.period }}, {{ activity.title }}, {{ activity.place }}</li>
         {% endfor %}
       </ul>
-      <br/>
+      <br>
     {% endif %}
 
     {% if coming_activity_participations.size > 0 %}
-      <span><%= t(".your_registrations_paragraph") %></span>
+      <p><%= t(".your_registrations_paragraph") %></p>
       <ul>
         {% for participation in coming_activity_participations %}
           <li>{{ participation.activity.date_long }}, {{ participation.activity.period }}, {{ participation.activity.title }}, {{ participation.activity.place }}</li>
         {% endfor %}
       </ul>
-      <br/>
+      <br>
     {% endif %}
 
     {% if membership and membership.activity_participations_missing_count > 0 %}

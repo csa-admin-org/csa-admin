@@ -33,9 +33,9 @@ When a template is deactivated, the corresponding email will simply not be sent.
 
 ## Customizing Content {#customizing}
 
-Each template has a subject and a content body that you can fully customize. Templates use the Liquid template language to insert dynamic member-specific data (name, <%= Basket.model_name.human.downcase %> details, membership info, ...) and conditional logic. For details on Liquid syntax, formatting tags, and the data preview panel, see the [Emails handbook page](/handbook/emails).
+Each template has a subject (a plain text field that supports Liquid variables) and a content body that you can edit directly in the rich-text editor, including uploading images directly from the toolbar. In the body editor, type `/` (or use the toolbar menus) to insert dynamic member-specific variables (name, <%= Basket.model_name.human.downcase %> details, membership info, ...) and formatting blocks (buttons, highlights, lowlights), and write Liquid conditions directly inline when needed. Unknown variables are highlighted in red as you type. For details on Liquid syntax, formatting blocks, and the data preview panel, see the [Emails handbook page](/handbook/emails).
 
-> Each type of email template has its own set of available data, specific to its context. Always check the data preview panel below the editor to see exactly which variables are available for the template you are editing.
+> Each type of email template has its own set of available variables, specific to its context. Type `/` in the editor or expand the data preview panel below the preview to see everything available for the template you are editing.
 
 ## Delivery Tracking {#delivery-tracking}
 

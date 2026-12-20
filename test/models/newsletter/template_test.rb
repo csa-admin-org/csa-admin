@@ -3,124 +3,113 @@
 require "test_helper"
 
 class Newsletter::TemplateTest < ActiveSupport::TestCase
-  test "audit content changes" do
+  test "audit title and feed_enabled changes" do
     session = sessions(:ultra)
     Current.session = session
     template = newsletter_templates(:simple)
 
     assert_difference -> { Audit.count }, 1 do
-      template.update!(content: "Hey {{ member.name }}")
+      template.update!(title_en: "Updated Simple")
     end
 
     audit = template.audits.last
     assert_equal session, audit.session
-    assert_equal "Hey {{ member.name }}", audit.audited_changes["contents"].last["en"]
+    assert_equal "Updated Simple", audit.audited_changes["titles"].last["en"]
   end
 
-  test "validate unique content block ids" do
-    template = Newsletter::Template.new(content: <<~LIQUID)
-      {% content id: 'main' %}{% endcontent %}
-      {% content id: 'main' %}{% endcontent %}
-    LIQUID
-
-    assert_not template.valid?
-    assert_includes template.errors[:content_en],
-      "The IDs of the \"content\" blocks must be unique"
-  end
-
-  test "validate same content block ids for all languages" do
-    org(languages: %w[en fr])
+  test "validate unique block_ids across body_blocks" do
     template = Newsletter::Template.new(
-      content_en: <<~LIQUID,
-        {% content id: 'first' %}{% endcontent %}
-        {% content id: 'second' %}{% endcontent %}
-      LIQUID
-      content_fr: <<~LIQUID)
-        {% content id: 'first' %}{% endcontent %}
-        {% content id: 'third' %}{% endcontent %}
-      LIQUID
+      title_en: "Dup Test",
+      body_blocks_attributes: [
+        { role: "body", position: 0, block_id: "main" },
+        { role: "body", position: 1, block_id: "main" }
+      ]
+    )
 
     assert_not template.valid?
-    assert_includes template.errors[:content_en],
-      "The IDs of the \"content\" blocks must be the same for all languages"
-    assert_includes template.errors[:content_fr],
-      "The IDs of the \"content\" blocks must be the same for all languages"
+    assert_includes template.errors[:base],
+      "The identifiers of the content blocks must be unique"
+    assert template.body_blocks[1].errors[:block_id].any?
   end
 
-  test "validate liquid syntax" do
-    template = Newsletter::Template.new(content: "Hello {% foo %}")
+  test "validate block_id format and presence for editable content blocks" do
+    template = Newsletter::Template.new(
+      title_en: "Bad ID",
+      body_blocks_attributes: [
+        { role: "body", kind: "content", position: 0, block_id: "bad id!" },
+        { role: "body", kind: "content", position: 1, block_id: "" }
+      ]
+    )
 
     assert_not template.valid?
-    assert_includes template.errors[:content_en], "Liquid syntax error: Unknown tag 'foo'"
+    assert template.body_blocks[0].errors[:block_id].any?
+    assert template.body_blocks[1].errors[:block_id].any?
   end
 
-  test "validate content presence" do
-    template = Newsletter::Template.new(content: "")
-
+  test "validate block liquid syntax and HTML syntax" do
+    template = Newsletter::Template.new(
+      title_en: "Broken Liquid",
+      header_block_attributes: { role: "header", content_en: "Hello {% foo %}" }
+    )
     assert_not template.valid?
-    assert_includes template.errors[:content_en], "can't be blank"
-  end
+    assert_includes template.header_block.errors[:content_en], "Liquid syntax error: Unknown tag 'foo'"
 
-  test "validate content HTML syntax" do
-    template = Newsletter::Template.new(content: "<p>Hello<//p>")
-
-    assert_not template.valid?
-    assert_includes template.errors[:content_en],
+    bad_html = Newsletter::Template.new(
+      title_en: "Broken HTML",
+      header_block_attributes: { role: "header", content_en: "<p>Hello<//p>" }
+    )
+    assert_not bad_html.valid?
+    assert_includes bad_html.header_block.errors[:content_en],
       "HTML error at line 1: Invalid first character of tag name"
   end
 
-  test "list content blocks" do
-    template = Newsletter::Template.new(content: <<~LIQUID)
-      Hello {{ member.name }},
-
-      {% content id: 'main', title: "Content Title" %}
-      Example Text {{ member.name }}
-        {% if member.email %}
-          Hello {{ member.email }}
-        {% endif %}
-      {% endcontent %}
-
-      <p>bla bla</p>
-
-      {% content id: 'second', title: "Second Title" %}
-      {% endcontent %}
-
-      <p>bla bla</p>
-
-      {% content id: 'third' %}
-      <p>Third Content</p>
-      {% endcontent %}
-
-      <p>bla bla</p>
-    LIQUID
-
-    assert_equal %w[main second third], template.content_block_ids
-    content_blocks = template.content_blocks["en"]
-    assert_equal [ "Content Title", "Second Title", nil ], content_blocks.map(&:title)
-    assert_equal [
-      "<div>Example Text {{ member.name }}\n  {% if member.email  %}\n  Hello {{ member.email }}\n{% endif %}</div>",
-      "<div></div>",
-      "<div><p>Third Content</p></div>"
-    ], content_blocks.map(&:raw_body)
+  test "validate at least one block must be present" do
+    template = Newsletter::Template.new(title_en: "Empty")
+    assert_not template.valid?
+    assert template.errors[:base].any?
   end
 
-  test "mailpreview" do
-    template = Newsletter::Template.new(content: <<~LIQUID)
-      Hello {{ member.name }},
+  test "ordered_blocks orders header, body by position, then footer" do
+    template = Newsletter::Template.create!(
+      title_en: "Ordered",
+      header_block_attributes: { role: "header", content_en: "<p>Top</p>" },
+      body_blocks_attributes: [
+        { role: "body", position: 1, block_id: "second", title_en: "Second" },
+        { role: "body", position: 0, block_id: "first", title_en: 'L\'été "2026"', public_content: true },
+        { role: "body", position: 2, content_en: "<p>Middle note</p>" }
+      ],
+      footer_block_attributes: { role: "footer", content_en: "<p>Bottom</p>" }
+    )
 
-      {% content id: 'main', title: "Content Title" %}
-      Example Text {{ member.name }}
-      {% endcontent %}
+    template.reload
+    assert_equal %w[header body body body footer], template.ordered_blocks.map(&:role)
+    assert_equal %w[first second], template.content_block_ids
+    assert_equal %w[first], template.public_content_block_ids
+    assert_equal 'L\'été "2026"', template.editable_blocks.first.title_en
+  end
 
-      {% content id: 'second', title: "Second Title" %}
-      {% endcontent %}
-
-      {% content id: 'third' %}
-      <p>Third Content</p>
-      {% endcontent %}
-
-      <p>bla bla</p>
-    LIQUID
+  test "mail_preview renders ordered blocks, titles, default content, and Active Storage images" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: file_fixture("logo.png").open,
+      filename: "banner.png",
+      content_type: "image/png"
+    )
+    template = Newsletter::Template.create!(
+      title_en: "Preview Test",
+      header_block_attributes: {
+        role: "header",
+        content_en: %(<p>Hello {{ member.name }},</p><action-text-attachment sgid="#{blob.attachable_sgid}" content-type="image/png" alt="Farm banner" width="400"></action-text-attachment>)
+      },
+      body_blocks_attributes: [
+        { role: "body", position: 0, block_id: "main", title_en: "Content Title", content_en: "<p>Example Text {{ member.name }}</p>" },
+        { role: "body", position: 1, block_id: "second", title_en: "Second Title" },
+        { role: "body", position: 2, block_id: "third", content_en: "<p>Third Content</p>" }
+      ],
+      footer_block_attributes: {
+        role: "footer",
+        content_en: "<p>bla bla</p>"
+      }
+    )
 
     template.liquid_data_preview_yamls = {
       "en" => <<~YAML
@@ -137,6 +126,66 @@ class Newsletter::TemplateTest < ActiveSupport::TestCase
     assert_not_includes mail, "Second Title</h2>"
     assert_includes mail, "Third Content</p>"
     assert_includes mail, "bla bla</p>"
+    assert_includes mail, 'alt="Farm banner"'
+    assert_match %r{https://members\.acme\.test/rails/active_storage/representations/redirect/[^"]+/banner\.png}, mail
+    assert_no_match(/<action-text-attachment/i, mail)
+  end
+
+  test "duplicate_blocks_from copies header, body, footer, and image attachments" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: file_fixture("logo.png").open,
+      filename: "header.png",
+      content_type: "image/png"
+    )
+    source = Newsletter::Template.create!(
+      title_en: "Original",
+      header_block_attributes: {
+        role: "header",
+        content_en: %(<action-text-attachment sgid="#{blob.attachable_sgid}" content-type="image/png" alt="Header"></action-text-attachment>)
+      },
+      body_blocks_attributes: [
+        { role: "body", position: 0, block_id: "intro", title_en: "Intro", public_content: true, content_en: "<p>Default</p>" }
+      ],
+      footer_block_attributes: { role: "footer", content_en: "<p>Bye</p>" }
+    )
+
+    copy = Newsletter::Template.new(title_en: "Original (Copy)")
+    copy.duplicate_blocks_from(source)
+    copy.save!
+    copy.reload
+
+    assert_includes copy.header_block.content_en.to_editor_html, blob.attachable_sgid
+    assert_equal %w[intro], copy.content_block_ids
+    assert_equal "Intro", copy.editable_blocks.first.title_en
+    assert copy.editable_blocks.first.public_content?
+    assert_includes copy.footer_block.content_en.to_editor_html, "<p>Bye</p>"
+  end
+
+  test "send newsletter with Active Storage image in template header renders public URL" do
+    travel_to "2024-01-01"
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: file_fixture("logo.png").open,
+      filename: "header-img.png",
+      content_type: "image/png"
+    )
+    template = newsletter_templates(:simple)
+    template.header_block.update!(
+      content_en: %(<p>Hello {{ member.name }},</p><action-text-attachment sgid="#{blob.attachable_sgid}" content-type="image/png" alt="Header"></action-text-attachment>)
+    )
+    newsletter = Newsletter.create!(
+      template: template,
+      audience: "member_state::active",
+      subject: "With Header Image",
+      blocks_attributes: {
+        "0" => { block_id: "main", content_en: "<p>Body</p>" }
+      }
+    )
+
+    perform_enqueued_jobs { newsletter.send! }
+
+    mail_body = ActionMailer::Base.deliveries.first.parts.map(&:body).join
+    assert_match %r{https://members\.acme\.test/rails/active_storage/representations/redirect/[^"]+/header-img\.png}, mail_body
+    assert_no_match(/<action-text-attachment/i, mail_body)
   end
 
   test "send default simple template" do
@@ -255,11 +304,68 @@ class Newsletter::TemplateTest < ActiveSupport::TestCase
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "jane@doe.com" ], mail.to
     mail_body = mail.parts.map(&:body).join
-    assert_includes mail_body, "Large basket:</span>"
+    assert_includes mail_body, "Large basket:</p>"
     assert_includes mail_body, ">Carrots (2.0\u202Fkg)</li>"
     assert_includes mail_body, ">Cucumbers (3\u202Fpc)</li>"
     assert_not_includes mail_body, ">Cucumbers (3.0\u202Fkg)</li>"
 
     assert_includes mail_body, "Complement(s): Bread"
+  end
+
+  test "escapes block titles in frozen snapshot rendering and rejects liquid delimiters in block titles" do
+    template = newsletter_templates(:simple)
+    block = template.editable_blocks.first
+
+    block.title_en = "News {% evil %}"
+    assert_not block.valid?
+    assert_predicate block.errors[:title_en], :any?
+
+    block.title_en = 'News & <Tips> "2026"'
+    assert_predicate block, :valid?
+    block.save!
+
+    snapshot = template.snapshot_contents["en"]
+    rendered = Liquid::Template.parse(snapshot).render("main_content" => "<p>Hello</p>")
+    assert_includes rendered, '<h2 class="content_title">News &amp; &lt;Tips&gt; &quot;2026&quot;</h2>'
+  end
+
+  test "renaming a content block_id migrates draft newsletter blocks and leaves sent newsletters untouched" do
+    template = newsletter_templates(:simple)
+    template_block = template.editable_blocks.first
+    old_id = template_block.block_id
+
+    draft = Newsletter.create!(
+      template: template,
+      audience: "member_state::active",
+      subject_en: "Draft",
+      blocks_attributes: [ { block_id: old_id, content_en: "<p>Draft copy</p>" } ]
+    )
+    sent = newsletters(:simple)
+    sent.update_columns(sent_at: 1.day.ago)
+    sent_block = sent.association(:blocks).load_target.find { |b| b.block_id == old_id } ||
+      Newsletter::Block.create!(newsletter: sent, block_id: old_id, content_en: "<p>Sent copy</p>")
+
+    template_block.update!(block_id: "welcome")
+
+    assert_equal "welcome", draft.reload.association(:blocks).load_target.first.block_id
+    assert_equal old_id, sent_block.reload.block_id
+  end
+
+  test "destroying a persisted block and adding a new block with the same block_id succeeds in one save" do
+    template = newsletter_templates(:simple)
+    existing = template.editable_blocks.first
+    old_id = existing.block_id
+
+    template.update!(
+      body_blocks_attributes: {
+        "0" => { id: existing.id, _destroy: "1" },
+        "1" => { kind: "content", position: 0, block_id: old_id, title_en: "Recreated", content_en: "<p>Fresh</p>" }
+      }
+    )
+
+    template.reload
+    assert_equal [ old_id ], template.content_block_ids
+    assert_equal "Recreated", template.editable_blocks.first.title_en
+    assert_not_equal existing.id, template.editable_blocks.first.id
   end
 end

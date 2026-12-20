@@ -123,6 +123,7 @@ module Demo::Seeder::Cleanup
     ::Shop::Tag.delete_all
     ::Shop::SpecialDelivery.delete_all
     MailTemplate.delete_all
+    Newsletter::Template::Block.delete_all
     Newsletter::Template.delete_all
     Promotion.delete_all
   end
@@ -132,6 +133,8 @@ module Demo::Seeder::Cleanup
   def delete_reference_rich_texts!
     ActionText::RichText.where(record_type: %w[
       Depot
+      MailTemplate
+      Newsletter::Template::Block
       Producer
       Shop::Product
       Shop::SpecialDelivery

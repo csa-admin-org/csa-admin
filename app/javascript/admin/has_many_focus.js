@@ -6,7 +6,7 @@ const FOCUSABLE_SELECTOR = [
   '[contenteditable="plaintext-only"]'
 ].join(", ")
 
-function firstFocusableIn(container) {
+export function firstFocusableIn(container) {
   for (const element of container.querySelectorAll(FOCUSABLE_SELECTOR)) {
     if (element.offsetParent !== null) return element
   }

@@ -67,6 +67,18 @@ _:
         _de: Alternativtext
         _it: Testo alternativo
         _nl: Alternatieve tekst
+      block_kind:
+        _en: block
+        _fr: bloc
+        _de: Block
+        _it: blocco
+        _nl: blok
+      block_options:
+        _en: Block options
+        _fr: Options du bloc
+        _de: Block-Optionen
+        _it: Opzioni del blocco
+        _nl: Blokopties
       bold:
         _en: Bold
         _fr: Gras
@@ -79,6 +91,18 @@ _:
         _de: Aufzählung
         _it: Elenco puntato
         _nl: Lijst met opsommingstekens
+      button:
+        _en: Button
+        _fr: Bouton
+        _de: Schaltfläche
+        _it: Pulsante
+        _nl: Knop
+      button_link:
+        _en: Button link
+        _fr: Lien du bouton
+        _de: Schaltflächen-Link
+        _it: Collegamento del pulsante
+        _nl: Knoplink
       cancel:
         _en: Cancel
         _fr: Annuler
@@ -139,12 +163,30 @@ _:
         _de: URL eingeben…
         _it: Inserire un URL…
         _nl: URL invoeren…
+      filter_variables:
+        _en: Filter variables…
+        _fr: Filtrer les variables…
+        _de: Variablen filtern…
+        _it: Filtrare le variabili…
+        _nl: Variabelen filteren…
+      highlight:
+        _en: Highlight
+        _fr: Encadré
+        _de: Hervorhebung
+        _it: Evidenziazione
+        _nl: Markering
       image_caption:
         _en: Image caption
         _fr: Légende de l’image
         _de: Bildbeschriftung
         _it: Didascalia dell’immagine
         _nl: Bijschrift van de afbeelding
+      insert_block:
+        _en: Insert block
+        _fr: Insérer un bloc
+        _de: Block einfügen
+        _it: Inserire un blocco
+        _nl: Blok invoegen
       insert_divider:
         _en: Insert a divider
         _fr: Insérer un séparateur
@@ -157,6 +199,12 @@ _:
         _de: Tabelle einfügen
         _it: Inserire una tabella
         _nl: Tabel invoegen
+      insert_variable:
+        _en: Insert variable
+        _fr: Insérer une variable
+        _de: Variable einfügen
+        _it: Inserire una variabile
+        _nl: Variabele invoegen
       italic:
         _en: Italic
         _fr: Italique
@@ -175,6 +223,12 @@ _:
         _de: Link
         _it: Collegamento
         _nl: Link
+      lowlight:
+        _en: Lowlight
+        _fr: Note secondaire
+        _de: Hinweisblock
+        _it: Nota secondaria
+        _nl: Voetnootblok
       medium_heading:
         _en: Medium Heading
         _fr: Titre moyen
@@ -265,6 +319,12 @@ _:
         _de: Speichern
         _it: Salvare
         _nl: Opslaan
+      set_link:
+        _en: Set link
+        _fr: Définir le lien
+        _de: Link festlegen
+        _it: Impostare il collegamento
+        _nl: Link instellen
       small_heading:
         _en: Small Heading
         _fr: Petit titre
@@ -277,6 +337,18 @@ _:
         _de: Durchgestrichen
         _it: Barrato
         _nl: Doorhalen
+      switch_to_highlight:
+        _en: Switch to highlight
+        _fr: Passer en encadré
+        _de: Zu Hervorhebung wechseln
+        _it: Passare a evidenziazione
+        _nl: Wisselen naar markering
+      switch_to_lowlight:
+        _en: Switch to lowlight
+        _fr: Passer en note secondaire
+        _de: Zu Hinweisblock wechseln
+        _it: Passare a nota secondaria
+        _nl: Wisselen naar voetnootblok
       text_formatting:
         _en: Text formatting
         _fr: Mise en forme
@@ -295,15 +367,70 @@ _:
         _de: Zeilenstil umschalten
         _it: Cambiare lo stile della riga
         _nl: Rijstijl wisselen
+      unclosed_liquid_tag:
+        _en: Unclosed Liquid tag
+        _fr: Balise Liquid non fermée
+        _de: Nicht geschlossener Liquid-Tag
+        _it: Tag Liquid non chiuso
+        _nl: Niet-gesloten Liquid-tag
+      unclosed_liquid_variable:
+        _en: Unclosed Liquid variable
+        _fr: Variable Liquid non fermée
+        _de: Nicht geschlossene Liquid-Variable
+        _it: Variabile Liquid non chiusa
+        _nl: Niet-gesloten Liquid-variabele
       undo:
         _en: Undo
         _fr: Annuler
         _de: Rückgängig
         _it: Annullare
         _nl: Ongedaan maken
+      unknown_tag:
+        _en: Unknown tag
+        _fr: Balise inconnue
+        _de: Unbekannter Tag
+        _it: Tag sconosciuto
+        _nl: Onbekende tag
+      unknown_variable:
+        _en: Unknown variable
+        _fr: Variable inconnue
+        _de: Unbekannte Variable
+        _it: Variabile sconosciuta
+        _nl: Onbekende variabele
       unlink:
         _en: Unlink
         _fr: Délier
         _de: Link entfernen
         _it: Scollegare
         _nl: Ontkoppelen
+      unwrap_block:
+        _en: Unwrap block
+        _fr: Retirer le cadre
+        _de: Block aufheben
+        _it: Rimuovere il contenitore
+        _nl: Blok uitpakken
+      variable_kinds:
+        boolean:
+          _en: condition
+          _fr: condition
+          _de: Bedingung
+          _it: condizione
+          _nl: voorwaarde
+        collection:
+          _en: list
+          _fr: liste
+          _de: Liste
+          _it: elenco
+          _nl: lijst
+        rich_text:
+          _en: formatted text
+          _fr: texte enrichi
+          _de: formatierter Text
+          _it: testo formattato
+          _nl: opgemaakte tekst
+        url:
+          _en: link
+          _fr: lien
+          _de: Link
+          _it: collegamento
+          _nl: link

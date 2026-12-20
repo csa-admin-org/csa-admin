@@ -187,10 +187,6 @@
     display: none;
   }
 
-  .support-ticket-form fieldset.inputs:has(lexxy-editor) {
-    margin-bottom: 2rem;
-  }
-
   .support-ticket-form .support-ticket-subject-row {
     display: flex;
     align-items: flex-end;

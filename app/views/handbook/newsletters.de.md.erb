@@ -37,7 +37,7 @@ Um die Erstellung Deiner Newsletters zu erleichtern, bietet CSA Admin ein ausgek
 
 Standardmässig sind [2 Vorlagen](/newsletter_templates) verfügbar:
 
-- <strong>Freier Text</strong>: eine einfache Vorlage mit einem einzelnen Inhaltsblock ohne Titel.
+- <strong>Einfacher Text</strong>: eine einfache Vorlage mit einem einzelnen Inhaltsblock ohne Titel.
 - <strong>Nächste Lieferung</strong>: eine komplexere Vorlage mit mehreren Inhaltsblöcken sowie dynamischen Informationen ([<%= BasketContent.model_name.human %>](/handbook/basket_content), [nächste Aktivität](/handbook/activity), ...).
 
 Zögere nicht, diese zu duplizieren und nach Belieben zu ändern oder [neue zu erstellen](/newsletter_templates/new).
@@ -46,27 +46,18 @@ Zögere nicht, diese zu duplizieren und nach Belieben zu ändern oder [neue zu e
 
 ### Inhaltsblöcke
 
-Jede Vorlage muss mindestens einen Inhaltsblock enthalten. Dies ist ein Freitextblock, der später bei der Erstellung eines Newsletters bearbeitet werden kann. Ein Block, dessen Inhalt bei der Bearbeitung eines Newsletters leer gelassen wird, wird einfach ignoriert.
+Jede Vorlage ist in drei Bereiche gegliedert: **Kopfzeile**, **Inhaltsblöcke** und **Fusszeile**. Kopfzeile und Fusszeile sind feste Rich-Text-Bereiche, die in jedem Newsletter mit dieser Vorlage enthalten sind. Die **Fusszeile** der Vorlage erscheint vor der Signatur und der E-Mail-Fusszeile aus den Einstellungen.
 
-Jeder Block wird mit einer eindeutigen Kennung (`id`) und optional einem Titel (`title`) sowie einem Standardinhalt definiert.
+Unter **Inhaltsblöcke** kannst Du zwei Blocktypen hinzufügen, neu anordnen (hoch/runter) oder entfernen:
 
-Beispiel eines Blocks mit Titel und Standardinhalt:
+- **Bearbeitbarer Inhaltsblock**: ein Freitextblock, der beim Verfassen jedes Newsletters ausgefüllt wird. Gib eine eindeutige **Kennung** (nur Buchstaben, Zahlen, `_` und `-`), einen optionalen **Titel** (wird nur über dem Block angezeigt, wenn im Newsletter Inhalt geschrieben wird) und optionalen **Standardinhalt** an. Ein Block, der bei der Bearbeitung leer bleibt, wird einfach weggelassen.
+- **Fester Inhaltsblock**: statischer oder dynamischer Liquid-Inhalt zwischen bearbeitbaren Blöcken (zum Beispiel Lieferinhalt oder Erinnerungen), der in jedem Newsletter mit dieser Vorlage unverändert bleibt.
 
-~~~ liquid
-{% content id: "identifier", title: "Ein optionaler Titel" %}
-<p>Optionaler Standardinhalt</p>
-{% endcontent %}
-~~~
-
-Beispiel eines leeren Blocks (wird bei der Erstellung eines Newsletters ausgefüllt):
-
-~~~ liquid
-{% content id: "text" %}{% endcontent %}
-~~~
+Jeder Bereich nutzt den Rich-Text-Editor, einschliesslich des direkten Hochladens von Bildern über die Werkzeugleiste.
 
 ### Vorlagensprache und Formatierung {#liquid}
 
-Vorlagen verwenden die Liquid-Vorlagensprache, um dynamische mitgliederspezifische Daten (Name, Details der <%= Basket.model_name.human %>, Abonnementinformationen, ...) und bedingte Logik einzufügen. Für Details zur Liquid-Syntax, Formatierungstags und dem Datenvorschau-Panel, siehe die [Emails-Handbuchseite](/handbook/emails).
+Vorlagen verwenden die Liquid-Vorlagensprache, um dynamische mitgliederspezifische Daten (Name, Details der <%= Basket.model_name.human %>, Abonnementinformationen, ...) und bedingte Logik einzufügen. Für Details zur Liquid-Syntax, zu den Formatierungsblöcken und zur Datenvorschau siehe die [Emails-Handbuchseite](/handbook/emails).
 
 ## Anhänge {#attachments}
 
@@ -125,16 +116,10 @@ Du kannst ausgewählte redaktionelle Teile gesendeter Newsletter über einen öf
 ### Öffentlichen Feed auf einer Vorlage aktivieren
 
 1. Öffne die [Newsletter-Vorlage](/newsletter_templates).
-2. Markiere die veröffentlichbaren `content`-Blöcke mit `public: true`:
+2. Aktiviere **Öffentlicher Feed** auf der Vorlage.
+3. Aktiviere bei jedem bearbeitbaren Inhaltsblock, der veröffentlicht werden darf, **Im öffentlichen Feed anzeigen** und speichere.
 
-~~~ liquid
-{% content id: 'intro', public: true %}{% endcontent %}
-{% content id: 'echo', title: 'Feldnotizen', public: true %}{% endcontent %}
-~~~
-
-3. Aktiviere **Öffentlicher Feed** auf der Vorlage und speichere.
-
-Nur `content`-Blöcke mit `public: true` werden veröffentlicht. Signatur, Abmeldelink, Zielgruppe, Zustellungen und Mitglieder-Liquid-Daten (`member`, `membership`, `basket`, …) sind nie enthalten.
+Nur bearbeitbare Inhaltsblöcke mit aktiviertem **Im öffentlichen Feed anzeigen** werden veröffentlicht. Kopfzeile, Fusszeile, feste Blöcke, Signatur, Abmeldelink, Zielgruppe, Zustellungen und Mitglieder-Liquid-Daten (`member`, `membership`, `basket`, …) sind nie enthalten.
 
 Der **Betreff** wird für den öffentlichen Feed ebenfalls ohne Mitgliederdaten gerendert. Personalisierte Betreffzeilen wie `Hallo {{ member.name }}` sind damit inkompatibel und scheitern an der Validierung.
 

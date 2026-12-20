@@ -15,8 +15,8 @@ Puoi aggiungere un testo specifico nel [modello di email "Nuova fattura"](/mail_
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'NewMemberFee' %}
-  <p>Ecco la tua nuova fattura riguardante la tua quota di adesione; tutti i dettagli si trovano nel PDF allegato.</p>
+  Ecco la tua nuova fattura riguardante la tua quota di adesione; tutti i dettagli si trovano nel PDF allegato.
 {% else %}
-  <p>Ecco la tua nuova fattura; tutti i dettagli si trovano nel PDF allegato.</p>
+  Ecco la tua nuova fattura; tutti i dettagli si trovano nel PDF allegato.
 {% endcase %}
 ~~~

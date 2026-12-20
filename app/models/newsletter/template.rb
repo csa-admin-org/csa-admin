@@ -8,7 +8,6 @@ class Newsletter
 
     include TranslatedAttributes
     include Auditable
-    include Liquidable
 
     attr_accessor :no_preview
 
@@ -17,26 +16,155 @@ class Newsletter
       class_name: "Newsletter::Publication",
       foreign_key: "newsletter_template_id",
       dependent: :restrict_with_exception
+    has_many :template_blocks,
+      -> { ordered },
+      class_name: "Newsletter::Template::Block",
+      foreign_key: "newsletter_template_id",
+      inverse_of: :template,
+      dependent: :destroy
+    has_one :header_block,
+      -> { where(role: "header") },
+      class_name: "Newsletter::Template::Block",
+      foreign_key: "newsletter_template_id",
+      inverse_of: :template,
+      dependent: :destroy
+    has_many :body_blocks,
+      -> { where(role: "body").order(:position, :id) },
+      class_name: "Newsletter::Template::Block",
+      foreign_key: "newsletter_template_id",
+      inverse_of: :template,
+      dependent: :destroy
+    has_one :footer_block,
+      -> { where(role: "footer") },
+      class_name: "Newsletter::Template::Block",
+      foreign_key: "newsletter_template_id",
+      inverse_of: :template,
+      dependent: :destroy
 
-    audited_attributes :contents
+    accepts_nested_attributes_for :header_block, :footer_block,
+      allow_destroy: true,
+      reject_if: :blank_edge_block?
+    accepts_nested_attributes_for :body_blocks, allow_destroy: true
+
+    audited_attributes :titles, :feed_enabled
 
     translated_attributes :title, required: true
-    translated_attributes :content, required: true
 
-    validate :contents_must_be_valid
-    validate :content_block_ids_must_be_unique
-    validate :content_block_ids_must_be_equal_for_all_languages
+    validate :body_block_ids_must_be_unique
+    validate :at_least_one_block_must_be_present
     validate :feed_enabled_requires_public_content_block
+
+    before_save :destroy_marked_body_blocks
 
     def self.create_defaults!
       DEFAULTS.each do |key|
         titles = Organization.languages.index_with { |l|
           I18n.with_locale(l) { I18n.t("newsletters.template.#{key}.title") }
         }
-        contents = Organization.languages.index_with { |l|
+        legacy_contents = Organization.languages.index_with { |l|
           LiquidErb.render("newsletter_templates/#{key}", locale: l)
         }
-        create!(titles: titles, contents: contents)
+        create_from_legacy_contents!(titles: titles, contents: legacy_contents)
+      end
+    end
+
+    def self.create_from_legacy_contents!(titles:, contents:, feed_enabled: false)
+      specs, = Liquid::TemplateConverter.split_newsletter_blocks(contents)
+      template = new(titles: titles, feed_enabled: feed_enabled)
+      specs.each do |spec|
+        attrs = {
+          role: spec[:role],
+          position: spec[:position],
+          block_id: spec[:block_id],
+          titles: spec[:titles],
+          public_content: spec[:public_content]
+        }
+        spec[:contents].each do |locale, body_html|
+          attrs["content_#{locale}"] = body_html if body_html.present?
+        end
+        case spec[:role]
+        when "header" then template.build_header_block(attrs)
+        when "footer" then template.build_footer_block(attrs)
+        else template.body_blocks.build(attrs)
+        end
+      end
+      template.save!
+      template
+    end
+
+    def self.members_feed_host
+      Tenant.local_url_options(Tenant.members_host)[:host]
+    end
+
+    def ordered_blocks
+      list = []
+      list << header_block if header_block && !header_block.marked_for_destruction?
+      sorted_body = body_blocks
+        .reject(&:marked_for_destruction?)
+        .sort_by.with_index { |b, idx| [ b.position.to_i, idx ] }
+      list.concat(sorted_body)
+      list << footer_block if footer_block && !footer_block.marked_for_destruction?
+      list
+    end
+
+    def editable_blocks
+      body_blocks
+        .reject(&:marked_for_destruction?)
+        .select(&:editable?)
+        .sort_by.with_index { |b, idx| [ b.position.to_i, idx ] }
+    end
+
+    def content_block_ids
+      editable_blocks.map(&:block_id)
+    end
+
+    def public_content_blocks
+      editable_blocks.select(&:public_content?)
+    end
+
+    def public_content_block_ids
+      public_content_blocks.map(&:block_id)
+    end
+
+    def blocks
+      editable_blocks.map { |b| b.to_newsletter_block(feed_enabled: feed_enabled?) }
+    end
+
+    def duplicate_blocks_from(source)
+      if source.header_block
+        build_header_block(copy_block_attributes(source.header_block))
+      end
+      source.body_blocks.each_with_index do |block, idx|
+        body_blocks.build(copy_block_attributes(block).merge(position: idx))
+      end
+      if source.footer_block
+        build_footer_block(copy_block_attributes(source.footer_block))
+      end
+    end
+
+    def snapshot_contents(view_context: NewsletterMailer.new.view_context)
+      Current.org.languages.index_with do |locale|
+        I18n.with_locale(locale) do
+          ordered_blocks.filter_map { |block|
+            if block.editable?
+              parts = [ %(id: "#{block.block_id}") ]
+              title = block.title(locale).to_s.strip
+              if title.present?
+                safe_title = title.gsub('"', "&quot;").gsub("%}", "% }")
+                parts << %(title: "#{safe_title}")
+              end
+              parts << "public: true" if block.public_content?
+              default_html = render_block_html(block, locale, view_context: view_context)
+              if default_html.present?
+                "{% content #{parts.join(", ")} %}\n#{default_html}\n{% endcontent %}"
+              else
+                "{% content #{parts.join(", ")} %}{% endcontent %}"
+              end
+            else
+              render_block_html(block, locale, view_context: view_context).presence
+            end
+          }.join("\n\n")
+        end
       end
     end
 
@@ -80,58 +208,12 @@ class Newsletter
       @liquid_data_previews&.dig(I18n.locale.to_s)
     end
 
-    def content_blocks
-      Current.org.languages.map { |locale|
-        blocks = I18n.with_locale(locale) {
-          Liquid::Template.parse(content).root.nodelist.select { |node|
-            node.class.to_s == "Liquid::ContentBlock"
-          }
-        }
-        [ locale, blocks ]
-      }.to_h
-    end
-
-    def content_block_ids
-      @content_block_ids ||=
-        content_blocks.flat_map { |_locale, blocks| blocks.map(&:id) }.uniq
-    end
-
-    def public_content_block_ids
-      content_blocks.flat_map { |_locale, blocks|
-        blocks.select(&:public?).map(&:id)
-      }.uniq
-    end
-
-    def self.members_feed_host
-      Tenant.local_url_options(Tenant.members_host)[:host]
-    end
-
     def feed_url
       return unless feed_enabled?
 
       Rails.application.routes.url_helpers.members_newsletter_feed_url(
         **Tenant.local_url_options(Tenant.members_host),
         template_id: id)
-    end
-
-    def blocks
-      content_blocks_by_locale = content_blocks
-      block_ids =
-        @content_block_ids ||=
-          content_blocks_by_locale.flat_map { |_locale, blocks| blocks.map(&:id) }.uniq
-
-      block_ids.map { |block_id|
-        locale_blocks = content_blocks_by_locale.map { |locale, blocks|
-          [ locale, blocks.find { |b| b.id == block_id } ]
-        }
-        Newsletter::Block.new(
-          block_id: block_id,
-          template_id: id,
-          public_content: locale_blocks.any? { |_locale, block| block&.public? },
-          public_feed: feed_enabled?,
-          contents: locale_blocks.to_h { |locale, block| [ locale, block&.raw_body ] },
-          titles: locale_blocks.to_h { |locale, block| [ locale, block&.title ] })
-      }
     end
 
     def mailer_preview; NewsletterMailerPreview end
@@ -145,31 +227,56 @@ class Newsletter
 
     private
 
-    def contents_must_be_valid
-      validate_liquid(:contents)
-      validate_html(:contents)
+    def destroy_marked_body_blocks
+      body_blocks.select { |b| b.persisted? && b.marked_for_destruction? }.each(&:destroy!)
     end
 
-    def content_block_ids_must_be_unique
-      Current.org.languages.each do |locale|
-        ids = content_blocks[locale].map(&:id)
-        if ids.uniq.size != ids.size
-          errors.add("content_#{locale}".to_sym, :content_block_ids_must_be_unique)
-        end
-      end
-    rescue Liquid::SyntaxError
+    def blank_edge_block?(attrs)
+      attrs["id"].blank? &&
+        attrs.except("id", "role", "position", "_destroy", "kind").values.all?(&:blank?)
     end
 
-    def content_block_ids_must_be_equal_for_all_languages
-      return unless Current.org.languages.many?
+    def copy_block_attributes(block)
+      attrs = {
+        role: block.role,
+        position: block.position,
+        block_id: block.block_id,
+        titles: block.titles.dup,
+        public_content: block.public_content
+      }
+      Organization.languages.each do |locale|
+        html = block.public_send("content_#{locale}").to_editor_html
+        attrs["content_#{locale}"] = html if html.present?
+      end
+      attrs
+    end
 
-      Current.org.languages.each do |locale|
-        ids = content_blocks[locale].map(&:id)
-        if ids != content_block_ids
-          errors.add("content_#{locale}".to_sym, :content_block_ids_must_be_equal_for_all_languages)
+    def render_block_html(block, locale, view_context:)
+      rich_text = block.public_send("content_#{locale}")
+      return "" unless rich_text&.body
+
+      rendered = view_context.render_action_text_content(rich_text.body)
+      unwrapped = ActionTextHtml.unwrap_attachments(rendered)
+      Liquid::HtmlNormalizer.normalize(%(<div class="rich-text">#{unwrapped}</div>))
+    end
+
+    def body_block_ids_must_be_unique
+      seen = Set.new
+      body_blocks.reject(&:marked_for_destruction?).each do |block|
+        next unless block.editable? && block.block_id.present?
+
+        if seen.include?(block.block_id)
+          block.errors.add(:block_id, :taken)
+          errors.add(:base, :content_block_ids_must_be_unique) unless errors.added?(:base, :content_block_ids_must_be_unique)
+        else
+          seen.add(block.block_id)
         end
       end
-    rescue Liquid::SyntaxError
+    end
+
+    def at_least_one_block_must_be_present
+      has_any = ordered_blocks.any? { |b| b.editable? || b.any_contents? }
+      errors.add(:base, :blank) unless has_any
     end
 
     def feed_enabled_requires_public_content_block
@@ -178,7 +285,6 @@ class Newsletter
       if public_content_block_ids.empty?
         errors.add(:feed_enabled, :requires_public_content_block)
       end
-    rescue Liquid::SyntaxError
     end
   end
 end

@@ -15,8 +15,8 @@ Je kunt specifieke tekst toevoegen aan de [e-mailsjabloon "Nieuwe factuur"](/mai
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'NewMemberFee' %}
-  <p>Hier is je nieuwe factuur voor je nieuwlidenbijdrage; alle details zijn te vinden in de bijgevoegde PDF.</p>
+  Hier is je nieuwe factuur voor je nieuwlidenbijdrage; alle details zijn te vinden in de bijgevoegde PDF.
 {% else %}
-  <p>Hier is je nieuwe factuur; alle details zijn te vinden in de bijgevoegde PDF.</p>
+  Hier is je nieuwe factuur; alle details zijn te vinden in de bijgevoegde PDF.
 {% endcase %}
 ~~~

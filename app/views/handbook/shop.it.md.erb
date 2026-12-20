@@ -67,11 +67,11 @@ Puoi aggiungere un testo specifico nel [modello di email "Nuova fattura"](/mail_
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'Shop::Order' %}
-  <p>Ecco la tua nuova fattura per l'ordine n. {{ invoice.entity_number }}; tutti i dettagli si trovano nel PDF allegato.</p>
+  Ecco la tua nuova fattura per l'ordine n. {{ invoice.entity_number }}; tutti i dettagli si trovano nel PDF allegato.
 {% when 'Shop::OrderGroup' %}
-  <p>Ecco la tua nuova fattura per gli ordini della bottega {{ invoice.entity_period }}. Tutti i dettagli si trovano nel PDF allegato.</p>
+  Ecco la tua nuova fattura per gli ordini della bottega {{ invoice.entity_period }}. Tutti i dettagli si trovano nel PDF allegato.
 {% else %}
-  <p>Ecco la tua nuova fattura; tutti i dettagli si trovano nel PDF allegato.</p>
+  Ecco la tua nuova fattura; tutti i dettagli si trovano nel PDF allegato.
 {% endcase %}
 ~~~
 

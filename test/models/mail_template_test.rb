@@ -4,7 +4,7 @@ require "test_helper"
 require "minitest/autorun"
 
 class MailTemplateTest < ActiveSupport::TestCase
-  test "audit subject and content changes" do
+  test "audit subject changes" do
     session = sessions(:ultra)
     Current.session = session
     template = mail_templates(:member_activated)
@@ -12,14 +12,24 @@ class MailTemplateTest < ActiveSupport::TestCase
     assert_difference "Audit.count", 1 do
       template.update!(
         subject: "Welcome!",
-        content: "Hello {{ member.name }}"
+        content: "<p>Hello {{ member.name }}</p>"
       )
     end
 
     audit = template.audits.last
     assert_equal session, audit.session
     assert_equal "Welcome!", audit.audited_changes["subjects"].last["en"]
-    assert_equal "Hello {{ member.name }}", audit.audited_changes["contents"].last["en"]
+    assert_nil audit.audited_changes["contents"]
+  end
+
+  test "loading a persisted template does not dirty record or rich text" do
+    template = mail_templates(:member_activated)
+    template.update!(content_en: "<p>Hello</p>")
+
+    reloaded = MailTemplate.find(template.id)
+    assert_not reloaded.changed?
+    assert_not reloaded.association(:rich_text_content_en).loaded?
+    assert_not reloaded.content_en.changed?
   end
 
   test "set default subject and content for all languages" do
@@ -36,10 +46,23 @@ class MailTemplateTest < ActiveSupport::TestCase
       },
       template.subjects
     )
-    assert_includes template.contents["en"], "<p>Your membership is now active.</p>"
-    assert_includes template.contents["fr"], "<p>Votre abonnement est maintenant actif.</p>"
-    assert_includes template.contents["de"], "<p>Dein Abonnement ist jetzt aktiv.</p>"
-    assert_includes template.contents["it"], "<p>Il tuo abbonamento è ora attivo.</p>"
+    assert_equal %w[en de], template.contents.keys
+    assert_includes template.content_en.to_s, "<p>Your membership is now active.</p>"
+    assert_includes template.content_fr.to_s, "<p>Votre abonnement est maintenant actif.</p>"
+    assert_includes template.content_de.to_s, "<p>Dein Abonnement ist jetzt aktiv.</p>"
+    assert_includes template.content_it.to_s, "<p>Il tuo abbonamento è ora attivo.</p>"
+    assert_includes template.content_nl.to_s, "<p>Je lidmaatschap is nu actief.</p>"
+  end
+
+  test "persisted template lazily falls back to default content for an unpopulated locale without mutating or persisting it" do
+    template = mail_templates(:member_activated)
+    ActionText::RichText.where(record: template, name: "content_de").delete_all
+    reloaded = MailTemplate.find(template.id)
+
+    assert_includes reloaded.content_de.to_s, "<p>Dein Abonnement ist jetzt aktiv.</p>"
+    assert_nil reloaded.rich_text_content_de
+    reloaded.update!(active: true)
+    assert_not ActionText::RichText.where(record: template, name: "content_de").exists?
   end
 
   test "set always active template" do

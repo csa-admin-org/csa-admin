@@ -26,6 +26,7 @@ module ActionTextHighlightColors
     rejected = %w[video audio source embed]
     base = helper.sanitizer.class.allowed_tags
     helper.allowed_tags = (Array(base) + extra - rejected).uniq
+    helper.allowed_attributes = (Array(helper.allowed_attributes) + %w[target rel]).uniq
     Loofah::HTML5::SafeList::ALLOWED_CSS_FUNCTIONS.delete("var")
     helper.prepend(self) unless helper.ancestors.include?(self)
   end

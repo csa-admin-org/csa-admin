@@ -212,9 +212,9 @@ It's possible to add specific text in the ["New invoice" email template](/mail_t
 ~~~ liquid
 {% case invoice.entity_type %}
   {% when 'ActivityParticipation' %}
-    <p>My special text!</p>
+    My special text!
   {% else %}
-    <p>My standard text.</p>
+    My standard text.
 {% endcase %}
 ~~~
 <% end %>

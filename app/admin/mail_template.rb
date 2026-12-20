@@ -211,12 +211,20 @@ ActiveAdmin.register MailTemplate do
         input_html: {
           data: { action: "code-editor#updatePreview" }
         })
+      mail_catalog = Liquid::VariableCatalog.for_mail_template(mail_template.title)
       translated_input(f, :contents,
-        as: :text,
+        as: :action_text,
         hint: t("formtastic.hints.liquid_html"),
-        input_html: {
-          data: { mode: "liquid", code_editor_target: "editor" }
-        })
+        input_html: liquid_lexxy_input_html(
+          preset: "mail_template",
+          catalog: mail_catalog,
+          surface: "mail_template",
+          title: mail_template.title,
+          blocks: true,
+          data: { action: "lexxy:change->code-editor#updatePreview" }
+        ).merge(
+          value: ->(locale) { Liquid::LexxyCodec.to_editor_html(mail_template.contents[locale]) }
+        ))
     end
     mail_preview_inputs(self, f, mail_template)
     f.actions

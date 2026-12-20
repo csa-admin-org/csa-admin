@@ -1,0 +1,63 @@
+<% if @include_blocks %>
+  <% default_url = @catalog.url_variables.first&.path || "member.page_url" %>
+  <lexxy-prompt-item search="button <%= t("lexxy.ui.button") %>">
+    <template type="menu">
+      <span class="lexxy-liquid-prompt-item">
+        <span><%= t("lexxy.ui.button") %></span>
+        <span class="lexxy-liquid-prompt-item__kind"><%= t("lexxy.ui.block_kind") %></span>
+      </span>
+    </template>
+
+    <template type="editor">
+      <liquid-button data-url="<%= default_url %>">
+        <%= t("lexxy.ui.button") %>
+      </liquid-button>
+    </template>
+  </lexxy-prompt-item>
+  <lexxy-prompt-item search="highlight <%= t("lexxy.ui.highlight") %>">
+    <template type="menu">
+      <span class="lexxy-liquid-prompt-item">
+        <span><%= t("lexxy.ui.highlight") %></span>
+        <span class="lexxy-liquid-prompt-item__kind"><%= t("lexxy.ui.block_kind") %></span>
+      </span>
+    </template>
+
+    <template type="editor">
+      <liquid-highlight>
+        <p></p>
+      </liquid-highlight>
+    </template>
+  </lexxy-prompt-item>
+  <lexxy-prompt-item search="lowlight <%= t("lexxy.ui.lowlight") %>">
+    <template type="menu">
+      <span class="lexxy-liquid-prompt-item">
+        <span><%= t("lexxy.ui.lowlight") %></span>
+        <span class="lexxy-liquid-prompt-item__kind"><%= t("lexxy.ui.block_kind") %></span>
+      </span>
+    </template>
+
+    <template type="editor">
+      <liquid-lowlight>
+        <p></p>
+      </liquid-lowlight>
+    </template>
+  </lexxy-prompt-item>
+<% end %>
+
+<% @variables.each do |variable| %>
+  <lexxy-prompt-item search="<%= variable.path %>">
+    <template type="menu">
+      <span class="lexxy-liquid-prompt-item">
+        <span><%= variable.path %></span>
+
+        <% unless variable.kind == :scalar %>
+          <span class="lexxy-liquid-prompt-item__kind"><%= t("lexxy.ui.variable_kinds.#{variable.kind}") %></span>
+        <% end %>
+      </span>
+    </template>
+
+    <template type="editor">
+      <%= @context == :tag ? variable.path : "{{ #{variable.path} }}" %>
+    </template>
+  </lexxy-prompt-item>
+<% end %>

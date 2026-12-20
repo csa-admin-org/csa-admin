@@ -104,7 +104,7 @@ class AdminFormValidationUxTest < ActionDispatch::IntegrationTest
     assert_select "li.error p.inline-errors#organization_member_information_text_en_error"
   end
 
-  test "code editor textarea wires aria-invalid and aria-describedby on error" do
+  test "mail template lexxy input wires aria-invalid and aria-describedby on error" do
     mail_template = mail_templates(:member_validated)
 
     patch mail_template_path(mail_template), params: {
@@ -115,7 +115,22 @@ class AdminFormValidationUxTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :unprocessable_entity
-    assert_select "li.error textarea#mail_template_content_en[aria-invalid='true'][aria-describedby='mail_template_content_en_error']"
+    assert_select "li.error lexxy-editor#mail_template_content_en[aria-invalid='true'][aria-describedby='mail_template_content_en_error']"
     assert_select "li.error p.inline-errors#mail_template_content_en_error"
+  end
+
+  test "code editor textarea wires aria-invalid and aria-describedby on error" do
+    org(features: %w[activity])
+
+    patch organization_path, params: {
+      organization: {
+        settings_section: "activity",
+        activity_participations_demanded_logic: "{% if broken"
+      }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "li.error textarea#organization_activity_participations_demanded_logic[aria-invalid='true'][aria-describedby='organization_activity_participations_demanded_logic_error']"
+    assert_select "li.error p.inline-errors#organization_activity_participations_demanded_logic_error"
   end
 end

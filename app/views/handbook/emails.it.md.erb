@@ -17,13 +17,16 @@ Firme e piè di pagina sono tradotti per ogni lingua dell'organizzazione. La fir
 
 I modelli di email utilizzano il linguaggio [Liquid](https://shopify.github.io/liquid), che permette di inserire dati dinamici specifici per ogni socio e aggiungere logica condizionale. Nonostante un invio "di gruppo", il contenuto di ogni email viene generato individualmente in base alle informazioni di ciascun socio (nome, lingua, abbonamento, ...).
 
+Usa la barra degli strumenti dell'editor per la formattazione (titoli, elenchi, grassetto) e il caricamento di immagini, e non digitare tag HTML grezzi, che verrebbero mostrati come testo letterale.
+
 ### Visualizzare i dati
 
 Utilizza le doppie parentesi graffe per inserire un valore:
 
 ~~~ liquid
-<p>Buongiorno {{ member.name }},</p>
-<p>La tua prossima consegna è il {{ basket.delivery.date }}.</p>
+Buongiorno {{ member.name }},
+
+La tua prossima consegna è il {{ basket.delivery.date }}.
 ~~~
 
 ### Condizioni
@@ -32,7 +35,7 @@ Utilizza `{% if %}` per mostrare contenuto solo quando una condizione è soddisf
 
 ~~~ liquid
 {% if basket.contents.size > 0 %}
-  <h2><%= BasketContent.model_name.human %></h2>
+  <%= BasketContent.model_name.human %>
   ...
 {% endif %}
 ~~~
@@ -41,63 +44,39 @@ Puoi utilizzare `and`, `or`, così come `{% elsif %}` e `{% else %}` per combina
 
 ~~~ liquid
 {% if membership.trial_baskets_count > 0 %}
-  <p>Sei ancora nel periodo di prova ({{ membership.trial_baskets_count }} <%= Basket.model_name.human(count: 2).downcase %> rimanenti).</p>
+  Sei ancora nel periodo di prova ({{ membership.trial_baskets_count }} <%= Basket.model_name.human(count: 2).downcase %> rimanenti).
 {% elsif membership.activity_participations_missing_count > 0 %}
-  <p>Hai ancora {{ membership.activity_participations_missing_count }} attività da completare.</p>
+  Hai ancora {{ membership.activity_participations_missing_count }} attività da completare.
 {% else %}
-  <p>Tutto è in ordine, grazie!</p>
+  Tutto è in ordine, grazie!
 {% endif %}
 ~~~
 
 ### Cicli
 
-Utilizza `{% for %}` per ripetere il contenuto per ogni elemento di una lista:
+Utilizza `{% for %}` per ripetere il contenuto per ogni elemento di una lista (formatta gli elementi come elenco puntato o numerato con la barra degli strumenti se necessario):
 
 ~~~ liquid
-<ul>
-  {% for content in basket.contents %}
-    <li>{{ content.product }} ({{ content.quantity }})</li>
-  {% endfor %}
-</ul>
+{% for content in basket.contents %}
+  {{ content.product }} ({{ content.quantity }})
+{% endfor %}
 ~~~
 
-## Tag di formattazione {#formatting-tags}
+## Blocchi di formattazione {#formatting-tags}
 
-Oltre all'HTML standard, sono disponibili diversi tag speciali di formattazione:
+Nell'editor di testo formattato puoi inserire blocchi di formattazione dal menu della barra degli strumenti (oppure digitando `/`). Fai clic all'interno di un blocco per aprire i suoi controlli mobili (cambiare stile, modificare il collegamento, rimuovere il contenitore o eliminare):
 
-**Blocco in evidenza** — Mostra il contenuto in un riquadro colorato, utile per annunci importanti:
-
-~~~ liquid
-{% highlight %}
-  <p><strong>📣 Importante!</strong></p>
-  <p>Il tuo <%= Basket.model_name.human.downcase %> sarà extra grande questa settimana.</p>
-{% endhighlight %}
-~~~
-
-**Blocco discreto** — Mostra il contenuto in un riquadro grigio sottile, utile per informazioni secondarie:
-
-~~~ liquid
-{% lowlight %}
-  <p>Gestisci le tue iscrizioni dal
-    <a href="{{ member.activities_url }}">tuo account</a>.</p>
-{% endlowlight %}
-~~~
-
-**Pulsante** — Mostra un pulsante di azione ben visibile. Passa il nome di una variabile contenente l'URL:
-
-~~~ liquid
-{% button member.activities_url %}
-  Iscriversi a un'attività
-{% endbutton %}
-~~~
+- **Evidenziazione**: mostra il contenuto in un riquadro colorato per gli annunci importanti (`{% highlight %}`).
+- **Nota secondaria**: mostra informazioni secondarie in un riquadro discreto con bordi (`{% lowlight %}`).
+- **Pulsante**: mostra un pulsante di azione ben visibile (`{% button %}`). Scegli una variabile URL (come `member.activities_url`) oppure inserisci un URL `https://` completo.
 
 ## Anteprima dei dati {#data-preview}
 
-Durante la modifica di un modello di email o di newsletter, sotto l'editor di codice viene visualizzato un pannello di anteprima. Questa anteprima mostra il tuo modello con dati di esempio per ogni lingua.
+Durante la modifica di un modello di email o di newsletter, sotto l'editor viene mostrata un'anteprima in tempo reale con dati di esempio per ogni lingua.
 
-Sotto ogni anteprima, un pannello di dati mostra la struttura esatta dei dati disponibili per il tuo modello. Questi dati vengono generati in modo semi-casuale a partire dai dati reali della tua organizzazione. Puoi modificarli per testare il modello con diversi scenari, ad esempio un <%= BasketContent.model_name.human.downcase %> vuoto o nessuna attività mancante.
+Sotto ogni anteprima, apri **Anteprima dei dati** per vedere la struttura esatta dei dati disponibili. Questi dati vengono generati in modo semi-casuale dalla tua organizzazione e puoi modificarne i valori YAML per testare diversi scenari, ad esempio un <%= BasketContent.model_name.human.downcase %> vuoto o nessuna attività mancante.
 
-> L'anteprima dei dati è il modo migliore per scoprire tutte le variabili disponibili e testare il tuo modello. Ogni tipo di modello di email ha il proprio insieme di dati: consulta sempre il pannello di anteprima per verificare le variabili disponibili.
+> Digita `/` nell'editor oppure apri l'anteprima dei dati per scoprire tutte le variabili disponibili per il modello che stai modificando.
 
 ## Variabili Liquid comuni {#variables}
 

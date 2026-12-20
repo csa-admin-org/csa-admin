@@ -1,9 +1,11 @@
 <p><%= t(".absence_registered_paragraph") %></p>
 
-{% highlight_list %}
-  <strong><%= t(".period_label") %></strong> {{ absence.start_date }} <%= t(".period_separator") %> {{ absence.end_date }}
-  <strong><%= t(".affected_deliveries_label") %></strong> {{ absence.baskets_count }}
-{% endhighlight_list %}
+{% highlight %}
+  <ul>
+    <li><strong><%= t(".period_label") %></strong> {{ absence.start_date }} <%= t(".period_separator") %> {{ absence.end_date }}</li>
+    <li><strong><%= t(".affected_deliveries_label") %></strong> {{ absence.baskets_count }}</li>
+  </ul>
+{% endhighlight %}
 
 <p><%= t(".view_absences_paragraph") %></p>
 

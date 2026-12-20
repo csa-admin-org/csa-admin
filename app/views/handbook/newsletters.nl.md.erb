@@ -37,7 +37,7 @@ Om het aanmaken van je nieuwsbrieven te vergemakkelijken, biedt CSA Admin een ge
 
 Standaard zijn [2 sjablonen](/newsletter_templates) beschikbaar:
 
-- <strong>Vrije tekst</strong>: een eenvoudige sjabloon met een enkel inhoudsblok zonder titel.
+- <strong>Eenvoudige tekst</strong>: een eenvoudige sjabloon met een enkel inhoudsblok zonder titel.
 - <strong>Volgende levering</strong>: een meer complexe sjabloon met meerdere inhoudsblokken, evenals dynamische informatie ([<%= BasketContent.model_name.human.downcase %>](/handbook/basket_content), [volgende activiteit](/handbook/activity), ...).
 
 Je kunt ze gerust dupliceren en naar wens wijzigen of [nieuwe aanmaken](/newsletter_templates/new).
@@ -46,27 +46,18 @@ Je kunt ze gerust dupliceren en naar wens wijzigen of [nieuwe aanmaken](/newslet
 
 ### Inhoudsblokken
 
-Elke sjabloon moet ten minste één inhoudsblok bevatten. Dit is een vrij tekstblok dat kan worden gewijzigd bij het aanmaken van een nieuwsbrief. Een blok waarvan de inhoud leeg wordt gelaten tijdens het bewerken van de nieuwsbrief wordt eenvoudigweg genegeerd.
+Elk sjabloon is opgebouwd uit drie onderdelen: **Koptekst**, **Inhoudsblokken** en **Voettekst**. Koptekst en voettekst zijn vaste tekstsecties die in elke nieuwsbrief met dit sjabloon worden opgenomen. De **Voettekst** van het sjabloon staat vóór de handtekening en de e-mailvoettekst uit de instellingen.
 
-Elk blok wordt gedefinieerd met een unieke identifier (`id`) en optioneel een titel (`title`) evenals standaardinhoud.
+In **Inhoudsblokken** kun je twee soorten blokken toevoegen, verplaatsen (omhoog/omlaag) of verwijderen:
 
-Voorbeeld van een blok met een titel en standaardinhoud:
+- **Bewerkbaar inhoudsblok**: een vrij tekstblok dat je invult bij het opstellen van elke nieuwsbrief. Geef het een unieke **Identificatie** (alleen letters, cijfers, `_` en `-`), een optionele **Titel** (wordt alleen boven het blok getoond wanneer er inhoud in de nieuwsbrief wordt geschreven) en optionele **Standaardinhoud**. Een blok dat leeg blijft tijdens het bewerken van de nieuwsbrief wordt eenvoudigweg weggelaten.
+- **Vast inhoudsblok**: statische of dynamische Liquid-inhoud tussen bewerkbare blokken (bijvoorbeeld leveringsinhoud of herinneringen) die in elke nieuwsbrief met dit sjabloon ongewijzigd blijft.
 
-~~~ liquid
-{% content id: "identifier", title: "Een optionele titel" %}
-<p>Optionele standaardinhoud</p>
-{% endcontent %}
-~~~
-
-Voorbeeld van een leeg blok (in te vullen bij het aanmaken van een nieuwsbrief):
-
-~~~ liquid
-{% content id: "text" %}{% endcontent %}
-~~~
+Elke sectie gebruikt de teksteditor, inclusief het rechtstreeks uploaden van afbeeldingen via de werkbalk.
 
 ### Sjabloontaal en opmaak {#liquid}
 
-Sjablonen gebruiken de Liquid-sjabloontaal om dynamische lidspecifieke gegevens (naam, details van de <%= Basket.model_name.human.downcase %>, lidmaatschapsinformatie, ...) en voorwaardelijke logica in te voegen. Voor details over de Liquid-syntaxis, opmaaktags en het gegevensvoorbeeldpaneel, zie de [Emails-handboekpagina](/handbook/emails).
+Sjablonen gebruiken de Liquid-sjabloontaal om dynamische lidspecifieke gegevens (naam, details van de <%= Basket.model_name.human.downcase %>, lidmaatschapsinformatie, ...) en voorwaardelijke logica in te voegen. Voor details over de Liquid-syntaxis, opmaakblokken en het gegevensvoorbeeldpaneel, zie de [Emails-handboekpagina](/handbook/emails).
 
 ## Bijlagen {#attachments}
 
@@ -125,16 +116,10 @@ Je kunt geselecteerde redactionele delen van verzonden nieuwsbrieven beschikbaar
 ### Openbare feed op een sjabloon inschakelen
 
 1. Open het [nieuwsbriefsjabloon](/newsletter_templates).
-2. Markeer de publiceerbare `content`-blokken met `public: true`:
+2. Vink **Openbare feed** op het sjabloon aan.
+3. Vink op elk bewerkbaar inhoudsblok dat gepubliceerd mag worden **Opnemen in openbare feed** aan en sla op.
 
-~~~ liquid
-{% content id: 'intro', public: true %}{% endcontent %}
-{% content id: 'echo', title: 'Veldnotities', public: true %}{% endcontent %}
-~~~
-
-3. Vink **Openbare feed** op het sjabloon aan en sla op.
-
-Alleen `content`-blokken met `public: true` worden gepubliceerd. Handtekening, uitschrijflink, doelgroep, afleveringen en leden-Liquid-gegevens (`member`, `membership`, `basket`, …) worden nooit meegenomen.
+Alleen bewerkbare inhoudsblokken met **Opnemen in openbare feed** aangevinkt worden gepubliceerd. Koptekst, voettekst, vaste blokken, handtekening, uitschrijflink, doelgroep, afleveringen en leden-Liquid-gegevens (`member`, `membership`, `basket`, …) worden nooit meegenomen.
 
 Ook het **onderwerp** wordt voor de openbare feed zonder ledgegevens gerenderd. Gepersonaliseerde onderwerpen zoals `Hallo {{ member.name }}` zijn daarmee niet compatibel en falen bij validatie.
 

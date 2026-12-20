@@ -4,6 +4,42 @@ newsletter_block_main:
   body: |
     Block {{ member.name }}
 
+newsletter_template_block_simple_header:
+  record: simple_header (Newsletter::Template::Block)
+  name: content_en
+  body: |
+    <p>Hello {{ member.name }},</p>
+
+newsletter_template_block_simple_main:
+  record: simple_main (Newsletter::Template::Block)
+  name: content_en
+  body: |
+    <p>Example Text {{ member.name }}</p>
+
+newsletter_template_block_dual_first_en:
+  record: dual_first (Newsletter::Template::Block)
+  name: content_en
+  body: |
+    <p>FIRST CONTENT EN</p>
+
+newsletter_template_block_dual_first_fr:
+  record: dual_first (Newsletter::Template::Block)
+  name: content_fr
+  body: |
+    <p>FIRST CONTENT FR</p>
+
+newsletter_template_block_dual_second_en:
+  record: dual_second (Newsletter::Template::Block)
+  name: content_en
+  body: |
+    <p>SECOND CONTENT EN</p>
+
+newsletter_template_block_dual_second_fr:
+  record: dual_second (Newsletter::Template::Block)
+  name: content_fr
+  body: |
+    <p>SECOND CONTENT FR</p>
+
 bidding_round_information_text:
   record: open_2024 (BiddingRound)
   name: information_text_en

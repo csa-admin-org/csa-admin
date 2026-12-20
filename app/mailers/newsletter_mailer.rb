@@ -68,8 +68,8 @@ class NewsletterMailer < ApplicationMailer
     today = I18n.with_locale(member.language) do
       params[:today] || I18n.l(Date.current)
     end
-    if contents = params.delete(:template_contents)
-      params[:template] = Newsletter::Template.new(contents: contents, no_preview: true)
+    if (contents = params.delete(:template_contents))
+      @frozen_template_contents = contents
     end
     if signature = params.delete(:signature)
       @signature = signature

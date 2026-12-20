@@ -1,15 +1,65 @@
 import { configure } from "lexxy"
+import { lexxyLabels } from "admin/lexxy/config"
+import { LiquidLinkExtension } from "admin/lexxy/liquid_link_extension"
+import { LiquidBlocksExtension } from "admin/lexxy/liquid_blocks_extension"
+import { LiquidControlExtension } from "admin/lexxy/liquid_control_extension"
+import { LiquidSyntaxHighlightExtension } from "admin/lexxy/liquid_syntax_highlight_extension"
 
 const allowedTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"]
 const maxImageSize = 5 * 1024 * 1024
 
 configure({
+  global: {
+    extensions: [
+      LiquidLinkExtension,
+      LiquidBlocksExtension,
+      LiquidControlExtension,
+      LiquidSyntaxHighlightExtension
+    ]
+  },
   default: {
     attachments: true,
     permittedAttachmentTypes: allowedTypes,
     toolbar: { upload: "image" },
     tables: true,
-    remoteImages: false
+    remoteImages: false,
+    liquidLinks: false,
+    liquidBlocks: false,
+    liquidSyntaxHighlight: false
+  },
+  mail_template: {
+    attachments: true,
+    permittedAttachmentTypes: allowedTypes,
+    toolbar: { upload: "image" },
+    codeBlocks: false,
+    inlineCode: false,
+    remoteImages: false,
+    tables: true,
+    liquidLinks: true,
+    liquidBlocks: true,
+    liquidSyntaxHighlight: true
+  },
+  newsletter_template: {
+    attachments: true,
+    permittedAttachmentTypes: allowedTypes,
+    toolbar: { upload: "image" },
+    codeBlocks: false,
+    inlineCode: false,
+    remoteImages: false,
+    tables: true,
+    liquidLinks: true,
+    liquidBlocks: true,
+    liquidSyntaxHighlight: true
+  },
+  newsletter_block: {
+    attachments: true,
+    permittedAttachmentTypes: allowedTypes,
+    toolbar: { upload: "image" },
+    tables: true,
+    remoteImages: false,
+    liquidLinks: true,
+    liquidBlocks: true,
+    liquidSyntaxHighlight: true
   }
 })
 
@@ -54,14 +104,6 @@ const countLabels = [
   [/^(\d+) row$/, /^(\d+) rows$/, "__row_one", "__row_other"],
   [/^(\d+) column$/, /^(\d+) columns$/, "__column_one", "__column_other"]
 ]
-
-function lexxyLabels() {
-  if (lexxyLabels.cache) return lexxyLabels.cache
-
-  lexxyLabels.cache = JSON.parse(document.body.dataset.lexxyLabels || "{}")
-
-  return lexxyLabels.cache
-}
 
 function translated(labels, text) {
   if (labels[text]) return labels[text]

@@ -114,18 +114,12 @@ _:
         _de: stimmt mit der Bestätigung nicht überein
         _it: non corrisponde alla conferma
         _nl: komt niet overeen met bevestiging
-      content_block_ids_must_be_equal_for_all_languages:
-        _en: The IDs of the "content" blocks must be the same for all languages
-        _fr: Les ID des blocs "content" doivent être identiques pour toutes les langues
-        _de: Die IDs der "content" Blöcke müssen für alle Sprachen gleich sein
-        _it: Gli ID dei blocchi "content" devono essere uguali per tutte le lingue
-        _nl: De ID's van de "content" blokken moeten hetzelfde zijn voor alle talen
       content_block_ids_must_be_unique:
-        _en: The IDs of the "content" blocks must be unique
-        _fr: Les ID des blocs "content" doivent être uniques
-        _de: Die IDs der "content" Blöcke müssen einzigartig sein
-        _it: Gli ID dei blocchi "content" devono essere unici
-        _nl: De ID's van de "content" blokken moeten uniek zijn
+        _en: The identifiers of the content blocks must be unique
+        _fr: Les identifiants des blocs de contenu doivent être uniques
+        _de: Die Kennungen der Inhaltsblöcke müssen eindeutig sein
+        _it: Gli identificativi dei blocchi di contenuto devono essere univoci
+        _nl: De identificaties van de inhoudsblokken moeten uniek zijn
       current_fiscal_year:
         _en: must be in the current fiscal year
         _fr: doit être dans l'année fiscale en cours
@@ -319,11 +313,11 @@ _:
         _it: Abbonamento già rinnovato
         _nl: Lidmaatschap al vernieuwd
       requires_public_content_block:
-        _en: 'requires at least one content block marked with public: true'
-        _fr: 'nécessite au moins un bloc de contenu marqué avec public: true'
-        _de: 'erfordert mindestens einen Inhaltsblock mit public: true'
-        _it: 'richiede almeno un blocco di contenuto contrassegnato con public: true'
-        _nl: 'vereist minstens één contentblok gemarkeerd met public: true'
+        _en: requires at least one editable content block with "Include in public feed" enabled
+        _fr: nécessite au moins un bloc de contenu modifiable avec "Inclure dans le flux public" coché
+        _de: erfordert mindestens einen bearbeitbaren Inhaltsblock mit aktiviertem "Im öffentlichen Feed anzeigen"
+        _it: richiede almeno un blocco di contenuto modificabile con "Includere nel feed pubblico" selezionato
+        _nl: vereist minstens één bewerkbaar inhoudsblok met "Opnemen in openbare feed" aangevinkt
       same_fiscal_year:
         _en: must be in the same fiscal year
         _fr: doit être dans la même année fiscale

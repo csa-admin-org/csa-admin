@@ -115,9 +115,8 @@ class NewsletterTest < ActiveSupport::TestCase
     assert_includes newsletter.liquid_data_preview_yamls.fetch("en"), "Ada"
   end
 
-  test "preview blocks only parse the selected template" do
+  test "preview blocks only load the selected template" do
     selected_template = newsletter_templates(:dual)
-    newsletter_templates(:simple).update_column(:contents, { "en" => "{% if" })
     newsletter = build_newsletter(template: selected_template)
 
     assert_equal %w[first second], newsletter.relevant_blocks.map(&:block_id)
@@ -179,15 +178,9 @@ class NewsletterTest < ActiveSupport::TestCase
 
     newsletter.send!
 
-    newsletter_templates(:dual).update!(content_en: <<~LIQUID)
-      {% content id: 'first', title: 'First NEW EN' %}
-        FIRST CONTENT EN
-      {% endcontent %}
-      NEW LINE
-      {% content id: 'second' %}
-        SECOND CONTENT EN
-      {% endcontent %}
-    LIQUID
+    dual = newsletter_templates(:dual)
+    dual.editable_blocks.first.update!(title_en: "First NEW EN")
+    dual.body_blocks.create!(role: "body", position: 1, content_en: "<p>NEW LINE</p>")
 
     newsletter = Newsletter.find(newsletter.id) # hard reload
 
@@ -243,8 +236,26 @@ class NewsletterTest < ActiveSupport::TestCase
     assert_equal 2, newsletter.members.count
     assert_equal %w[jane@doe.com john@doe.com], processing_emails.call.sort
     assert_equal %w[jojo@old.com], newsletter.mail_delivery_emails.suppressed.pluck(:email)
-    assert_equal newsletter.template.contents, newsletter.template_contents
+    assert_equal newsletter.template.snapshot_contents, newsletter.template_contents
     assert_not newsletter[:liquid_data_preview_yamls].empty?
     assert_equal({ "en" => "Members: Active" }, newsletter.audience_names)
+  end
+
+  test "allows newsletter using a static-only template with no editable blocks" do
+    static_template = Newsletter::Template.create!(
+      title_en: "Static letter",
+      body_blocks_attributes: [
+        { role: "body", position: 0, content_en: "<p>Hello {{ member.name }}, fixed letter.</p>" }
+      ]
+    )
+
+    newsletter = Newsletter.new(
+      template: static_template,
+      audience: "member_state::active",
+      subject_en: "Season start"
+    )
+
+    assert_predicate newsletter, :valid?
+    assert_includes newsletter.mail_preview("en"), "fixed letter."
   end
 end

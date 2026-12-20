@@ -24,7 +24,8 @@ class AbsenceMailerPreview < ActionMailer::Preview
   end
 
   def baskets_shifted_email_params
-    { absence: absence_with_shifts, member: member }
+    absence = absence_with_shifts
+    { absence: absence, member: member, basket_shifts: absence.basket_shifts }
   end
 
   def absence_with_shifts

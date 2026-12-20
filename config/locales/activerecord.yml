@@ -3209,6 +3209,31 @@ _:
           _de: Öffentlicher Feed
           _it: Feed pubblico
           _nl: Openbare feed
+      newsletter/template/block:
+        block_id:
+          _en: Identifier
+          _fr: Identifiant
+          _de: Kennung
+          _it: Identificativo
+          _nl: Identificatie
+        content:
+          _en: Content
+          _fr: Contenu
+          _de: Inhalt
+          _it: Contenuto
+          _nl: Inhoud
+        public_content:
+          _en: Include in public feed
+          _fr: Inclure dans le flux public
+          _de: Im öffentlichen Feed anzeigen
+          _it: Includere nel feed pubblico
+          _nl: Opnemen in openbare feed
+        title:
+          _en: Title
+          _fr: Titre
+          _de: Titel
+          _it: Titolo
+          _nl: Titel
       organization:
         absence_extra_text:
           _en: Additional explanation

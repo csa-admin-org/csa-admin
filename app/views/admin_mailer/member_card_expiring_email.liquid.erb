@@ -2,8 +2,10 @@
 
 <p><%= t(".intro_paragraph") %></p>
 
-{% highlight_list %}
-  {% for card in member_cards %}
-    <strong><a href="{{ card.member_url }}">{{ card.member_name }}</a></strong>, {{ card.card_name }}, {{ card.expires_on }}
-  {% endfor %}
-{% endhighlight_list %}
+{% highlight %}
+  <ul>
+    {% for card in member_cards %}
+      <li><strong><a href="{{ card.member_url }}">{{ card.member_name }}</a></strong>, {{ card.card_name }}, {{ card.expires_on }}</li>
+    {% endfor %}
+  </ul>
+{% endhighlight %}

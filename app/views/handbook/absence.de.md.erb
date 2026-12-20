@@ -51,20 +51,16 @@ Das zählt als eine Verschiebung, gleiches Jahreslimit. Die Abwesenheit stornier
 
 ### Newsletter-Vorlage
 
-Wenn eine <%= Basket.model_name.human %> Verschiebungen erhalten hat, kannst Du eine Erinnerung in Deinen [Newsletter-Vorlagen](/newsletter_templates) anzeigen, indem Du die Variablen `basket.shifted` und `basket.shifts` verwendest:
+Wenn eine <%= Basket.model_name.human %> Verschiebungen erhalten hat, kannst Du eine Erinnerung in Deinen [Newsletter-Vorlagen](/newsletter_templates) anzeigen, indem Du die Variablen `basket.shifted` und `basket.shifts` verwendest (nutze die Werkzeugleiste des Editors für Überschriften, Fettschrift, Listen und einen Hervorhebungsblock):
 
 ~~~ liquid
 {% if basket and basket.shifted %}
-  {% highlight %}
-    <p><strong>📣 Wichtige Erinnerung!</strong></p>
-    <p>Du hast diese Woche <strong>{{ basket.quantity }} <%= Basket.model_name.human(count: 2) %></strong> abzuholen:</p>
-    <ul>
-      <li>Deine reguläre <%= Basket.model_name.human %></li>
-      {% for shift in basket.shifts %}
-        <li><%= Basket.model_name.human %> verschoben vom {{ shift.old_delivery_date }}</li>
-      {% endfor %}
-    </ul>
-  {% endhighlight %}
+  📣 Wichtige Erinnerung!
+  Du hast diese Woche {{ basket.quantity }} <%= Basket.model_name.human(count: 2) %> abzuholen:
+  Deine reguläre <%= Basket.model_name.human %>
+  {% for shift in basket.shifts %}
+    <%= Basket.model_name.human %> verschoben vom {{ shift.old_delivery_date }}
+  {% endfor %}
 {% endif %}
 ~~~
 

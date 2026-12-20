@@ -67,11 +67,11 @@ Vous pouvez ajouter un texte spécifique dans le [modèle d'e-mail "Nouvelle fac
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'Shop::Order' %}
-  <p>Voici votre nouvelle facture, pour votre commande N° {{ invoice.entity_number }}; tous les détails se trouvent dans le PDF ci-joint.</p>
+  Voici votre nouvelle facture, pour votre commande N° {{ invoice.entity_number }}; tous les détails se trouvent dans le PDF ci-joint.
 {% when 'Shop::OrderGroup' %}
-  <p>Voici votre nouvelle facture pour vos commandes d'épicerie {{ invoice.entity_period }}. Tous les détails se trouvent dans le PDF ci-joint.</p>
+  Voici votre nouvelle facture pour vos commandes d'épicerie {{ invoice.entity_period }}. Tous les détails se trouvent dans le PDF ci-joint.
 {% else %}
-  <p>Voici votre nouvelle facture; tous les détails se trouvent dans le PDF ci-joint.</p>
+  Voici votre nouvelle facture; tous les détails se trouvent dans le PDF ci-joint.
 {% endcase %}
 ~~~
 

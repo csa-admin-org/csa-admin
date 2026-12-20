@@ -1,0 +1,27 @@
+simple_header:
+  template: simple
+  role: header
+  position: 0
+
+simple_main:
+  template: simple
+  role: body
+  position: 0
+  block_id: main
+  titles:
+    en: Content Title
+
+dual_first:
+  template: dual
+  role: body
+  position: 0
+  block_id: first
+  titles:
+    en: First EN
+    fr: First FR
+
+dual_second:
+  template: dual
+  role: body
+  position: 1
+  block_id: second

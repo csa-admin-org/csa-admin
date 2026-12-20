@@ -4118,12 +4118,90 @@ _:
             _it: Inviato
             _nl: Verzonden
       newsletter_template:
+        add_content_section:
+          _en: Add editable content block
+          _fr: Ajouter un bloc de contenu modifiable
+          _de: Bearbeitbaren Inhaltsblock hinzufügen
+          _it: Aggiungere un blocco di contenuto modificabile
+          _nl: Bewerkbaar inhoudsblok toevoegen
+        add_freeform_section:
+          _en: Add fixed content block
+          _fr: Ajouter un bloc de contenu fixe
+          _de: Festen Inhaltsblock hinzufügen
+          _it: Aggiungere un blocco di contenuto fisso
+          _nl: Vast inhoudsblok toevoegen
+        block_id_hint:
+          _en: Unique within this template (letters, numbers, "_" and "-" only, no spaces).
+          _fr: Unique dans ce modèle (lettres, chiffres, "_" et "-" uniquement, sans espaces).
+          _de: Eindeutig in dieser Vorlage (nur Buchstaben, Zahlen, "_" und "-", keine Leerzeichen).
+          _it: Univoco in questo modello (solo lettere, numeri, "_" e "-", senza spazi).
+          _nl: Uniek binnen dit sjabloon (alleen letters, cijfers, "_" en "-", geen spaties).
+        default_content:
+          _en: Default content (optional)
+          _fr: Contenu par défaut (facultatif)
+          _de: Standardinhalt (optional)
+          _it: Contenuto predefinito (facoltativo)
+          _nl: Standaardinhoud (optioneel)
         feed_url:
           _en: Public feed URL
           _fr: URL du flux public
           _de: URL des öffentlichen Feeds
           _it: URL del feed pubblico
           _nl: URL van de openbare feed
+        footer:
+          _en: Footer
+          _fr: Pied de page
+          _de: Fusszeile
+          _it: Piè di pagina
+          _nl: Voettekst
+        freeform_description:
+          _en: Fixed content included as-is in every newsletter using this template (cannot be edited per newsletter). Useful for dynamic sections like delivery contents or reminders placed between editable blocks.
+          _fr: Contenu fixe inclus tel quel dans chaque newsletter utilisant ce modèle (non modifiable par newsletter). Utile pour des sections dynamiques comme le contenu de la livraison ou des rappels placés entre deux blocs modifiables.
+          _de: Fester Inhalt, der unverändert in jeden Newsletter mit dieser Vorlage eingefügt wird (pro Newsletter nicht bearbeitbar). Nützlich für dynamische Abschnitte wie Lieferinhalt oder Erinnerungen zwischen bearbeitbaren Blöcken.
+          _it: Contenuto fisso incluso così com'è in ogni newsletter che utilizza questo modello (non modificabile per newsletter). Utile per sezioni dinamiche come il contenuto della consegna o promemoria tra due blocchi modificabili.
+          _nl: Vaste inhoud die ongewijzigd wordt opgenomen in elke nieuwsbrief met dit sjabloon (niet per nieuwsbrief bewerkbaar). Handig voor dynamische secties zoals leveringsinhoud of herinneringen tussen bewerkbare blokken.
+        header:
+          _en: Header
+          _fr: En-tête
+          _de: Kopfzeile
+          _it: Intestazione
+          _nl: Koptekst
+        move_down:
+          _en: Move down
+          _fr: Descendre
+          _de: Nach unten verschieben
+          _it: Spostare giù
+          _nl: Omlaag verplaatsen
+        move_up:
+          _en: Move up
+          _fr: Monter
+          _de: Nach oben verschieben
+          _it: Spostare su
+          _nl: Omhoog verplaatsen
+        section_kind_content:
+          _en: Editable content block
+          _fr: Bloc de contenu modifiable
+          _de: Bearbeitbarer Inhaltsblock
+          _it: Blocco di contenuto modificabile
+          _nl: Bewerkbaar inhoudsblok
+        section_kind_freeform:
+          _en: Fixed content block
+          _fr: Bloc de contenu fixe
+          _de: Fester Inhaltsblock
+          _it: Blocco di contenuto fisso
+          _nl: Vast inhoudsblok
+        sections:
+          _en: Content blocks
+          _fr: Blocs de contenu
+          _de: Inhaltsblöcke
+          _it: Blocchi di contenuto
+          _nl: Inhoudsblokken
+        title_hint:
+          _en: Optional. Shown above the block only when content is written in the newsletter; leave blank to show the content without a title.
+          _fr: Facultatif. Affiché au-dessus du bloc uniquement si du contenu est rédigé dans la newsletter; laissez vide pour afficher le contenu sans titre.
+          _de: Optional. Wird nur über dem Block angezeigt, wenn im Newsletter Inhalt geschrieben wird; leer lassen, um den Inhalt ohne Titel anzuzeigen.
+          _it: Facoltativo. Mostrato sopra il blocco solo se viene inserito del contenuto nella newsletter; lasciate vuoto per mostrare il contenuto senza titolo.
+          _nl: Optioneel. Wordt alleen boven het blok getoond wanneer er inhoud in de nieuwsbrief wordt geschreven; leeg laten om de inhoud zonder titel te tonen.
       organization:
         activate_feature:
           _en: Activate this feature

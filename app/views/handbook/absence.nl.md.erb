@@ -51,20 +51,16 @@ Dat telt als één verschuiving, dezelfde jaarlimiet. De afwezigheid annuleren z
 
 ### Nieuwsbriefsjabloon
 
-Wanneer een <%= Basket.model_name.human.downcase %> is verschoven, kun je met de variabelen `basket.shifted` en `basket.shifts` een herinnering tonen in je [nieuwsbriefsjablonen](/newsletter_templates):
+Wanneer een <%= Basket.model_name.human.downcase %> is verschoven, kun je met de variabelen `basket.shifted` en `basket.shifts` een herinnering tonen in je [nieuwsbriefsjablonen](/newsletter_templates) (gebruik de werkbalk van de editor voor koppen, vetgedrukte tekst, lijsten en een markeringsblok):
 
 ~~~ liquid
 {% if basket and basket.shifted %}
-  {% highlight %}
-    <p><strong>📣 Belangrijke herinnering!</strong></p>
-    <p>Je hebt <strong>{{ basket.quantity }} <%= Basket.model_name.human(count: 2).downcase %></strong> op te halen deze week:</p>
-    <ul>
-      <li>Je gewone <%= Basket.model_name.human.downcase %></li>
-      {% for shift in basket.shifts %}
-        <li><%= Basket.model_name.human %> verschoven van {{ shift.old_delivery_date }}</li>
-      {% endfor %}
-    </ul>
-  {% endhighlight %}
+  📣 Belangrijke herinnering!
+  Je hebt {{ basket.quantity }} <%= Basket.model_name.human(count: 2).downcase %> op te halen deze week:
+  Je gewone <%= Basket.model_name.human.downcase %>
+  {% for shift in basket.shifts %}
+    <%= Basket.model_name.human %> verschoven van {{ shift.old_delivery_date }}
+  {% endfor %}
 {% endif %}
 ~~~
 

@@ -1067,10 +1067,6 @@
       display: none;
     }
 
-    fieldset.inputs:has(lexxy-editor) {
-      margin-bottom: 4rem;
-    }
-
     .newsletter-public-hint {
       display: flex;
       flex-wrap: wrap;

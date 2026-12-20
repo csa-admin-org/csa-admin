@@ -70,18 +70,16 @@ Il <%= BasketContent.model_name.human.downcase %> può essere incluso anche sull
 
 ## Integrazione newsletter {#newsletter-integration}
 
-Il <%= BasketContent.model_name.human.downcase %> è disponibile anche nei modelli di newsletter utilizzando [la sintassi Liquid](https://shopify.github.io/liquid). Il [modello di newsletter "Prossima consegna"](/newsletter_templates) predefinito include già una sezione <%= BasketContent.model_name.human.downcase %>. Se il tuo modello non la include o desideri personalizzarla, puoi utilizzare il seguente codice:
+Il <%= BasketContent.model_name.human.downcase %> è disponibile anche nei modelli di newsletter utilizzando [la sintassi Liquid](https://shopify.github.io/liquid). Il [modello di newsletter "Prossima consegna"](/newsletter_templates) predefinito include già una sezione <%= BasketContent.model_name.human.downcase %>. Se il tuo modello non la include o desideri personalizzarla, puoi usare le seguenti righe Liquid (formatta titolo ed elenco con la barra degli strumenti dell'editor):
 
 ~~~ liquid
 {% if basket.contents.size > 0 and basket.quantity > 0 %}
-  <h2><%= BasketContent.model_name.human %></h2>
+  <%= BasketContent.model_name.human %>
 
-  <span>{{ basket.description }}:</span>
-  <ul>
-    {% for content in basket.contents %}
-      <li>{{ content.product }} ({{ content.quantity }})</li>
-    {% endfor %}
-  </ul>
+  {{ basket.description }}:
+  {% for content in basket.contents %}
+    {{ content.product }} ({{ content.quantity }})
+  {% endfor %}
 {% endif %}
 ~~~
 

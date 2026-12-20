@@ -213,9 +213,9 @@ Es ist möglich, spezifischen Text in der [E-Mail-Vorlage "Neue Rechnung"](/mail
 ~~~ liquid
 {% case invoice.entity_type %}
   {% when 'ActivityParticipation' %}
-    <p>Mein spezieller Text!</p>
+    Mein spezieller Text!
   {% else %}
-    <p>Mein Standardtext.</p>
+    Mein Standardtext.
 {% endcase %}
 ~~~
 <% end %>

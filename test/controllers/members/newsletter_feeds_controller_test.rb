@@ -6,11 +6,8 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
   setup do
     host! "members.acme.test"
     @template = newsletter_templates(:simple)
-    @template.update!(
-      content: <<~LIQUID,
-        {% content id: 'main', title: "News", public: true %}{% endcontent %}
-      LIQUID
-      feed_enabled: true)
+    @template.editable_blocks.first.update!(title_en: "News", public_content: true)
+    @template.update!(feed_enabled: true)
   end
 
   def create_published!(subject:, body: "<p>Body</p>", at: Time.current)
@@ -156,12 +153,7 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "does not leak member personalization or private template chrome" do
-    @template.update!(
-      content: <<~LIQUID)
-        Hello {{ member.name }},
-        {% content id: 'main', title: "News", public: true %}{% endcontent %}
-        Signature
-      LIQUID
+    @template.create_footer_block!(role: "footer", content_en: "<p>Signature</p>")
 
     create_published!(
       subject: "Public only",
@@ -221,8 +213,8 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
 
   test "scopes entries to the requested template only" do
     other = Newsletter::Template.create!(
-      title: "Other feed template",
-      content: "{% content id: 'main', public: true %}{% endcontent %}",
+      title_en: "Other feed template",
+      body_blocks_attributes: [ { role: "body", position: 0, block_id: "main", public_content: true } ],
       feed_enabled: true)
 
     create_published!(subject: "From primary template", body: "<p>Primary</p>")
@@ -296,15 +288,10 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
 
   test "serves requested locale content and falls back to default locale" do
     org(languages: %w[en fr])
+    @template.editable_blocks.first.update!(title_en: "News", title_fr: "Nouvelles", public_content: true)
     @template.update!(
       title_en: "Simple EN",
       title_fr: "Simple FR",
-      content_en: <<~LIQUID,
-        {% content id: 'main', title: "News", public: true %}{% endcontent %}
-      LIQUID
-      content_fr: <<~LIQUID,
-        {% content id: 'main', title: "Nouvelles", public: true %}{% endcontent %}
-      LIQUID
       feed_enabled: true)
 
     newsletter = create_newsletter(
@@ -344,15 +331,10 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
 
   test "does not persist members portal locale cookie from feed locale param" do
     org(languages: %w[en fr])
+    @template.editable_blocks.first.update!(title_en: "News", title_fr: "Nouvelles", public_content: true)
     @template.update!(
       title_en: "Simple EN",
       title_fr: "Simple FR",
-      content_en: <<~LIQUID,
-        {% content id: 'main', title: "News", public: true %}{% endcontent %}
-      LIQUID
-      content_fr: <<~LIQUID,
-        {% content id: 'main', title: "Nouvelles", public: true %}{% endcontent %}
-      LIQUID
       feed_enabled: true)
 
     newsletter = create_newsletter(

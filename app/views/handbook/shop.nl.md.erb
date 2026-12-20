@@ -67,11 +67,11 @@ Het is mogelijk om specifieke tekst toe te voegen in de ["Nieuwe factuur" e-mail
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'Shop::Order' %}
-  <p>Hier is je nieuwe factuur, voor je bestelling N° {{ invoice.entity_number }}; alle details zijn te vinden in de bijgevoegde PDF.</p>
+  Hier is je nieuwe factuur, voor je bestelling N° {{ invoice.entity_number }}; alle details zijn te vinden in de bijgevoegde PDF.
 {% when 'Shop::OrderGroup' %}
-  <p>Hier is je nieuwe factuur voor je boerderijwinkelbestellingen {{ invoice.entity_period }}. Alle details staan in de bijgevoegde PDF.</p>
+  Hier is je nieuwe factuur voor je boerderijwinkelbestellingen {{ invoice.entity_period }}. Alle details staan in de bijgevoegde PDF.
 {% else %}
-  <p>Hier is je nieuwe factuur; alle details zijn te vinden in de bijgevoegde PDF.</p>
+  Hier is je nieuwe factuur; alle details zijn te vinden in de bijgevoegde PDF.
 {% endcase %}
 ~~~
 

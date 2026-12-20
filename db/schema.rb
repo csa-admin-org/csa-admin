@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_20_093420) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_20_120000) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -670,7 +670,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_20_093420) do
     t.string "title", null: false
     t.boolean "active", default: false, null: false
     t.json "subjects", default: {}, null: false
-    t.json "contents", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.json "delivery_cycle_ids"
@@ -909,8 +908,22 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_20_093420) do
     t.check_constraint "JSON_TYPE(member_ids) = 'array'", name: "newsletter_segments_member_ids_is_array"
   end
 
+  create_table "newsletter_template_blocks", force: :cascade do |t|
+    t.integer "newsletter_template_id", null: false
+    t.string "role", default: "body", null: false
+    t.integer "position", default: 0, null: false
+    t.string "block_id"
+    t.json "titles", default: {}, null: false
+    t.boolean "public_content", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["newsletter_template_id", "block_id"], name: "index_newsletter_template_blocks_on_template_and_block_id", unique: true, where: "block_id IS NOT NULL"
+    t.index ["newsletter_template_id", "role", "position"], name: "index_newsletter_template_blocks_on_template_role_position"
+    t.index ["newsletter_template_id", "role"], name: "index_newsletter_template_blocks_on_template_and_edge_role", unique: true, where: "role IN ('header', 'footer')"
+    t.index ["newsletter_template_id"], name: "index_newsletter_template_blocks_on_newsletter_template_id"
+  end
+
   create_table "newsletter_templates", force: :cascade do |t|
-    t.json "contents", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.json "titles", default: {}, null: false
@@ -1394,6 +1407,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_20_093420) do
   add_foreign_key "newsletter_blocks", "newsletters"
   add_foreign_key "newsletter_publications", "newsletter_templates"
   add_foreign_key "newsletter_publications", "newsletters"
+  add_foreign_key "newsletter_template_blocks", "newsletter_templates"
   add_foreign_key "newsletters", "newsletter_templates"
   add_foreign_key "payments", "invoices"
   add_foreign_key "payments", "members"

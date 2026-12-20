@@ -59,4 +59,34 @@ module ActionTextHtml
         classes.empty? ? "" : %(class="#{classes.join(" ")}")
       }
   end
+
+  # Lexxy's ActionTextAttachmentNode reads `url` to render `<img src>` in the
+  # editor. Always derive `url` from the Active Storage blob SGID (never trusting
+  # client-supplied external URLs), normalize Active Storage URLs to relative
+  # paths so images work across hosts, and drop non-ActiveStorage URLs.
+  ATTACHMENT_TAG_RE = %r{<action-text-attachment\b(?:"[^"]*"|'[^']*'|[^>"'])*>(?:</action-text-attachment>)?}i
+  ACTIVE_STORAGE_URL_RE = %r{\A(?:https?://[^/]+)?(/rails/active_storage/[^"'\s]+)\z}i
+
+  def ensure_attachment_urls(html)
+    return html unless html.is_a?(String) && html.include?(ActionText::Attachment.tag_name)
+
+    html.gsub(ATTACHMENT_TAG_RE) do |tag|
+      ActionText::Fragment.wrap(tag).replace(ActionText::Attachment.tag_name) do |node|
+        attachable = ActionText::Attachable.from_node(node) if node["sgid"].present?
+        if attachable.is_a?(ActiveStorage::Blob)
+          node["url"] = Rails.application.routes.url_helpers.rails_service_blob_path(
+            attachable.signed_id,
+            attachable.filename
+          )
+        elsif node["url"].present?
+          if (match = node["url"].match(ACTIVE_STORAGE_URL_RE))
+            node["url"] = match[1]
+          else
+            node.remove_attribute("url")
+          end
+        end
+        node
+      end.to_html
+    end
+  end
 end

@@ -213,9 +213,9 @@ Puoi aggiungere un testo specifico nel [modello di email "Nuova fattura"](/mail_
 ~~~ liquid
 {% case invoice.entity_type %}
   {% when 'ActivityParticipation' %}
-    <p>Il mio testo speciale!</p>
+    Il mio testo speciale!
   {% else %}
-    <p>Il mio testo standard.</p>
+    Il mio testo standard.
 {% endcase %}
 ~~~
 <% end %>

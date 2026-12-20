@@ -23,7 +23,7 @@ De e-mailsjablonen zijn georganiseerd per categorie:
 - **<%= BiddingRound.model_name.human %>**: Verzonden bij het openen, herinneren, voltooien of mislukken van biedingsrondes.
 <% end %>
 
-Elke sjabloon heeft een beschrijving op de pagina die uitlegt wanneer deze wordt verzonden.
+Elk sjabloon heeft een beschrijving op de pagina die uitlegt wanneer het wordt verzonden.
 
 ## Activeren en deactiveren {#activating}
 
@@ -33,9 +33,9 @@ Wanneer een sjabloon is gedeactiveerd, wordt de bijbehorende e-mail eenvoudigweg
 
 ## Inhoud aanpassen {#customizing}
 
-Elke sjabloon heeft een onderwerp en een inhoud die je volledig kunt aanpassen. Sjablonen gebruiken de Liquid-sjabloontaal om dynamische lidspecifieke gegevens (naam, details van de <%= Basket.model_name.human.downcase %>, lidmaatschapsinformatie, ...) en voorwaardelijke logica in te voegen. Voor details over de Liquid-syntaxis, opmaaktags en het gegevensvoorbeeldpaneel, zie de [Emails-handboekpagina](/handbook/emails).
+Elk sjabloon heeft een onderwerp (een tekstveld dat Liquid-variabelen ondersteunt) en een inhoud die je direct in de teksteditor kunt bewerken, inclusief het rechtstreeks uploaden van afbeeldingen via de werkbalk. Typ in de inhoudseditor `/` (of gebruik de menu's in de werkbalk) om dynamische lidspecifieke variabelen (naam, details van de <%= Basket.model_name.human.downcase %>, lidmaatschapsinformatie, ...) en opmaakblokken (knoppen, markeringen, voetnootblokken) in te voegen, en schrijf Liquid-voorwaarden direct in de tekst wanneer nodig. Onbekende variabelen worden tijdens het typen rood gemarkeerd. Voor details over de Liquid-syntaxis, opmaakblokken en het gegevensvoorbeeld, zie de [Emails-handboekpagina](/handbook/emails).
 
-> Elk type e-mailsjabloon heeft zijn eigen set beschikbare gegevens, specifiek voor zijn context. Controleer altijd het gegevensvoorbeeldpaneel onder de editor om precies te zien welke variabelen beschikbaar zijn voor het sjabloon dat je bewerkt.
+> Elk type e-mailsjabloon heeft zijn eigen set beschikbare variabelen, specifiek voor zijn context. Typ `/` in de editor of klap het gegevensvoorbeeld onder het voorbeeld open om precies te zien welke variabelen beschikbaar zijn voor het sjabloon dat je bewerkt.
 
 ## Leveringstracking {#delivery-tracking}
 

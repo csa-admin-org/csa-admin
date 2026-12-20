@@ -226,6 +226,20 @@ p.closing {
   padding: 0;
 }
 
+.attributes_item > p:first-child,
+.attributes_item > ul:first-child,
+.attributes_item > ol:first-child {
+  margin-top: 0;
+}
+
+.attributes_item > p:last-child,
+.attributes_item > ul:last-child,
+.attributes_item > ol:last-child,
+.attributes_item > ul:last-child > li:last-child,
+.attributes_item > ol:last-child > li:last-child {
+  margin-bottom: 0;
+}
+
 .attributes_lowlight {
   background: none;
   border: solid 1px #dddddd;
@@ -545,7 +559,9 @@ p {
   margin: 0 0 1em;
   line-height: 1.4;
 }
-.rich-text p:last-child {
+.rich-text p:last-child,
+.rich-text ul:last-child,
+.rich-text ol:last-child {
   margin-bottom: 0;
 }
 .rich-text s,
@@ -581,6 +597,43 @@ p {
 .rich-text .lexxy-content__table-cell--header {
   background-color: #f3f4f6;
   font-weight: bold;
+}
+.rich-text table.body-action {
+  width: 100%;
+  margin: 30px auto;
+  text-align: center;
+}
+.rich-text table.body-action table {
+  width: auto;
+  margin: 0 auto;
+}
+.rich-text table.body-action td {
+  border: 0;
+  padding: 0;
+  text-align: center;
+}
+.rich-text table.attributes {
+  width: 100%;
+  margin: 0 0 21px;
+}
+.rich-text table.attributes.spaced {
+  padding: 16px 0;
+}
+.rich-text table.attributes table {
+  width: 100%;
+  margin: 0;
+}
+.rich-text table.attributes td {
+  border: 0;
+  padding: 0;
+}
+.rich-text table.attributes td.attributes_highlight {
+  padding: 16px;
+}
+.rich-text table.attributes td.attributes_lowlight {
+  border: solid 1px #dddddd;
+  border-width: 1px 0;
+  padding: 0.7875em 0;
 }
 .rich-text figcaption,
 .rich-text .attachment__caption {

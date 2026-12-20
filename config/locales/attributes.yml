@@ -402,6 +402,12 @@ _:
       _de: Kontakt
       _it: Contatto
       _nl: Contact
+    content:
+      _en: Content
+      _fr: Contenu
+      _de: Inhalt
+      _it: Contenuto
+      _nl: Inhoud
     count:
       _en: Count
       _fr: Nombre

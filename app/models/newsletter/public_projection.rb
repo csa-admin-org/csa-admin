@@ -6,6 +6,7 @@ class Newsletter
   # Builds the public, member-free projection of a newsletter for Atom publication.
   class PublicProjection
     class Error < StandardError; end
+    PublicBlock = Data.define(:id, :title)
 
     # Rails safe list + Action Text extras used in newsletter blocks.
     ALLOWED_TAGS = (
@@ -118,13 +119,19 @@ class Newsletter
 
     def public_content_blocks
       @public_content_blocks ||= begin
-        template_liquid = frozen_template_content
-        return [] if template_liquid.blank?
+        if @newsletter.sent? && @newsletter[:template_contents].present?
+          template_liquid = frozen_template_content
+          return [] if template_liquid.blank?
 
-        nodes = Liquid::Template.parse(template_liquid).root.nodelist.select { |node|
-          node.is_a?(Liquid::ContentBlock)
-        }
-        nodes.select(&:public?)
+          nodes = Liquid::Template.parse(template_liquid).root.nodelist.select { |node|
+            node.is_a?(Liquid::ContentBlock)
+          }
+          nodes.select(&:public?)
+        else
+          @newsletter.template.public_content_blocks.map { |block|
+            PublicBlock.new(id: block.block_id, title: block.title(@locale).to_s.presence)
+          }
+        end
       rescue Liquid::Error => e
         raise Error, e.message
       end
@@ -133,12 +140,7 @@ class Newsletter
     private
 
     def frozen_template_content
-      contents =
-        if @newsletter.sent?
-          @newsletter[:template_contents]
-        else
-          @newsletter.template.contents
-        end
+      contents = @newsletter[:template_contents] || {}
       contents[@locale].presence || contents.values.first
     end
 
@@ -156,10 +158,11 @@ class Newsletter
     def block_html_source(block)
       I18n.with_locale(@locale) do
         rich_text = block.send("rich_text_content_#{@locale}")
-        return "" if rich_text.blank?
+        return "" if rich_text.blank? || rich_text.body.nil?
 
         plain = rich_text.to_plain_text.to_s.strip
-        html = ActionTextHtml.unwrap_attachments(rich_text.to_s)
+        rendered = NewsletterMailer.new.view_context.render_action_text_content(rich_text.body)
+        html = Liquid::HtmlNormalizer.normalize(ActionTextHtml.unwrap_attachments(rendered))
         return "" if plain.blank? && !html.match?(/<img\b/i)
 
         html

@@ -67,11 +67,11 @@ It's possible to add specific text in the ["New invoice" email template](/mail_t
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'Shop::Order' %}
-  <p>Here is your new invoice for order No. {{ invoice.entity_number }}; all details can be found in the attached PDF.</p>
+  Here is your new invoice for order No. {{ invoice.entity_number }}; all details can be found in the attached PDF.
 {% when 'Shop::OrderGroup' %}
-  <p>Here is your new invoice for your shop orders {{ invoice.entity_period }}; all details can be found in the attached PDF.</p>
+  Here is your new invoice for your shop orders {{ invoice.entity_period }}; all details can be found in the attached PDF.
 {% else %}
-  <p>Here is your new invoice; all details can be found in the attached PDF.</p>
+  Here is your new invoice; all details can be found in the attached PDF.
 {% endcase %}
 ~~~
 

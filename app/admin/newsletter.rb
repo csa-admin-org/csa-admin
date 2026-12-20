@@ -220,6 +220,8 @@ ActiveAdmin.register Newsletter do
         b.input :id, as: :hidden
         b.input :block_id, as: :hidden
         b.input :template_id, as: :hidden
+        public_only = b.object.public_content? && b.object.public_feed?
+        block_catalog = Liquid::VariableCatalog.for_newsletter_block(public_only: public_only)
         translated_input(b, :contents,
           as: :action_text,
           label: ->(locale) {
@@ -234,9 +236,20 @@ ActiveAdmin.register Newsletter do
             },
             style: ("display: none" unless b.object.template_id == f.object.template.id)
           },
-          input_html: {
+          input_html: liquid_lexxy_input_html(
+            preset: "newsletter_block",
+            catalog: block_catalog,
+            surface: "newsletter_block",
+            public_only: public_only,
+            blocks: true,
             data: { action: "lexxy:change->code-editor#updatePreview" }
-          })
+          ).merge(
+            value: ->(locale) {
+              raw_value = b.object.contents[locale]
+              html = raw_value.respond_to?(:to_editor_html) ? raw_value.to_editor_html : raw_value
+              Liquid::LexxyCodec.to_editor_html(html)
+            }
+          ))
       end
       f.semantic_errors :blocks
 

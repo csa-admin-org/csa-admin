@@ -33,9 +33,9 @@ Wenn eine Vorlage deaktiviert ist, wird die entsprechende E-Mail einfach nicht v
 
 ## Inhalt anpassen {#customizing}
 
-Jede Vorlage hat einen Betreff und einen Inhalt, den Du vollständig anpassen kannst. Vorlagen verwenden die Liquid-Vorlagensprache, um dynamische mitgliederspezifische Daten (Name, Details der <%= Basket.model_name.human %>, Abonnementinformationen, ...) und bedingte Logik einzufügen. Für Details zur Liquid-Syntax, Formatierungstags und dem Datenvorschau-Panel, siehe die [Emails-Handbuchseite](/handbook/emails).
+Jede Vorlage hat einen Betreff (ein Textfeld, das Liquid-Variablen unterstützt) und einen Inhalt, den Du direkt im Rich-Text-Editor bearbeiten kannst, einschliesslich des direkten Hochladens von Bildern über die Werkzeugleiste. Tippe im Inhaltseditor `/` (oder nutze die Menüs in der Werkzeugleiste), um dynamische mitgliederspezifische Variablen (Name, Details der <%= Basket.model_name.human %>, Abonnementinformationen, ...) und Formatierungsblöcke (Schaltflächen, Hervorhebungen, Hinweisblöcke) einzufügen, und schreibe bei Bedarf Liquid-Bedingungen direkt im Text. Unbekannte Variablen werden beim Tippen rot hervorgehoben. Für Details zur Liquid-Syntax, den Formatierungsblöcken und der Datenvorschau, siehe die [Emails-Handbuchseite](/handbook/emails).
 
-> Jeder Typ von E-Mail-Vorlage hat seinen eigenen Satz verfügbarer Daten, spezifisch für seinen Kontext. Überprüfe immer das Datenvorschau-Panel unter dem Editor, um genau zu sehen, welche Variablen für die Vorlage verfügbar sind, die Du bearbeitest.
+> Jeder Typ von E-Mail-Vorlage hat seinen eigenen Satz verfügbarer Variablen, spezifisch für seinen Kontext. Tippe `/` im Editor oder klappe die Datenvorschau unter der Vorschau auf, um alle verfügbaren Variablen für die Vorlage zu sehen, die Du bearbeitest.
 
 ## Zustellungsverfolgung {#delivery-tracking}
 

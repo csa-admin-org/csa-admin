@@ -15,8 +15,8 @@ Vous pouvez ajouter un texte spécifique dans le [modèle d'e-mail "Nouvelle fac
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'NewMemberFee' %}
-  <p>Voici votre nouvelle facture concernant vos frais d'adhésion; tous les détails se trouvent dans le PDF ci-joint.</p>
+  Voici votre nouvelle facture concernant vos frais d'adhésion; tous les détails se trouvent dans le PDF ci-joint.
 {% else %}
-  <p>Voici votre nouvelle facture; tous les détails se trouvent dans le PDF ci-joint.</p>
+  Voici votre nouvelle facture; tous les détails se trouvent dans le PDF ci-joint.
 {% endcase %}
 ~~~

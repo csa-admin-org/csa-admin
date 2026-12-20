@@ -1,19 +1,21 @@
 <p><%= t(".thank_you_paragraph") %></p>
 
-{% highlight_list %}
-  <strong><%= t(".date_label") %></strong> {{ activity.date_long }}
-  <strong><%= t(".schedule_label") %></strong> {{ activity.period }}
-  <strong><%= t(".activity_label") %></strong> {{ activity.title }}
-  {% if activity.description %}
-  <strong><%= t(".description_label") %></strong> {{ activity.description }}
-  {% endif %}
-  {% if activity.place_url %}
-  <strong><%= t(".location_label") %></strong> <a href="{{ activity.place_url }}" target="_blank" rel="noreferrer noopener">{{ activity.place }}</a>
-  {% elsif activity.place %}
-  <strong><%= t(".location_label") %></strong> {{ activity.place }}
-  {% endif %}
-  <strong><%= t(".participants_label") %></strong> {{ activity_participation.participants_count }}
-{% endhighlight_list %}
+{% highlight %}
+  <ul>
+    <li><strong><%= t(".date_label") %></strong> {{ activity.date_long }}</li>
+    <li><strong><%= t(".schedule_label") %></strong> {{ activity.period }}</li>
+    <li><strong><%= t(".activity_label") %></strong> {{ activity.title }}</li>
+    {% if activity.description %}
+      <li><strong><%= t(".description_label") %></strong> {{ activity.description }}</li>
+    {% endif %}
+    {% if activity.place_url %}
+      <li><strong><%= t(".location_label") %></strong> <a href="{{ activity.place_url }}" target="_blank" rel="noreferrer noopener">{{ activity.place }}</a></li>
+    {% elsif activity.place %}
+      <li><strong><%= t(".location_label") %></strong> {{ activity.place }}</li>
+    {% endif %}
+    <li><strong><%= t(".participants_label") %></strong> {{ activity_participation.participants_count }}</li>
+  </ul>
+{% endhighlight %}
 
 {% if organization.activity_phone %}
   <p><%= t(".questions_paragraph") %></p>

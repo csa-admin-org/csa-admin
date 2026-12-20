@@ -2,6 +2,7 @@
 
 class MailTemplate < ApplicationRecord
   include TranslatedAttributes
+  include TranslatedRichTexts
   include Auditable
   include Liquidable
   include Delivery
@@ -93,9 +94,37 @@ class MailTemplate < ApplicationRecord
   ]
   TITLES_WITH_DELIVERY_CYCLES_SCOPE = BASKET_TITLES.freeze
 
-  audited_attributes :subjects, :contents
+  audited_attributes :subjects
 
-  translated_attributes :subject, :content, required: true
+  translated_attributes :subject, required: true
+  translated_rich_texts :content, required: true
+
+  prepend(Module.new do
+    Rails.application.config.i18n.available_locales.each do |locale|
+      define_method("content_#{locale}") do
+        rich_text = public_send("rich_text_content_#{locale}")
+        if rich_text.nil? && persisted? && title.in?(MailTemplate::TITLES)
+          ActionText::RichText.new(
+            name: "content_#{locale}",
+            body: LiquidErb.render("mail_templates/#{title}", locale: locale.to_s)
+          )
+        else
+          super()
+        end
+      end
+
+      define_method("content_#{locale}=") do |str|
+        if str.is_a?(String)
+          normalized = normalize_content(str)
+          (@raw_contents ||= {})[locale.to_s] = normalized
+          super(normalized)
+        else
+          @raw_contents&.delete(locale.to_s)
+          super(str)
+        end
+      end
+    end
+  end)
   validates :title,
     presence: true,
     inclusion: { in: TITLES },
@@ -175,6 +204,11 @@ class MailTemplate < ApplicationRecord
 
   def liquid_data_preview
     @liquid_data_previews&.dig(I18n.locale.to_s)
+  end
+
+  def reload(*)
+    @raw_contents = nil
+    super
   end
 
   def to_param
@@ -311,8 +345,10 @@ class MailTemplate < ApplicationRecord
     "#{scope_name}_mailer".classify.constantize
   end
 
-  def contents=(hash)
-    super hash.transform_values { |v| v.strip + "\n" }
+  def normalize_content(str)
+    return "" if str.blank?
+
+    Liquid::LexxyCodec.from_editor_html(str)
   end
 
   def active_by_default?
@@ -334,10 +370,34 @@ class MailTemplate < ApplicationRecord
     validate_html(:contents)
   end
 
+  def liquid_value_for_validation(value)
+    raw = value.respond_to?(:to_editor_html) ? value.to_editor_html : value
+    Liquid::HtmlNormalizer.normalize(raw)
+  end
+
+  def html_value_for_validation(attr, locale)
+    return @raw_contents[locale] if attr == :contents && @raw_contents&.key?(locale)
+
+    super
+  end
+
   def set_defaults
+    return unless title.in?(TITLES)
+
     self.active = active_by_default? if new_record? && !active
-    self.subjects = default_subjects
-    self.contents = default_contents
+    if Organization.languages.any? { |l| subjects[l].nil? }
+      self.subjects = default_subjects
+    end
+    return unless new_record?
+
+    Organization.languages.each do |locale|
+      build_default_content(locale) if public_send("rich_text_content_#{locale}").nil?
+    end
+  end
+
+  def build_default_content(locale)
+    public_send("build_rich_text_content_#{locale}",
+      body: LiquidErb.render("mail_templates/#{title}", locale: locale))
   end
 
   def set_delay_in_days
@@ -351,13 +411,6 @@ class MailTemplate < ApplicationRecord
       h[locale] = subjects[locale] || I18n.with_locale(locale) {
         I18n.t("mail_template.default_subjects.#{title}")
       }
-      h
-    end
-  end
-
-  def default_contents
-    Organization.languages.reduce({}) do |h, locale|
-      h[locale] = contents[locale] || LiquidErb.render("mail_templates/#{title}", locale: locale)
       h
     end
   end

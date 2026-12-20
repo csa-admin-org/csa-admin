@@ -15,8 +15,8 @@ It's possible to add specific text in the ["New invoice" email template](/mail_t
 ~~~ liquid
 {% case invoice.entity_type %}
 {% when 'NewMemberFee' %}
-  <p>Here is your new invoice for your new member fee; all details can be found in the attached PDF.</p>
+  Here is your new invoice for your new member fee; all details can be found in the attached PDF.
 {% else %}
-  <p>Here is your new invoice; all details can be found in the attached PDF.</p>
+  Here is your new invoice; all details can be found in the attached PDF.
 {% endcase %}
 ~~~

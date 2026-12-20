@@ -53,20 +53,16 @@ Si l'absence est annulée, le contenu du <%= Basket.model_name.human.downcase %>
 
 ### Modèle de newsletter
 
-Lorsqu'un <%= Basket.model_name.human.downcase %> a été déplacé, vous pouvez afficher un rappel dans [vos modèles de newsletter](/newsletter_templates) en utilisant les variables `basket.shifted` et `basket.shifts`:
+Lorsqu'un <%= Basket.model_name.human.downcase %> a été déplacé, vous pouvez afficher un rappel dans [vos modèles de newsletter](/newsletter_templates) en utilisant les variables `basket.shifted` et `basket.shifts` (utilisez la barre d'outils de l'éditeur pour les titres, le gras, les listes et l'encadré):
 
 ~~~ liquid
 {% if basket and basket.shifted %}
-  {% highlight %}
-    <p><strong>📣 Rappel important!</strong></p>
-    <p>Vous avez <strong>{{ basket.quantity }} <%= Basket.model_name.human(count: 2).downcase %></strong> à récupérer cette semaine:</p>
-    <ul>
-      <li>Votre <%= Basket.model_name.human.downcase %> habituel</li>
-      {% for shift in basket.shifts %}
-        <li><%= Basket.model_name.human %> reporté du {{ shift.old_delivery_date }}</li>
-      {% endfor %}
-    </ul>
-  {% endhighlight %}
+  📣 Rappel important!
+  Vous avez {{ basket.quantity }} <%= Basket.model_name.human(count: 2).downcase %> à récupérer cette semaine:
+  Votre <%= Basket.model_name.human.downcase %> habituel
+  {% for shift in basket.shifts %}
+    <%= Basket.model_name.human %> reporté du {{ shift.old_delivery_date }}
+  {% endfor %}
 {% endif %}
 ~~~
 

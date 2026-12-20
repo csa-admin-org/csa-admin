@@ -2,17 +2,19 @@
 
 <p><%= t(".membership_details_paragraph") %></p>
 
-{% highlight_list %}
-  <strong><%= t(".start_label") %></strong> {{ membership.start_date }}
-  <strong><%= t(".end_label") %></strong> {{ membership.end_date }}
-  <strong><%= t(".basket_size_label") %></strong> {{ membership.basket_size.name }}
-  {% if membership.basket_complement_names %}
-  <strong><%= t(".complements_label") %></strong> {{ membership.basket_complement_names }}
-  {% endif %}
-  <strong><%= t(".depot_label") %></strong> {{ membership.depot.name }}
-  <strong><%= t(".trial_baskets_label") %></strong> {{ membership.trial_baskets_count }}
-  <strong><%= t(".activity_participations_label") %></strong> {{ membership.activity_participations_demanded_count }}
-{% endhighlight_list %}
+{% highlight %}
+  <ul>
+    <li><strong><%= t(".start_label") %></strong> {{ membership.start_date }}</li>
+    <li><strong><%= t(".end_label") %></strong> {{ membership.end_date }}</li>
+    <li><strong><%= t(".basket_size_label") %></strong> {{ membership.basket_size.name }}</li>
+    {% if membership.basket_complement_names %}
+      <li><strong><%= t(".complements_label") %></strong> {{ membership.basket_complement_names }}</li>
+    {% endif %}
+    <li><strong><%= t(".depot_label") %></strong> {{ membership.depot.name }}</li>
+    <li><strong><%= t(".trial_baskets_label") %></strong> {{ membership.trial_baskets_count }}</li>
+    <li><strong><%= t(".activity_participations_label") %></strong> {{ membership.activity_participations_demanded_count }}</li>
+  </ul>
+{% endhighlight %}
 
 <p><%= t(".member_page_paragraph") %></p>
 

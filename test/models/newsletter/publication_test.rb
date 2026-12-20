@@ -5,15 +5,13 @@ require "test_helper"
 class Newsletter::PublicationTest < ActiveSupport::TestCase
   setup do
     @template = newsletter_templates(:simple)
-    @template.update!(
-      content: <<~LIQUID,
-        Hello {{ member.name }},
-        {% content id: 'main', title: "News", public: true %}
-          Editorial only
-        {% endcontent %}
-        Signature
-      LIQUID
-      feed_enabled: true)
+    @template.editable_blocks.first.update!(
+      title_en: "News",
+      public_content: true,
+      content_en: "<p>Editorial only</p>"
+    )
+    @template.create_footer_block!(role: "footer", content_en: "<p>Signature</p>")
+    @template.update!(feed_enabled: true)
   end
 
   test "creates publication on send when feed enabled and public blocks present" do
@@ -46,15 +44,10 @@ class Newsletter::PublicationTest < ActiveSupport::TestCase
 
   test "stores all organization languages in the publication payload" do
     org(languages: %w[en fr])
+    @template.editable_blocks.first.update!(title_en: "News", title_fr: "Nouvelles", public_content: true)
     @template.update!(
       title_en: "Simple",
       title_fr: "Simple",
-      content_en: <<~LIQUID,
-        {% content id: 'main', title: "News", public: true %}{% endcontent %}
-      LIQUID
-      content_fr: <<~LIQUID,
-        {% content id: 'main', title: "Nouvelles", public: true %}{% endcontent %}
-      LIQUID
       feed_enabled: true)
 
     newsletter = create_newsletter(
@@ -83,15 +76,10 @@ class Newsletter::PublicationTest < ActiveSupport::TestCase
 
   test "falls back to default locale when requested language is missing" do
     org(languages: %w[en fr])
+    @template.editable_blocks.first.update!(title_en: nil, title_fr: nil, public_content: true)
     @template.update!(
       title_en: "Simple",
       title_fr: "Simple",
-      content_en: <<~LIQUID,
-        {% content id: 'main', public: true %}{% endcontent %}
-      LIQUID
-      content_fr: <<~LIQUID,
-        {% content id: 'main', public: true %}{% endcontent %}
-      LIQUID
       feed_enabled: true)
 
     newsletter = create_newsletter(
@@ -129,12 +117,8 @@ class Newsletter::PublicationTest < ActiveSupport::TestCase
   end
 
   test "does not create publication when public blocks are empty" do
-    @template.update!(
-      content: <<~LIQUID,
-        {% content id: 'main', public: true %}{% endcontent %}
-        {% content id: 'private' %}{% endcontent %}
-      LIQUID
-      feed_enabled: true)
+    @template.body_blocks.create!(role: "body", position: 1, block_id: "private", public_content: false)
+    @template.update!(feed_enabled: true)
     newsletter = create_newsletter(
       template: @template,
       subject: "Empty public",

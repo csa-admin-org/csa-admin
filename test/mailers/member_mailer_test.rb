@@ -104,4 +104,43 @@ class MemberMailerTest < ActionMailer::TestCase
     refute_includes body, "<img src=x"
     assert_includes body, "Hello Jane &lt;img src=x onerror=alert(1)&gt;"
   end
+
+  test "activated_email renders Active Storage image attachments with public URLs alongside Liquid" do
+    travel_to "2024-01-01"
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: file_fixture("logo.png").open,
+      filename: "farm-photo.png",
+      content_type: "image/png"
+    )
+    template = mail_templates(:member_activated)
+    template.update!(
+      content_en: <<~HTML
+        <p>Hello {{ member.name }},</p>
+        <p><a href="{{ member.page_url }}">My account</a></p>
+        <action-text-attachment sgid="#{blob.attachable_sgid}" content-type="image/png" alt="Farm photo" width="300"></action-text-attachment>
+        {% if member.name %}
+          {% button member.page_url %}
+            Access page
+          {% endbutton %}
+        {% endif %}
+      HTML
+    )
+
+    mail = MemberMailer.with(
+      template: template.reload,
+      member: memberships(:jane).member
+    ).activated_email
+
+    body = mail.body.to_s
+    assert_includes body, "Hello Jane Doe,"
+    assert_includes body, 'href="https://members.acme.test"'
+    assert_includes body, "Access page"
+    assert_includes body, 'alt="Farm photo"'
+    assert_match %r{<img[^>]+src="https://members\.acme\.test/rails/active_storage/representations/redirect/[^"]+/farm-photo\.png"}, body
+    assert_no_match(/<action-text-attachment/i, body)
+
+    preview = template.mail_preview(:en)
+    assert_match %r{https://members\.acme\.test/rails/active_storage/representations/redirect/[^"]+/farm-photo\.png}, preview
+    assert_no_match(/<action-text-attachment/i, preview)
+  end
 end
