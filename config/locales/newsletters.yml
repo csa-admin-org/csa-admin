@@ -97,6 +97,12 @@ _:
         _de: Kopie
         _it: copia
         _nl: kopie
+      editable_block_placeholder:
+        _en: Editable content (filled in per newsletter)
+        _fr: Contenu modifiable (rédigé par newsletter)
+        _de: Bearbeitbarer Inhalt (pro Newsletter ausgefüllt)
+        _it: Contenuto modificabile (compilato per ogni newsletter)
+        _nl: Bewerkbare inhoud (per nieuwsbrief ingevuld)
       next_delivery:
         title:
           _en: Next delivery

@@ -3,6 +3,7 @@ import { lexxyLabels } from "admin/lexxy/config"
 import { LiquidLinkExtension } from "admin/lexxy/liquid_link_extension"
 import { LiquidBlocksExtension } from "admin/lexxy/liquid_blocks_extension"
 import { LiquidControlExtension } from "admin/lexxy/liquid_control_extension"
+import { LiquidFoldExtension } from "admin/lexxy/liquid_fold_extension"
 import { LiquidSyntaxHighlightExtension } from "admin/lexxy/liquid_syntax_highlight_extension"
 
 const allowedTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"]
@@ -14,6 +15,7 @@ configure({
       LiquidLinkExtension,
       LiquidBlocksExtension,
       LiquidControlExtension,
+      LiquidFoldExtension,
       LiquidSyntaxHighlightExtension
     ]
   },

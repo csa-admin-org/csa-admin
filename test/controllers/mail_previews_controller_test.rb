@@ -404,4 +404,84 @@ class MailPreviewsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil doc.at_css(%(input[type="hidden"][name$="[id]"][value="#{removed.id}"]))
     assert_not_nil doc.at_css('input[type="hidden"][name$="[_destroy]"][value="1"]')
   end
+
+  test "newsletter template edit and live preview show editable block boxes while newsletter preview omits them" do
+    login admins(:super)
+    template = newsletter_templates(:dual)
+
+    get edit_newsletter_template_path(template)
+    assert_response :success
+    iframe = Nokogiri::HTML5.parse(response.body).at_css("iframe#mail_preview_en")
+    assert_not_nil iframe
+    edit_preview_doc = Nokogiri::HTML5.parse(iframe["srcdoc"])
+    assert_not_nil edit_preview_doc.at_css(".content-block--preview#first")
+    assert_equal "#first", edit_preview_doc.at_css(".content-block--preview#first .content-block__badge")&.text
+
+    post preview_newsletter_templates_path, params: {
+      newsletter_template: {
+        title_en: "Preview Boxes",
+        header_block_attributes: { role: "header", content_en: "<p>Header fixed</p>" },
+        body_blocks_attributes: {
+          "0" => {
+            role: "body",
+            kind: "content",
+            position: "0",
+            block_id: "intro",
+            title_en: "Intro Title",
+            content_en: "<p>Default copy</p>"
+          },
+          "1" => {
+            role: "body",
+            kind: "freeform",
+            position: "1",
+            content_en: "<p>Fixed middle</p>"
+          },
+          "2" => {
+            role: "body",
+            kind: "content",
+            position: "2",
+            block_id: "recipe",
+            title_en: "Recipe",
+            content_en: ""
+          }
+        }
+      }
+    }
+
+    assert_response :success
+    live_doc = Nokogiri::HTML5.parse(response.parsed_body.dig("previews", "en"))
+    assert_equal 2, live_doc.css(".content-block--preview").size
+
+    intro_box = live_doc.at_css(".content-block--preview#intro")
+    assert_equal "#intro", intro_box.at_css(".content-block__badge")&.text
+    assert_equal "Intro Title", intro_box.at_css("h2.content_title")&.text
+    assert_includes intro_box.text, "Default copy"
+    assert_nil intro_box.at_css(".content-block__placeholder")
+
+    recipe_box = live_doc.at_css(".content-block--preview#recipe")
+    assert_equal "#recipe", recipe_box.at_css(".content-block__badge")&.text
+    assert_equal "Recipe", recipe_box.at_css("h2.content_title")&.text
+    assert_not_nil recipe_box.at_css(".content-block__placeholder")
+
+    post preview_newsletters_path, params: {
+      newsletter: {
+        newsletter_template_id: template.id,
+        subject_en: "Regular Newsletter",
+        blocks_attributes: {
+          "0" => {
+            block_id: template.editable_blocks.first.block_id,
+            template_id: template.id,
+            content_en: "<p>Actual newsletter text</p>"
+          }
+        }
+      }
+    }
+
+    assert_response :success
+    newsletter_preview_html = response.parsed_body.dig("previews", "en")
+    assert_includes newsletter_preview_html, "Actual newsletter text"
+    assert_not_includes newsletter_preview_html, "content-block--preview"
+    assert_not_includes newsletter_preview_html, "content-block__badge"
+    assert_not_includes newsletter_preview_html, "content-block__placeholder"
+  end
 end

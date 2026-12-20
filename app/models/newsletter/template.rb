@@ -172,7 +172,8 @@ class Newsletter
       mailer_preview.call(email_method,
         template: self,
         blocks: blocks,
-        locale: locale
+        locale: locale,
+        template_preview: true
       ).html_part.body.encoded
     rescue => e
       e.message

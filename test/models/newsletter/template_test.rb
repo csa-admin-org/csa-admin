@@ -120,15 +120,84 @@ class Newsletter::TemplateTest < ActiveSupport::TestCase
     }
 
     mail = template.mail_preview("en")
+    doc = Nokogiri::HTML5.parse(mail)
+
     assert_includes mail, "Hello Bob Dae,"
-    assert_includes mail, "Content Title</h2>"
-    assert_includes mail, "Example Text Bob Dae"
-    assert_not_includes mail, "Second Title</h2>"
-    assert_includes mail, "Third Content</p>"
     assert_includes mail, "bla bla</p>"
     assert_includes mail, 'alt="Farm banner"'
     assert_match %r{https://members\.acme\.test/rails/active_storage/representations/redirect/[^"]+/banner\.png}, mail
     assert_no_match(/<action-text-attachment/i, mail)
+
+    main_box = doc.at_css(".content-block--preview#main")
+    assert_not_nil main_box
+    assert_equal "#main", main_box.at_css(".content-block__badge")&.text
+    assert_equal "Content Title", main_box.at_css("h2.content_title")&.text
+    assert_includes main_box.text, "Example Text Bob Dae"
+    assert_nil main_box.at_css(".content-block__placeholder")
+
+    second_box = doc.at_css(".content-block--preview#second")
+    assert_not_nil second_box
+    assert_equal "#second", second_box.at_css(".content-block__badge")&.text
+    assert_equal "Second Title", second_box.at_css("h2.content_title")&.text
+    assert_equal I18n.t("newsletters.template.editable_block_placeholder", locale: :en),
+      second_box.at_css(".content-block__placeholder")&.text
+
+    third_box = doc.at_css(".content-block--preview#third")
+    assert_not_nil third_box
+    assert_equal "#third", third_box.at_css(".content-block__badge")&.text
+    assert_nil third_box.at_css("h2.content_title")
+    assert_includes third_box.text, "Third Content"
+    assert_nil third_box.at_css(".content-block__placeholder")
+  end
+
+  test "editable block preview boxes appear only in template preview, never in newsletter preview, sent emails, or public feed" do
+    travel_to "2024-01-01"
+    Newsletter::Template.create_defaults!
+    template = Newsletter::Template.title_eq("Next delivery").first!
+    template.update!(feed_enabled: true)
+
+    template_preview = template.mail_preview("en")
+    template_doc = Nokogiri::HTML5.parse(template_preview)
+    %w[intro events recipe].each do |block_id|
+      box = template_doc.at_css(".content-block--preview##{block_id}")
+      assert_not_nil box, "Expected preview box for ##{block_id}"
+      assert_equal "##{block_id}", box.at_css(".content-block__badge")&.text
+      assert_not_nil box.at_css(".content-block__placeholder")
+    end
+    assert_equal "Upcoming Events", template_doc.at_css(".content-block--preview#events h2.content_title")&.text
+    assert_nil template_doc.at_css(".content-block--preview#intro h2.content_title")
+
+    newsletter = Newsletter.create!(
+      template: template,
+      audience: "member_state::active",
+      subject_en: "Weekly Delivery",
+      blocks_attributes: {
+        "0" => { block_id: "intro", content_en: "<p>Hello everyone</p>" },
+        "1" => { block_id: "events", content_en: "" },
+        "2" => { block_id: "recipe", content_en: "" }
+      }
+    )
+
+    newsletter_preview = newsletter.mail_preview("en")
+    assert_includes newsletter_preview, "Hello everyone"
+    assert_not_includes newsletter_preview, "content-block--preview"
+    assert_not_includes newsletter_preview, "content-block__badge"
+    assert_not_includes newsletter_preview, "content-block__placeholder"
+    assert_not_includes newsletter_preview, "Upcoming Events"
+
+    projection_html = newsletter.public_projection(locale: "en").payload["sections"].map { |s| s["html"] }.join
+    assert_includes projection_html, "Hello everyone"
+    assert_not_includes projection_html, "content-block--preview"
+    assert_not_includes projection_html, "content-block__badge"
+    assert_not_includes projection_html, "content-block__placeholder"
+
+    perform_enqueued_jobs { newsletter.send! }
+    sent_body = ActionMailer::Base.deliveries.last.html_part.body.decoded
+    assert_includes sent_body, "Hello everyone"
+    assert_not_includes sent_body, "content-block--preview"
+    assert_not_includes sent_body, "content-block__badge"
+    assert_not_includes sent_body, "content-block__placeholder"
+    assert_not_includes sent_body, "Upcoming Events"
   end
 
   test "duplicate_blocks_from copies header, body, footer, and image attachments" do

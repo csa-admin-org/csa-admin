@@ -479,6 +479,85 @@ lexxy-editor ol > li:has(> .lexxy-liquid-control):not(:has(> :not(.lexxy-liquid-
   margin-inline-start: -1rem;
 }
 
+/* Click-to-fold Liquid control blocks (pure UI state via data attributes) */
+lexxy-editor [data-liquid-fold] {
+  position: relative;
+  padding-inline-start: 1.25rem;
+}
+
+lexxy-editor [data-liquid-fold]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.15rem;
+  inset-block-start: 0.42em;
+  display: block;
+  inline-size: 0.65rem;
+  block-size: 0.65rem;
+  background-color: var(--color-gray-400);
+  clip-path: polygon(25% 10%, 85% 50%, 25% 90%);
+  transform: rotate(90deg);
+  transition:
+    transform 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+lexxy-editor [data-liquid-fold="collapsed"]::before {
+  transform: rotate(0deg);
+}
+
+lexxy-editor [data-liquid-fold]:hover::before {
+  background-color: var(--color-gray-600);
+}
+
+lexxy-editor [data-liquid-fold="collapsed"]::after {
+  content: "…";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: 0.35rem;
+  padding: 0.04em 0.45em;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-white);
+  color: var(--color-gray-500);
+  font-family:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  cursor: pointer;
+  user-select: none;
+}
+
+lexxy-editor [data-liquid-fold="collapsed"]:hover::after {
+  border-color: var(--color-gray-400);
+  color: var(--color-gray-800);
+}
+
+:where(.dark, .dark *) lexxy-editor [data-liquid-fold]::before {
+  background-color: var(--color-gray-500);
+}
+
+:where(.dark, .dark *) lexxy-editor [data-liquid-fold]:hover::before {
+  background-color: var(--color-gray-200);
+}
+
+:where(.dark, .dark *) lexxy-editor [data-liquid-fold="collapsed"]::after {
+  border-color: var(--color-gray-600);
+  background-color: var(--color-gray-700);
+  color: var(--color-gray-300);
+}
+
+:where(.dark, .dark *) lexxy-editor [data-liquid-fold="collapsed"]:hover::after {
+  border-color: var(--color-gray-400);
+  color: var(--color-white);
+}
+
+lexxy-editor [data-liquid-fold-hidden="true"] {
+  display: none !important;
+}
+
 ::highlight(liquid-delim) {
   color: #6f42c1;
 }

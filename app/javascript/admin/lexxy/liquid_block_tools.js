@@ -232,7 +232,7 @@ export class LiquidBlockTools {
   #reposition() {
     if (this.#container.hidden || !this.#activeKey) return
     const dom = this.#editor.getElementByKey(this.#activeKey)
-    if (!dom) {
+    if (!dom || dom.getClientRects().length === 0) {
       this.#hide()
       return
     }
