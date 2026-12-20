@@ -24,58 +24,69 @@ Native no-build CSS served by Propshaft (`admin.css` / `member.css` importing `s
 
 #### Resource / Model Icons
 
-| Concept            | Icon Name          | Nav | Notes                                      |
-| ------------------ | ------------------ | :-: | ------------------------------------------ |
-| Member             | `users`            |  ✓  | Plural for collections                     |
-| Producer           | `user-round-group` |     | Shared shop and basket content source      |
-| Membership         | `calendar-range`   |  ✓  |                                            |
-| Delivery           | `calendar`         |     |                                            |
-| Basket             | `shopping-bag`     |  ✓  | Paniers nav (basket_content.rb)            |
-| Shop / Shop Orders | `shopping-basket`  |  ✓  | Shop nav (active_admin.rb)                 |
-| Activity           | `handshake`        |  ✓  | Nav uses same icon                         |
-| Invoice / Billing  | `banknotes`        |  ✓  | ⚠️ Custom Heroicon (no Lucide plural)      |
-| Payment            | `banknotes`        |  ✓  | Same as above                              |
-| Absence            | `tent`             |     |                                            |
-| Temporary address  | `clock-fading`     |     | Overlay row; CTA uses `map-pin-house`      |
-| Email / Mails      | `mails`            |  ✓  | Plural; nav uses `mail`                    |
-| Newsletter         | `megaphone`        |     |                                            |
-| Mail Template      | `mail`             |     |                                            |
-| Announcement       | `megaphone`        |     | Same as newsletter                         |
-| Bidding Round      | `scale`            |     |                                            |
-| Shares             | `receipt-text`     |     |                                            |
-| Basket Content     | `sprout`           |     | Settings uses `shopping-bag` (matches nav) |
-| Price reduction    | `ticket-percent`   |     | Not the shop tag icon                      |
+| Concept                       | Icon Name          | Nav | Notes                                                          |
+| ----------------------------- | ------------------ | :-: | -------------------------------------------------------------- |
+| Member                        | `users`            |  ✓  | Plural for collections                                         |
+| Producer                      | `user-round-group` |     | Shared shop and basket content source                          |
+| Membership                    | `calendar-range`   |  ✓  |                                                                |
+| Delivery                      | `calendar`         |     |                                                                |
+| Delivery Cycle                | `calendar-days`    |     | Also calendar panels, iCal links, activity period, pace charts |
+| Basket                        | `shopping-bag`     |  ✓  | Paniers nav (basket_content.rb)                                |
+| Shop / Shop Orders            | `shopping-basket`  |  ✓  | Shop nav (active_admin.rb)                                     |
+| Activity                      | `handshake`        |  ✓  | Nav uses same icon                                             |
+| Invoice / Billing             | `banknotes`        |  ✓  | ⚠️ Custom Heroicon (no Lucide plural)                          |
+| Payment                       | `banknotes`        |  ✓  | Same as above                                                  |
+| Absence                       | `tent`             |     |                                                                |
+| Temporary address             | `clock-fading`     |     | Overlay row; CTA uses `map-pin-house`                          |
+| Email / Mails                 | `mails`            |  ✓  | Plural; nav uses `mail`                                        |
+| Newsletter                    | `megaphone`        |     |                                                                |
+| Mail Template                 | `mail`             |     |                                                                |
+| Announcement                  | `megaphone`        |     | Same as newsletter                                             |
+| Bidding Round                 | `scale`            |     |                                                                |
+| Shares                        | `receipt-text`     |     | Settings, member panel, and form inputs                        |
+| Basket Content                | `sprout`           |     | Settings uses `shopping-bag` (matches nav)                     |
+| Price reduction               | `ticket-percent`   |     | Not the shop tag icon                                          |
+| Member / Price Reduction Card | `id-card`          |     | Cards action/panel/inputs; member account name row             |
+| Permission / Rights           | `key`              |     | Permissions link and rights/superadmin fieldsets               |
+| Bank Connection / VAT         | `landmark`         |     | Settings sections; EBICS setup CTAs use `cable`                |
 
 #### Non-Model / Generic Panel Icons
 
-| Concept             | Icon Name                | Notes                                                 |
-| ------------------- | ------------------------ | ----------------------------------------------------- |
-| Details             | `notebook-text`          | ID, dates, validation info                            |
-| Contact             | `contact-round`          | Name, email, phone, address                           |
-| Org communication   | `messages-square`        | Org email, phone, social                              |
-| Billing (panel)     | `banknotes`              | ⚠️ Custom Heroicon; shop settings uses `receipt-text` |
-| Amount / Pricing    | `receipt-text`           | Monetary breakdown                                    |
-| Notes               | `notepad-text`           | Free-text notes                                       |
-| Comments            | `message-square-text`    | ActiveAdmin comments                                  |
-| Waiting / Pending   | `clock`                  | Waiting membership                                    |
-| Config / Settings   | `sliders-horizontal`     | Configuration options                                 |
-| Renewal             | `refresh-cw`             | Membership renewal                                    |
-| Sheets / PDF        | `file-spreadsheet`       | PDF sheet documents                                   |
-| Attachments         | `paperclip`              | File attachments                                      |
-| Notifications       | `mail-check`             | Email notifications                                   |
-| Registration / Form | `form`                   | Member registration form                              |
-| Recipients          | `users`                  | Mail recipients list                                  |
-| Preview             | `eye`                    | Content preview                                       |
-| Carpooling          | `car`                    | Carpooling info                                       |
-| State / Status      | `circle-check-big`       | State/validation info                                 |
-| Address / Location  | `map`                    | Physical address                                      |
-| Overdue Notices     | `mail-warning`           | Overdue/reminder notices                              |
-| Periods             | `calendar-range`         | Delivery cycle periods                                |
-| Information         | `info`                   | Info/help text                                        |
-| Missing Deliveries  | `triangle-alert`         | Warning/missing data                                  |
-| Support             | `life-buoy`              | Help / support                                        |
-| Updates             | `gift`                   | What's new                                            |
-| Analytics           | `chart-no-axes-combined` | Historical year-over-year                             |
+| Concept                               | Icon Name                | Notes                                                                                                                                         |
+| ------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Details                               | `notebook-text`          | ID, dates, validation info                                                                                                                    |
+| Contact                               | `contact-round`          | Name, email, phone, address                                                                                                                   |
+| Org communication                     | `messages-square`        | Org email, phone, social                                                                                                                      |
+| Billing (panel)                       | `banknotes`              | ⚠️ Custom Heroicon; shop settings uses `receipt-text`                                                                                         |
+| Billing action / Local currency       | `banknote`               | Lucide singular; recurring/future billing buttons and local currency settings                                                                 |
+| Amount / Pricing                      | `receipt-text`           | Monetary breakdown, invoice settings/items/amount, membership amount, shop billing, price reduction invoice panels, monetary analytics charts |
+| Annual fee / Billing cycle            | `calendar-sync`          | Annual fee settings/fieldset and billing year division chart                                                                                  |
+| Extra / Cap                           | `coins`                  | Basket price extra (settings, chart) and price reduction cap                                                                                  |
+| Opening / Schedule                    | `calendar-clock`         | Special delivery opening, absence included settings, scheduled newsletters                                                                    |
+| Notes (member)                        | `notepad-text`           | Member notes (admin and account view), plus special delivery description, newsletter templates, activity presets                              |
+| Comments / Notes (activity & absence) | `message-square-text`    | ActiveAdmin comments, absence and activity-participation notes & tooltips, support ticket messages, registration content                      |
+| Waiting / Pending                     | `clock`                  | Waiting membership                                                                                                                            |
+| Config / Settings                     | `sliders-horizontal`     | Configuration options                                                                                                                         |
+| Renewal                               | `refresh-cw`             | Membership renewal                                                                                                                            |
+| Sheets / PDF                          | `file-spreadsheet`       | PDF sheet documents                                                                                                                           |
+| Attachments                           | `paperclip`              | File attachments                                                                                                                              |
+| Notifications                         | `mail-check`             | Email notifications                                                                                                                           |
+| Registration / Form                   | `form`                   | Member registration form                                                                                                                      |
+| Recipients                            | `users`                  | Mail recipients list                                                                                                                          |
+| Preview                               | `eye`                    | Content preview                                                                                                                               |
+| Carpooling                            | `car`                    | Carpooling info                                                                                                                               |
+| State / Status                        | `circle-check-big`       | State/validation info                                                                                                                         |
+| Address / Location                    | `map`                    | Physical address                                                                                                                              |
+| Overdue Notices                       | `mail-warning`           | Overdue/reminder notices                                                                                                                      |
+| Periods                               | `calendar-range`         | Delivery cycle periods                                                                                                                        |
+| Information                           | `info`                   | Info/help text                                                                                                                                |
+| Missing Deliveries                    | `triangle-alert`         | Warning/missing data                                                                                                                          |
+| Support                               | `life-buoy`              | Help / support                                                                                                                                |
+| Updates                               | `gift`                   | What's new                                                                                                                                    |
+| Handbook                              | `book-open`              | Handbook links, nav, search, and EBICS setup instructions                                                                                     |
+| Account / Member space                | `circle-user-round`      | Admin user menu, members header menu, member space panel                                                                                      |
+| Connection / Setup                    | `cable`                  | EBICS bank connection setup button/submit                                                                                                     |
+| Analytics                             | `chart-no-axes-combined` | Historical year-over-year                                                                                                                     |
 
 ### Adding New Icons
 

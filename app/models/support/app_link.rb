@@ -20,7 +20,7 @@ module Support
       "HomeDeliveryAddress" => "clock-fading",
       "Invoice" => "banknotes",
       "MailDelivery" => "mails",
-      "MailTemplate" => "clipboard",
+      "MailTemplate" => "mail",
       "Member" => "users",
       "Membership" => "calendar-range",
       "Newsletter" => "megaphone",

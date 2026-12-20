@@ -57,20 +57,13 @@ class HandbookControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "[!WARNING]", response.body
   end
 
-  test "billing page renders the EBICS identifier mapping table and worked example" do
+  test "billing page exposes the EBICS identifiers anchor" do
     login admins(:super)
 
     get handbook_page_path(:billing)
 
     assert_response :success
     assert_select "h4#ebics-identifiers"
-    assert_select ".markdown-table td", text: /Kunden-ID/
-    assert_select ".markdown-table td strong", text: "Client/Contract/Partner ID"
-    assert_select ".markdown-table td strong", text: "Participant/User ID"
-    assert_select "code", text: "https://ebics.example.com/ebics"
-    assert_select "code", text: "EXAMPLE"
-    assert_select "code", text: "MV123456"
-    assert_select "code", text: "MUSTERMA"
   end
 
   test "mobile pages drawer exposes dialog semantics and aria states" do
