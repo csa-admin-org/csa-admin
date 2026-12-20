@@ -38,6 +38,7 @@
   .admin-grid {
     display: grid;
     flex-grow: 1;
+    align-content: start;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     padding-inline: var(--admin-inline);
