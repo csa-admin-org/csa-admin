@@ -24,7 +24,6 @@ class DemoPageVisitTrackingTest < ActionDispatch::IntegrationTest
       assert_equal "index", visit.action_name
       assert_equal "dashboard#index", visit.page_key
       assert_equal 200, visit.status
-      assert_not visit.meaningful?
     end
   end
 

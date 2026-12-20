@@ -102,17 +102,6 @@ module Support
       end
     end
 
-    def context_path
-      return if context.blank?
-
-      uri = URI.parse(context)
-      return context unless uri.is_a?(URI::HTTP) && uri.path.present?
-
-      [ uri.path, uri.query ].compact.join("?")
-    rescue URI::InvalidURIError
-      context
-    end
-
     def inbound_email
       "ticket-#{token}-#{Tenant.current}@#{INBOUND_DOMAIN}"
     end

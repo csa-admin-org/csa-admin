@@ -115,12 +115,6 @@ class PromotionClaim < ApplicationRecord
     recompute_benefit_amount!
   end
 
-  def release!(membership)
-    return unless membership_id == membership.id
-
-    update!(membership_id: nil, benefit_amount: nil)
-  end
-
   def recompute_benefit_amount!
     return if membership.nil?
     return update!(benefit_amount: nil) unless billable?

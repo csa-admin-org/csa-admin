@@ -101,10 +101,6 @@ module Membership::Renewal
     can_send_email? && fy_year == Current.fy_year
   end
 
-  def renewal_pending?
-    renew? && !renewed? && !renewal_opened_at?
-  end
-
   def renewal_opened?
     renew? && !renewed? && renewal_opened_at?
   end

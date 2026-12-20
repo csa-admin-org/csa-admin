@@ -65,14 +65,6 @@ class Delivery::Changes
     @entries.any?
   end
 
-  def absences_count
-    @entries.count(&:absent?)
-  end
-
-  def other_changes_count
-    @entries.count { |e| !e.absent? }
-  end
-
   def entries_by_depot
     @entries.group_by(&:depot_name)
   end

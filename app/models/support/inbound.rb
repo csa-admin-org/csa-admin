@@ -72,10 +72,6 @@ module Support
       reply.blank? && original.blank?
     end
 
-    def hops
-      [ original ].select(&:present?)
-    end
-
     def content
       reply.body.presence || original.body.presence ||
         ActionText::Content.new(reply.html.presence || original.html.to_s)

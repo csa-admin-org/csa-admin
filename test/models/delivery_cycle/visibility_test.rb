@@ -135,43 +135,13 @@ class DeliveryCycle::VisibilityTest < ActiveSupport::TestCase
     assert_equal %w[MondaysOdd All Thursdays Mondays], member_ordered_names
   end
 
-  test "shared_depots? returns true when depots are shared across cycles" do
-    mondays = delivery_cycles(:mondays)
-    thursdays = delivery_cycles(:thursdays)
-
-    home = depots(:home)
-
-    mondays.depots = [ home ]
-    thursdays.depots = [ home ]
-
-    assert DeliveryCycle.shared_depots?
-  end
-
-  test "shared_depots? returns false when no depots are shared" do
-    mondays = delivery_cycles(:mondays)
-    thursdays = delivery_cycles(:thursdays)
-    all = delivery_cycles(:all)
-
-    home = depots(:home)
-    farm = depots(:farm)
-    bakery = depots(:bakery)
-
-    mondays.depots = [ home ]
-    thursdays.depots = [ farm ]
-    all.depots = [ bakery ]
-    bakery.update!(visible: false)
-
-    assert_not DeliveryCycle.shared_depots?
-  end
-
-  test "visible? and shared_depots? are memoized for the request" do
+  test "visible? is memoized for the request" do
     DeliveryCycle.visible?
 
     queries = 0
     callback = ->(*) { queries += 1 }
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
       DeliveryCycle.visible?
-      DeliveryCycle.shared_depots?
       DeliveryCycle.visible_records
     end
 

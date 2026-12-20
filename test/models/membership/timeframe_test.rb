@@ -87,13 +87,6 @@ class Membership::TimeframeTest < ActiveSupport::TestCase
     assert_not membership.past?
   end
 
-  test "started? returns true when started_on is today or in the past" do
-    travel_to "2024-06-01"
-
-    assert memberships(:john).started?
-    assert_not memberships(:john_future).started?
-  end
-
   test "current_year? returns true when membership is in current fiscal year" do
     travel_to "2024-06-01"
 
@@ -163,14 +156,6 @@ class Membership::TimeframeTest < ActiveSupport::TestCase
     assert_includes overlapping, memberships(:john)
     assert_not_includes overlapping, memberships(:john_future)
     assert_not_includes overlapping, memberships(:john_past)
-  end
-
-  test "scope duration_gt returns memberships longer than given days" do
-    # john's membership is a full year (365 days)
-    long_memberships = Membership.duration_gt(300)
-    assert_includes long_memberships, memberships(:john)
-    # bob's membership is short (about 3 months)
-    assert_not_includes long_memberships, memberships(:bob)
   end
 
   test "scope started returns memberships that have started" do

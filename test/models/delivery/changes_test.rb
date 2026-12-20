@@ -793,38 +793,6 @@ class Delivery::ChangesTest < ActiveSupport::TestCase
     assert_not_includes change_types, :shift_target
   end
 
-  # == Summary counts ==
-
-  test "absences_count returns number of absent entries" do
-    travel_to "2024-01-01"
-    delivery = deliveries(:monday_2)
-
-    baskets(:john_2).update_columns(state: "absent")
-
-    changes = Delivery::Changes.new(delivery)
-
-    assert_equal 1, changes.absences_count
-  end
-
-  test "other_changes_count excludes absent entries" do
-    travel_to "2024-01-01"
-    delivery = deliveries(:monday_2)
-
-    baskets(:john_2).update_columns(state: "absent")
-
-    # Mary joins as a new member (counts as "other change", not absence)
-    create_membership(
-      member: members(:mary),
-      basket_size: basket_sizes(:small),
-      depot: depots(:bakery),
-      started_on: delivery.date - 1.day)
-
-    changes = Delivery::Changes.new(delivery)
-
-    assert_equal 1, changes.absences_count
-    assert_operator changes.other_changes_count, :>=, 1
-  end
-
   # == HTML description ==
 
   test "html_description for new entry uses strong tag" do

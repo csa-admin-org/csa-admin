@@ -78,19 +78,6 @@ module Support
       end
     end
 
-    def self.strip_html(html)
-      return if html.blank?
-
-      root = if html.to_s.match?(/<html[\s>]/i)
-        parsed = Nokogiri::HTML(html)
-        parsed.at("body") || parsed
-      else
-        Nokogiri::HTML::DocumentFragment.parse(html)
-      end
-      clean_fragment!(root)
-      root.inner_html.to_s.strip.presence
-    end
-
     def self.cut_quoted_thread!(root)
       unwrap = root
       children = meaningful_children(unwrap)

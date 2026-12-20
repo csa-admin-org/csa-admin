@@ -27,15 +27,6 @@ module Support
       [ normalized[0...idx], normalized[idx..] ]
     end
 
-    def self.original?(text)
-      sample = normalize(text)[0, 800]
-      return true if sample.match?(MARKER)
-      return true if sample.match?(/\A[-_]{5,}/) && sample.match?(MARKER)
-
-      sample.match?(/(?:De|From|Von)\s*:/) &&
-        sample.match?(/(?:Envoyé|Sent|Date|Objet|Subject|Betreff|À|To)\s*:/i)
-    end
-
     def self.body(quoted)
       text = unwrap_quotes(unmash(quoted).strip)
       lines = text.lines

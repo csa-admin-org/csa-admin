@@ -55,26 +55,6 @@ class Member::AnonymizationTest < ActiveSupport::TestCase
     assert_equal "Member ##{member.id} is already anonymized", error.message
   end
 
-  # === can_anonymize? ===
-
-  test "can_anonymize? returns false for non-discarded member" do
-    member = discardable_member
-    assert_not member.can_anonymize?
-  end
-
-  test "can_anonymize? returns true for discarded non-anonymized member" do
-    member = discardable_member
-    member.discard
-    assert member.can_anonymize?
-  end
-
-  test "can_anonymize? returns false for already anonymized member" do
-    member = discardable_member
-    member.discard
-    member.anonymize!
-    assert_not member.can_anonymize?
-  end
-
   # === anonymized? ===
 
   test "anonymized? returns false before anonymization" do

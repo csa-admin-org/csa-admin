@@ -12,10 +12,6 @@ module DeliveryCycle::Visibility
       delivery_cycle_visibility_cache[:visible]
     end
 
-    def shared_depots?
-      delivery_cycle_visibility_cache[:shared_depots]
-    end
-
     def visible_records
       delivery_cycle_visibility_cache[:records]
     end
@@ -66,7 +62,7 @@ module DeliveryCycle::Visibility
       Current.delivery_cycle_visibility ||= begin
         cycles = visible.preload(:depots, :periods).to_a
         shared = cycles.flat_map(&:depot_ids).tally.values.any? { |count| count > 1 }
-        { visible: cycles.many? && shared, shared_depots: shared, records: cycles }
+        { visible: cycles.many? && shared, records: cycles }
       end
     end
   end

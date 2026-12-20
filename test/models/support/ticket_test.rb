@@ -139,11 +139,6 @@ class Support::TicketTest < ActiveSupport::TestCase
     assert_not_equal ticket.updated_at.to_i, ticket.last_activity_at.to_i
   end
 
-  test "context_path keeps the path of an admin URL" do
-    ticket = Support::Ticket.new(context: "https://admin.acme.test/members/870")
-    assert_equal "/members/870", ticket.context_path
-  end
-
   test "assigns an 8 hex token on create" do
     ticket = Support::Ticket.create!(
       priority: :normal, subject: "Test", content: "Test", admin: admins(:external))

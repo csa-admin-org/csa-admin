@@ -29,14 +29,6 @@ class BasketShift < ApplicationRecord
     MailTemplate.deliver(:absence_baskets_shifted, absence: absence) if absence
   }, on: :create
 
-  def self.shiftable?(source, target)
-    return false unless source && target
-    return false if source.shifted?
-    return false if source.absence && source.empty?
-
-    source.admin_shift_target?(target)
-  end
-
   def source_basket
     @source_basket ||= membership.baskets.find_by(delivery_id: source_delivery_id)
   end

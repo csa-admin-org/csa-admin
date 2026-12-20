@@ -34,7 +34,6 @@ class Analytics::MembershipsTest < ActiveSupport::TestCase
     assert_equal 1, year.depot_quantities[depots(:farm).id]
     assert_equal 2, year.depot_quantities[depots(:bakery).id]
     assert memberships.depots?
-    assert_not memberships.depots_capped?
     assert memberships.delivery_cycles?
     assert memberships.billing_year_divisions?
     panel = memberships.charts.find { |chart| chart.id == "depots" }
@@ -209,7 +208,6 @@ class Analytics::MembershipsTest < ActiveSupport::TestCase
     year.define_singleton_method(:depot_quantities) { (1..9).index_with { |i| i } }
 
     memberships.stub(:series, [ year ]) do
-      assert memberships.depots_capped?
       assert_equal [ 9, 8, 7, 6, 5, 4, 3, 2 ], memberships.send(:depot_ids)
       assert_equal [ 45 ], memberships.send(:depot_share_totals)
       assert_equal "#{Depot.model_name.human(count: 2)} (#{I18n.t("analytics.top_n", count: Analytics::PALETTE_SIZE)})",

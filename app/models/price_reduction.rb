@@ -124,10 +124,6 @@ class PriceReduction < ApplicationRecord
     cap_amount - granted_amount(year, excluding: excluding)
   end
 
-  def applicable_to?(gross, depot:, year:, member:, on: Date.current, excluding: nil)
-    skip_reason(gross, depot: depot, year: year, member: member, on: on, excluding: excluding).nil?
-  end
-
   def card_valid_for?(member, on = Date.current)
     return true unless price_reduction_card_id
 

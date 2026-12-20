@@ -19,7 +19,6 @@ class Demo::PageVisitTest < ActiveSupport::TestCase
       status: 200)
 
     assert visit.valid?
-    assert visit.meaningful?
   end
 
   test "requires page details" do

@@ -124,15 +124,6 @@ class MemberTest < ActiveSupport::TestCase
     assert_not members(:mary).can_re_register?
   end
 
-  test "pending_membership_request? is true only for pending members with a membership request" do
-    assert_not members(:mary).pending_membership_request?
-
-    members(:mary).update_columns(
-      state: "pending",
-      waiting_basket_size_id: basket_sizes(:small).id)
-    assert members(:mary).reload.pending_membership_request?
-  end
-
   test "can_re_register? is false in shop mode or without visible basket sizes" do
     org(member_form_mode: "shop")
     assert_not members(:mary).can_re_register?

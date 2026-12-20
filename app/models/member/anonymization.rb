@@ -31,10 +31,6 @@ module Member::Anonymization
     end
   end
 
-  def can_anonymize?
-    discarded? && !anonymized?
-  end
-
   def anonymized?
     anonymized_at?
   end

@@ -61,7 +61,7 @@ class Members::SEPAMandatesControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.current, member.current_sepa_mandate.signed_on
     assert member.sepa?
 
-    mandate = member.sepa_mandates.recent_first.first
+    mandate = member.sepa_mandates.order(created_at: :desc).first
     assert_equal "DE21500500009876543210", mandate.iban
     assert_equal "self-service", mandate.source
     assert_equal "127.0.0.1", mandate.ip

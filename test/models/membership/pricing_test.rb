@@ -139,7 +139,7 @@ class Membership::PricingTest < ActiveSupport::TestCase
     assert_equal 30, membership.baskets_price_extra
 
     org(features: Current.org.features - [ :basket_price_extra ])
-    membership.baskets.find_each(&:update_calculated_price_extra!)
+    membership.baskets.find_each(&:write_calculated_price_extra!)
     membership.send(:update_price_and_invoices_amount!)
 
     assert_equal 30, membership.reload.baskets_price_extra

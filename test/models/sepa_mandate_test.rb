@@ -114,14 +114,6 @@ class SEPAMandateTest < ActiveSupport::TestCase
     assert_nil mandate.masked_iban
   end
 
-  test "recent_first orders by created_at descending" do
-    member = members(:john)
-    old = SEPAMandate.create!(valid_attributes(member: member, created_at: 2.days.ago))
-    new_one = SEPAMandate.create!(valid_attributes(member: member, created_at: 1.day.ago))
-
-    assert_equal [ new_one, old ], member.sepa_mandates.recent_first.to_a
-  end
-
   test "set_defaults fills umr from existing mandate, then member id" do
     german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
     member = members(:anna)

@@ -70,7 +70,7 @@ class Member::SEPATest < ActiveSupport::TestCase
       member.update!(sepa_mandates_attributes: [ { iban: "DE89370400440532013000" } ])
     end
 
-    mandate = member.sepa_mandates.recent_first.first
+    mandate = member.sepa_mandates.order(created_at: :desc).first
     assert_equal "DE89370400440532013000", mandate.iban
     assert_equal "admin", mandate.source
     assert_nil mandate.ip

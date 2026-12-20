@@ -15,7 +15,6 @@ module Membership::Timeframe
 
     scope :started, -> { where(started_on: ..Date.yesterday) }
     scope :current_or_future, -> { current.or(future).order(:started_on) }
-    scope :duration_gt, ->(days) { where("julianday(ended_on) - julianday(started_on) > ?", days) }
     scope :current_year, -> { during_year(Current.fy_year) }
     scope :during_year, ->(year) {
       fy = Current.org.fiscal_year_for(year)
@@ -48,10 +47,6 @@ module Membership::Timeframe
 
   def fy_year
     fiscal_year&.year
-  end
-
-  def started?
-    started_on <= Date.current
   end
 
   def current_year?

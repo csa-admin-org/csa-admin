@@ -165,14 +165,4 @@ class BiddingRound::PledgeTest < ActiveSupport::TestCase
     assert_equal 21, pledge.basket_size_price_tick_ratios.size
     assert_includes pledge.basket_size_price_snap_prices, 31
   end
-
-  test "price_difference_from_default calculates correctly" do
-    pledge =  BiddingRound::Pledge.new(membership: memberships(:jane))
-
-    pledge.basket_size_price = 31
-    assert_equal 1, pledge.price_difference_from_default
-
-    pledge.basket_size_price = 28
-    assert_equal(-2, pledge.price_difference_from_default)
-  end
 end

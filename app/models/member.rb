@@ -214,10 +214,6 @@ class Member < ApplicationRecord
       BasketSize.visible.exists?
   end
 
-  def pending_membership_request?
-    pending? && membership_request?
-  end
-
   def membership(year = nil)
     year ||= Current.fiscal_year
     memberships.during_year(year).first

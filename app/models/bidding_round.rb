@@ -130,10 +130,6 @@ class BiddingRound < ApplicationRecord
     pledges.count
   end
 
-  def missing_pledges_count
-    eligible_memberships_count - pledges_count
-  end
-
   def pledges_percentage
     return 0 if eligible_memberships_count.zero?
 

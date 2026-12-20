@@ -2082,25 +2082,6 @@ _:
             _de: Am Liefertag um %{time}
             _it: Il giorno della consegna alle %{time}
             _nl: Op de leveringsdag om %{time}
-        submit:
-          preview:
-            _en: Preview changes
-            _fr: Prévisualiser les modifications
-            _de: Vorschau der Änderungen
-            _it: Anteprima delle modifiche
-            _nl: Wijzigingen bekijken
-          preview_edit:
-            _en: Edit
-            _fr: Corriger
-            _de: Korrigieren
-            _it: Correggere
-            _nl: Bewerken
-          preview_save:
-            _en: Save changes
-            _fr: Sauvegarder les modifications
-            _de: Änderungen speichern
-            _it: Salvare le modifiche
-            _nl: Wijzigingen opslaan
         vat:
           _en: VAT
           _fr: TVA
@@ -4156,12 +4137,6 @@ _:
           _de: Aktivierung
           _it: Attivazione
           _nl: Activering
-        all_optional_features_configured:
-          _en: All optional features are configured.
-          _fr: Toutes les fonctionnalités optionnelles sont configurées.
-          _de: Alle optionalen Funktionen sind konfiguriert.
-          _it: Tutte le funzionalità opzionali sono configurate.
-          _nl: Alle optionele functies zijn geconfigureerd.
         bank_connection:
           connection:
             _en: Connection
@@ -4505,12 +4480,6 @@ _:
           _de: Nicht konfiguriert
           _it: Non configurato
           _nl: Niet geconfigureerd
-        optional_features_description_html:
-          _en: Add these as your needs evolve. Activation is limited to Super Admins; see <a href="/permissions">permissions</a> for who can manage access.
-          _fr: Ajoutez-les à mesure que vos besoins évoluent. L’activation est réservée aux Super Admins; consultez les <a href="/permissions">permissions</a> pour savoir qui peut gérer les accès.
-          _de: Bei Bedarf hinzufügen. Die Aktivierung ist SuperAdmins vorbehalten; unter <a href="/permissions">Berechtigungen</a> ist ersichtlich, wer Zugriffe verwalten kann.
-          _it: Aggiungetele man mano che le vostre esigenze evolvono. L’attivazione è riservata ai Super Admin; consultate i <a href="/permissions">permessi</a> per sapere chi può gestire gli accessi.
-          _nl: Deze toevoegen naarmate de behoeften evolueren. Activeren is voorbehouden aan SuperAdmins; onder <a href="/permissions">machtigingen</a> is te zien wie toegang kan beheren.
         period:
           _en: Period
           _fr: Période

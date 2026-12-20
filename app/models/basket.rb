@@ -174,11 +174,6 @@ class Basket < ApplicationRecord
       && membership.absences_included_reminded?
   end
 
-  def update_calculated_price_extra!
-    set_calculated_price_extra
-    save!
-  end
-
   def prepare_for_preview!
     set_prices
     set_quantity_to_zero_when_basket_size_not_delivered

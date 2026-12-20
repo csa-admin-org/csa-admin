@@ -62,8 +62,6 @@ class Analytics::Memberships
     depots.size > 1
   end
 
-  def depots_capped? = all_depot_ids.size > Analytics::PALETTE_SIZE
-
   def delivery_cycles?
     delivery_cycles.size > 1
   end

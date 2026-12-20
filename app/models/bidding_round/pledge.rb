@@ -33,10 +33,6 @@ class BiddingRound::Pledge < ApplicationRecord
     total_membership_price - membership.price
   end
 
-  def price_difference_from_default
-    basket_size_price - membership.basket_size.price
-  end
-
   def min_allowed_price
     return 0 unless membership&.basket_size
 

@@ -211,7 +211,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
         end
 
         # Pending renewals stay openable
-        pending_memberships = current_memberships.select(&:renewal_pending?)
+        pending_memberships = current_memberships.select { |m| m.renewal_state == :renewal_pending }
         assert_equal Demo::Seeder::NEXT_FY_RENEWAL_PENDING_COUNT, pending_memberships.size
 
         # New members starting only in next FY

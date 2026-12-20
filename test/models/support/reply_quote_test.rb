@@ -13,7 +13,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       </blockquote>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "Salut Marco"
     assert_not_includes cleaned, "original request"
@@ -32,7 +32,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       </blockquote>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "Merci :)"
     assert_not_includes cleaned, "Facture"
@@ -52,7 +52,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <p>Oui, mais c’est possible seulement une fois.</p>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "Ce que j’ai selectionné"
     assert_includes cleaned, "Deuxièmement"
@@ -65,7 +65,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <p>——– Original Message ——–</p>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "À demain"
     assert_not_includes cleaned, "Original Message"
@@ -87,7 +87,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
   test "keeps a cid image in the new reply" do
     html = "<div>See <img src='cid:shot@mail' /></div>"
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "cid:shot@mail"
     assert_includes cleaned, "See"
@@ -120,7 +120,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <p>Le&nbsp;ven. 24 avr. 2026 à&nbsp;15:10, info@csa-admin.org <a href="mailto:info@csa-admin.org">info@csa-admin.org</a> a écrit&nbsp;:</p>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "Anita"
     assert_not_includes cleaned, "a écrit"
@@ -135,7 +135,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <p>Ce n’est pas un cas de figure facilement supporté.</p>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "marché"
     assert_not_includes cleaned, "a écrit"
@@ -150,7 +150,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <p>ah and i already received 2 emails</p>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "changing now"
     assert_not_includes cleaned, "geschrieben"
@@ -165,7 +165,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <p>Oui, il faut pour cela déactiver son panier.</p>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "Parfait"
     assert_not_includes cleaned, "a écrit"
@@ -181,7 +181,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
       <blockquote><pre><code>quoted thread</code></pre></blockquote>
     HTML
 
-    cleaned = Support::ReplyQuote.strip_html(html)
+    cleaned = strip_html(html)
 
     assert_includes cleaned, "corrigé"
     assert_not_includes cleaned, "quoted thread"
@@ -196,7 +196,7 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
     HTML
 
     with_env("ULTRA_ADMIN_NAME" => "Thibaud") do
-      cleaned = Support::ReplyQuote.strip_html(html)
+      cleaned = strip_html(html)
 
       assert_includes cleaned, "Voici"
       assert_not_includes cleaned, "++"
@@ -208,5 +208,13 @@ class Support::ReplyQuoteTest < ActiveSupport::TestCase
     with_env("ULTRA_ADMIN_NAME" => "Thibaud") do
       assert_equal "Voici", Support::ReplyQuote.strip_text("Voici\n\n++\nThibaud")
     end
+  end
+
+  private
+
+  def strip_html(html)
+    root = Nokogiri::HTML::DocumentFragment.parse(html)
+    Support::ReplyQuote.clean_fragment!(root)
+    root.inner_html.to_s.strip.presence
   end
 end

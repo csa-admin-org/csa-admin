@@ -52,7 +52,7 @@ class Membership::RenewalTest < ActiveSupport::TestCase
       membership.mark_renewal_as_pending!
     end
 
-    assert membership.renewal_pending?
+    assert_equal :renewal_pending, membership.renewal_state
     assert_nil membership.reload.renewal_annual_fee
   end
 
@@ -215,7 +215,7 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     assert_changes -> { later.reload.renew }, from: false, to: true do
       later.mark_renewal_as_pending!
     end
-    assert later.renewal_pending?
+    assert_equal :renewal_pending, later.renewal_state
     assert_nil later.reload.renewal_annual_fee
   end
 
@@ -380,7 +380,7 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     assert last_year.reload.renewal_opened?
     assert leftover.reload.renewal_opened?
     assert current_year.reload.renewal_opened?
-    assert pending.reload.renewal_pending?
+    assert_equal :renewal_pending, pending.reload.renewal_state
     assert renewed.reload.renewed?
   end
 
@@ -411,7 +411,7 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     assert_nil last_year.renewal_opened_at
     assert_nil leftover.renewal_opened_at
     assert current_year.reload.renewal_opened?
-    assert pending.reload.renewal_pending?
+    assert_equal :renewal_pending, pending.reload.renewal_state
     assert renewed.reload.renewed?
   end
 

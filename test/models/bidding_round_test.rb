@@ -162,17 +162,6 @@ class BiddingRoundTest < ActiveSupport::TestCase
     end
   end
 
-  test "missing_pledges_count" do
-    bidding_round = bidding_rounds(:open_2024)
-
-    assert_changes -> { bidding_round.missing_pledges_count }, from: 4, to: 3 do
-      BiddingRound::Pledge.create!(
-        bidding_round: bidding_round,
-        membership: memberships(:jane),
-        basket_size_price: 31.0)
-    end
-  end
-
   test "can_create?" do
     BiddingRound.delete_all
 

@@ -69,10 +69,8 @@ class Support::InboundTest < ActiveSupport::TestCase
       if expected["original"].present?
         assert_includes inbound.original.body.to_s, expected["original"]
         assert_not_includes inbound.original.body.to_s, expected["reply"].to_s
-        assert inbound.hops.any?
       else
         assert inbound.original.blank?
-        assert_empty inbound.hops
       end
     end
   end

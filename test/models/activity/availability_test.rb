@@ -81,18 +81,6 @@ class Activity::AvailabilityTest < ActiveSupport::TestCase
     assert_not activity.participant?(member)
   end
 
-  test "without_participations scope returns activities with no participations" do
-    activity = Activity.create!(
-      date: 1.week.from_now,
-      start_time: "8:00",
-      end_time: "12:00",
-      title: "Empty activity",
-      place: "Nowhere")
-
-    assert_includes Activity.without_participations, activity
-    assert_not_includes Activity.without_participations, activities(:harvest)
-  end
-
   test "visible scope returns only visible activities" do
     visible_activity = Activity.create!(
       date: 1.week.from_now,

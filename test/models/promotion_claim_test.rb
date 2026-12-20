@@ -174,18 +174,6 @@ class PromotionClaimTest < ActiveSupport::TestCase
     assert campaign.reload.redeemable?
   end
 
-  test "canceling a membership with nothing applied clears the membership" do
-    membership = memberships(:jane)
-    redemption = PromotionClaim.claim!(membership.member, code, membership: membership)
-    redemption.update_column(:benefit_amount, 20)
-
-    redemption.release!(membership)
-
-    assert_nil redemption.reload.membership_id
-    assert_nil redemption.benefit_amount
-    assert_not redemption.voided?
-  end
-
   private
 
   def code(**attrs)

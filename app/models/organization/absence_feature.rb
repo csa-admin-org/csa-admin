@@ -71,10 +71,6 @@ module Organization::AbsenceFeature
     ([ started_on - deadline, Date.tomorrow ].max)..(ended_on + deadline)
   end
 
-  def absences_included_provisional_absence_mode?
-    absences_included_mode == "provisional_absence"
-  end
-
   def absences_included_provisional_delivery_mode?
     absences_included_mode == "provisional_delivery"
   end

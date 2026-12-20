@@ -101,14 +101,13 @@ class PriceReductionTest < ActiveSupport::TestCase
   test "a cut that does not fit the remaining cap is not applicable" do
     reduction = price_reduction(percentage: 30, cap_amount: 20, cap_mode: "once")
 
-    assert_not reduction.applicable_to?(100, depot: depots(:farm), year: 2024, member: members(:mary))
     assert_equal :cap, reduction.skip_reason(100, depot: depots(:farm), year: 2024, member: members(:mary))
   end
 
   test "a fixed amount larger than the gross is applicable when the clamped cut fits the cap" do
     reduction = price_reduction(fixed_amount: 500, percentage: nil, cap_amount: 80, cap_mode: "once")
 
-    assert reduction.applicable_to?(80, depot: depots(:farm), year: 2024, member: members(:mary))
+    assert_nil reduction.skip_reason(80, depot: depots(:farm), year: 2024, member: members(:mary))
   end
 
   test "depot allow-list rejects other depots and a blank list allows all" do
@@ -127,8 +126,8 @@ class PriceReductionTest < ActiveSupport::TestCase
     member = members(:mary)
     member.member_cards.create!(price_reduction_card: card, name: "Mary", number: "1234", expires_on: Date.new(2024, 6, 1))
 
-    assert reduction.applicable_to?(100, depot: depots(:farm), year: 2024, member: member, on: Date.new(2024, 6, 1))
-    assert_not reduction.applicable_to?(100, depot: depots(:farm), year: 2024, member: member, on: Date.new(2024, 6, 2))
+    assert_nil reduction.skip_reason(100, depot: depots(:farm), year: 2024, member: member, on: Date.new(2024, 6, 1))
+    assert_equal :card, reduction.skip_reason(100, depot: depots(:farm), year: 2024, member: member, on: Date.new(2024, 6, 2))
     assert_equal :card, reduction.skip_reason(100, depot: depots(:farm), year: 2024, member: members(:jane), on: Date.new(2024, 6, 1))
   end
 

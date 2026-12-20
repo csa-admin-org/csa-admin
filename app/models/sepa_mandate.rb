@@ -31,8 +31,6 @@ class SEPAMandate < ApplicationRecord
   after_commit :enable_member_sepa!, on: :create
   after_commit :deliver_confirmation_email, on: :create
 
-  scope :recent_first, -> { order(created_at: :desc) }
-
   def masked_iban
     return unless iban
 

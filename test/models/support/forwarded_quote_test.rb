@@ -91,11 +91,4 @@ class Support::ForwardedQuoteTest < ActiveSupport::TestCase
 
     assert_equal text, Support::ForwardedQuote.wrap(text)
   end
-
-  test "original? detects forwarded headers" do
-    assert Support::ForwardedQuote.original?("De : Rage de Vert\nEnvoyé : samedi\nObjet : Bounce")
-    assert Support::ForwardedQuote.original?("---------- Message d'origine ----------\nDe : A")
-    refute Support::ForwardedQuote.original?("On 24 Jun 2026, at 20:53, Jane wrote:\nHello")
-    refute Support::ForwardedQuote.original?("Own hop\n\nAm Dienstag, hat <info@org.ch> geschrieben:\nleftover")
-  end
 end
