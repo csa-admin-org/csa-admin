@@ -1,6 +1,18 @@
 # frozen_string_literal: true
 
 class AbsencesIncluded
+  LIQUID_VARIABLES = %w[
+    membership.baskets
+    membership.full_year_deliveries
+    membership.full_year_absences_included
+    membership.started_fy_month
+    membership.started_day
+    membership.basket_size_id
+    membership.depot_id
+    membership.depot_group_id
+    membership.delivery_cycle_id
+  ].freeze
+
   class MembershipDrop < Liquid::Drop
     include MembershipLiquidIdentifiers
 

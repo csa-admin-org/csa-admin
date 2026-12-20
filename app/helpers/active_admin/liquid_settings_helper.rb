@@ -11,6 +11,15 @@ module ActiveAdmin::LiquidSettingsHelper
     assign_score_limit: 5_000
   }.freeze
 
+  def liquid_code_editor_data(variables, **extra)
+    {
+      mode: "liquid",
+      code_editor_target: "editor",
+      liquid_variables: Array(variables).to_json,
+      **extra
+    }
+  end
+
   def basket_price_extra_editor_organization(org, activating: false)
     return org unless org[:basket_price_extras].empty? && org.errors.empty?
     return org unless activating || !org.feature?(:basket_price_extra)
@@ -121,13 +130,14 @@ module ActiveAdmin::LiquidSettingsHelper
         dynamic_note = nil
         if dynamic_template && basket_size
           calculated = dynamic_template.render!(
-            "extra" => extra,
-            "basket_size_price" => basket_size.price.to_f,
-            "basket_size_id" => basket_size.id,
-            "complements_price" => 0.0,
-            "deliveries_count" => deliveries_count.to_f,
-            "delivery_cycle_id" => delivery_cycle&.id,
-            "delivery_cycle_deliveries_count" => (delivery_cycle ? cycle_count.to_f : 0.0)
+            org.basket_price_extra_dynamic_pricing_context(
+              extra: extra,
+              basket_size_price: basket_size.price,
+              basket_size_id: basket_size.id,
+              complements_price: 0.0,
+              deliveries_count: deliveries_count,
+              delivery_cycle: delivery_cycle,
+              delivery_cycle_deliveries_count: (delivery_cycle ? cycle_count : 0.0))
           ).to_f
           yearly = calculated * cycle_count
           if calculated.finite? && yearly.finite?

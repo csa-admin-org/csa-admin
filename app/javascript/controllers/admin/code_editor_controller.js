@@ -4,6 +4,8 @@ import { debounce } from "throttle-debounce"
 import { CodeJar } from "codejar"
 import { withLineNumbers } from "codejar-linenumbers"
 import Prism from "prismjs"
+import { highlightLiquid, parseAllowedVariables } from "admin/codejar_liquid"
+import { attachLiquidAutocomplete } from "admin/codejar_liquid_autocomplete"
 
 window.Prism = Prism
 
@@ -57,6 +59,7 @@ export default class extends Controller {
     const mode = element.dataset.mode || "markup"
     const languageClass = `language-${mode}`
     editDiv.classList.add(languageClass)
+    const allowedVariables = mode === "liquid" ? parseAllowedVariables(element) : null
 
     if (element.dataset.maxHeight) {
       editDiv.style.maxHeight = element.dataset.maxHeight
@@ -66,8 +69,12 @@ export default class extends Controller {
 
     const highlight = (editor) => {
       const code = editor.textContent
-      const grammar = Prism.languages[mode] || Prism.languages.markup
-      editor.innerHTML = Prism.highlight(code, grammar, mode)
+      if (allowedVariables) {
+        editor.innerHTML = highlightLiquid(code, allowedVariables)
+      } else {
+        const grammar = Prism.languages[mode] || Prism.languages.markup
+        editor.innerHTML = Prism.highlight(code, grammar, mode)
+      }
     }
 
     const jar = CodeJar(
@@ -92,6 +99,17 @@ export default class extends Controller {
     wrap.querySelector(".codejar-linenumbers-inner-wrap")?.setAttribute("aria-hidden", "true")
     wrap.querySelector(".codejar-linenumbers")?.setAttribute("aria-hidden", "true")
 
+    const autocompleteContainer = wrap !== editDiv ? wrap : editDiv.parentNode
+    const autocomplete =
+      allowedVariables && allowedVariables.length > 0 && autocompleteContainer
+        ? attachLiquidAutocomplete({
+            editDiv,
+            container: autocompleteContainer,
+            jar,
+            variables: allowedVariables
+          })
+        : null
+
     jar.onUpdate((code) => {
       if (element.value === code) return
 
@@ -111,6 +129,7 @@ export default class extends Controller {
       jar,
       editDiv,
       wrap,
+      autocomplete,
       wasRequired,
       label: null,
       onLabelClick: null,
@@ -249,6 +268,7 @@ export default class extends Controller {
     if (editor.onSync) {
       element.removeEventListener("code-editor:sync", editor.onSync)
     }
+    editor.autocomplete?.destroy()
     editor.jar.destroy()
     editor.wrap.remove()
     if (editor.wasRequired) element.required = true

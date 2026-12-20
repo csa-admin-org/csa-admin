@@ -89,11 +89,9 @@ context.instance_eval do
             label: false,
             hint: t("formtastic.hints.organization.absences_included_logic_html"),
             input_html: {
-              data: {
-                mode: "liquid",
-                code_editor_target: "editor",
-                liquid_logic_target: "textarea"
-              }
+              data: liquid_code_editor_data(
+                AbsencesIncluded::LIQUID_VARIABLES,
+                liquid_logic_target: "textarea")
             }
           if f.object.absences_included_logic_custom?
             div class: "liquid-reset-row" do

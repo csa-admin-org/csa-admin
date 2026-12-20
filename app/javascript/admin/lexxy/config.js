@@ -34,7 +34,7 @@ export function lexxyLabel(englishText) {
   return lexxyLabels()[englishText] || englishText
 }
 
-export const KNOWN_LIQUID_TAGS = new Set([
+export const STANDARD_LIQUID_TAGS = new Set([
   "if",
   "elsif",
   "else",
@@ -59,7 +59,11 @@ export const KNOWN_LIQUID_TAGS = new Set([
   "liquid",
   "echo",
   "increment",
-  "decrement",
+  "decrement"
+])
+
+export const KNOWN_LIQUID_TAGS = new Set([
+  ...STANDARD_LIQUID_TAGS,
   "button",
   "endbutton",
   "highlight",

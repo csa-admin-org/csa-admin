@@ -1,6 +1,5 @@
 import { Extension, Lexical } from "lexxy"
 import {
-  FORLOOP_FIELDS,
   ICONS,
   KNOWN_LIQUID_TAGS,
   LIQUID_CONTROL_KEYWORDS,
@@ -9,6 +8,7 @@ import {
   getLiquidConfig,
   lexxyLabel
 } from "admin/lexxy/config"
+import { extractLocalScope, isKnownPath } from "admin/liquid_scope"
 
 const { $getRoot, $getSelection, $isRangeSelection } = Lexical
 
@@ -96,75 +96,6 @@ function buildRange(nodes, startOffset, endOffset) {
   range.setStart(startNode, startPos)
   range.setEnd(endNode, endPos)
   return range
-}
-
-function extractLocalScope(fullText, collections, validPaths) {
-  const localPaths = new Set()
-  const assignedCollections = new Map()
-
-  // Track `{% assign x = ... %}` (object aliases, collection aliases, and literal values)
-  // so `{{ x }}`, `{{ x.name }}`, and `{% for item in x %}` resolve without false warnings.
-  const assignRe = /\{%-?\s*assign\s+([a-zA-Z_]\w*)\s*=\s*(?:([a-zA-Z_][\w.]*))?/g
-  let match = assignRe.exec(fullText)
-  while (match) {
-    const [, varName, sourceExpr] = match
-    localPaths.add(varName)
-    localPaths.add(`${varName}.size`)
-    localPaths.add(`${varName}.first`)
-    localPaths.add(`${varName}.last`)
-    if (sourceExpr) {
-      if (collections[sourceExpr]) {
-        assignedCollections.set(varName, collections[sourceExpr])
-      }
-      const prefix = `${sourceExpr}.`
-      for (const path of validPaths) {
-        if (path.startsWith(prefix)) {
-          localPaths.add(`${varName}.${path.slice(prefix.length)}`)
-        }
-      }
-    }
-    match = assignRe.exec(fullText)
-  }
-
-  const captureRe = /\{%-?\s*capture\s+([a-zA-Z_]\w*)\s*-?%\}/g
-  match = captureRe.exec(fullText)
-  while (match) {
-    const [, varName] = match
-    localPaths.add(varName)
-    localPaths.add(`${varName}.size`)
-    match = captureRe.exec(fullText)
-  }
-
-  const forRe = /\{%-?\s*for\s+([a-zA-Z_]\w*)\s+in\s+([a-zA-Z_][\w.]*)/g
-  match = forRe.exec(fullText)
-  while (match) {
-    const [, itemVar, collectionExpr] = match
-    localPaths.add(itemVar)
-    const itemFields = collections[collectionExpr] || assignedCollections.get(collectionExpr)
-    if (itemFields) {
-      for (const field of itemFields) {
-        localPaths.add(`${itemVar}.${field}`)
-      }
-    }
-    match = forRe.exec(fullText)
-  }
-
-  for (const field of FORLOOP_FIELDS) {
-    localPaths.add(`forloop.${field}`)
-  }
-
-  return localPaths
-}
-
-function isKnownPath(path, validSet, localSet) {
-  if (validSet.has(path) || localSet.has(path)) return true
-  const root = path.split(".")[0]
-  // Unknown loop collection (e.g. from custom assign): allow any property on local var
-  // only if the collection had no registered schema.
-  if (localSet.has(root) && !Array.from(localSet).some((p) => p.startsWith(`${root}.`))) {
-    return true
-  }
-  return false
 }
 
 function pushRange(buckets, key, nodes, start, end, allowSyntax = true) {
@@ -261,11 +192,10 @@ function scanEditor(editorElement, config) {
   const validSet = new Set(config.validPaths || [])
   const hasCatalog = validSet.size > 0
   const collections = config.collections || {}
-  const localSet = extractLocalScope(
-    content.textContent || "",
+  const localScope = extractLocalScope(content.textContent || "", {
     collections,
-    config.validPaths || []
-  )
+    validPaths: config.validPaths || []
+  })
 
   const messages = []
   const seenMessages = new Set()
@@ -276,7 +206,7 @@ function scanEditor(editorElement, config) {
     messages.push(msg)
   }
 
-  const validateVariable = (path) => !hasCatalog || isKnownPath(path, validSet, localSet)
+  const validateVariable = (path) => !hasCatalog || isKnownPath(path, validSet, localScope)
   const addUnknownVar = (path) => addMessage(`${lexxyLabel("Unknown variable")}: ${path}`)
 
   const blocks = content.querySelectorAll(BLOCK_SELECTOR)

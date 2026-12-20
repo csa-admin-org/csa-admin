@@ -6,6 +6,17 @@ module Organization::BasketPriceExtraFeature
   DEFAULT_EXTRAS = [ 0.0, 1.0, 2.0, 4.0 ].freeze
   DEFAULT_DETAIL_LIQUID = "{% if extra != 0 %}{{ full_year_price }}{% endif %}"
   DETAIL_YEARLY_PREFIX = "{% if full_year_price != blank %}{{ full_year_price }}, {% endif %}"
+  LABEL_LIQUID_VARIABLES = %w[extra].freeze
+  LABEL_DETAIL_LIQUID_VARIABLES = %w[extra full_year_price].freeze
+  DYNAMIC_PRICING_LIQUID_VARIABLES = %w[
+    extra
+    basket_size_id
+    basket_size_price
+    complements_price
+    deliveries_count
+    delivery_cycle_id
+    delivery_cycle_deliveries_count
+  ].freeze
   LEGACY_LABEL_REGEX = /\A\s*\{%\s*if\s+extra\s*==\s*0\s*%\}([^\{]*?)(?:\{%\s*elsif\s+extra\s*==\s*-?\d+(?:\.\d+)?\s*%\}\s*\+\s*\{\{\s*extra\s*\}\}\/[^\s\{]+\s*)?\{%\s*else\s*%\}\s*\+\s*\{\{\s*extra\s*\|\s*ceil\s*\}\}(?:\.00|\.-)\/[^\s\{]+\s*\{%\s*endif\s*%\}\s*\z/m
   CASE_EXTRA_REGEX = /\A\s*\{%\s*case\s+extra\s*%\}(.*)\{%\s*endcase\s*%\}\s*\z/m
   CASE_WHEN_REGEX = /\{%\s*when\s+(-?\d+(?:\.\d+)?)\s*%\}(.*?)(?=\{%\s*(?:when|else)\b|\z)/m
@@ -162,14 +173,41 @@ module Organization::BasketPriceExtraFeature
 
     template = Liquid::Template.parse(basket_price_extra_dynamic_pricing)
     template.render(
+      basket_price_extra_dynamic_pricing_context(
+        extra: extra,
+        basket_size_price: basket_size_price,
+        basket_size_id: basket_size_id,
+        complements_price: complements_price,
+        deliveries_count: deliveries_count,
+        delivery_cycle: delivery_cycle,
+        basket_size: basket_size)
+    ).to_f
+  end
+
+  def basket_price_extra_dynamic_pricing_context(
+    extra:,
+    basket_size_price:,
+    basket_size_id:,
+    complements_price:,
+    deliveries_count:,
+    delivery_cycle: nil,
+    basket_size: nil,
+    delivery_cycle_deliveries_count: nil)
+    cycle_count =
+      if delivery_cycle_deliveries_count.nil?
+        delivery_cycle_deliveries_count(delivery_cycle, basket_size)
+      else
+        delivery_cycle_deliveries_count.to_f
+      end
+    {
       "extra" => extra.to_f,
       "basket_size_price" => basket_size_price.to_f,
       "basket_size_id" => basket_size_id,
       "complements_price" => complements_price.to_f,
       "deliveries_count" => deliveries_count.to_f,
       "delivery_cycle_id" => delivery_cycle&.id,
-      "delivery_cycle_deliveries_count" => delivery_cycle_deliveries_count(delivery_cycle, basket_size)
-    ).to_f
+      "delivery_cycle_deliveries_count" => cycle_count
+    }
   end
 
   def default_basket_price_extra_label_details

@@ -896,6 +896,43 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".liquid-preview-error"
   end
 
+  test "liquid codejar settings fields expose exact allowed variables" do
+    org(features: %w[basket_price_extra activity absence])
+    login admins(:super)
+
+    get edit_organization_path(section: "basket_price_extra")
+    assert_response :success
+
+    Current.org.languages.each do |locale|
+      assert_select "textarea[name='organization[basket_price_extra_label_#{locale}]'][data-mode='liquid'][data-code-editor-target='editor']" do |elements|
+        assert_equal Organization::BasketPriceExtraFeature::LABEL_LIQUID_VARIABLES,
+          JSON.parse(elements.first["data-liquid-variables"])
+      end
+      assert_select "textarea[name='organization[basket_price_extra_label_detail_#{locale}]'][data-mode='liquid'][data-code-editor-target='editor']" do |elements|
+        assert_equal Organization::BasketPriceExtraFeature::LABEL_DETAIL_LIQUID_VARIABLES,
+          JSON.parse(elements.first["data-liquid-variables"])
+      end
+    end
+    assert_select "textarea[name='organization[basket_price_extra_dynamic_pricing]'][data-mode='liquid'][data-code-editor-target='editor']" do |elements|
+      assert_equal Organization::BasketPriceExtraFeature::DYNAMIC_PRICING_LIQUID_VARIABLES,
+        JSON.parse(elements.first["data-liquid-variables"])
+    end
+
+    get edit_organization_path(section: "activity")
+    assert_response :success
+    assert_select "textarea[name='organization[activity_participations_demanded_logic]'][data-mode='liquid'][data-code-editor-target='editor']" do |elements|
+      assert_equal ActivityParticipationDemanded::LIQUID_VARIABLES,
+        JSON.parse(elements.first["data-liquid-variables"])
+    end
+
+    get edit_organization_path(section: "absence")
+    assert_response :success
+    assert_select "textarea[name='organization[absences_included_logic]'][data-mode='liquid'][data-code-editor-target='editor']" do |elements|
+      assert_equal AbsencesIncluded::LIQUID_VARIABLES,
+        JSON.parse(elements.first["data-liquid-variables"])
+    end
+  end
+
   test "read-only admin cannot call liquid preview endpoints" do
     login admins(:external)
 

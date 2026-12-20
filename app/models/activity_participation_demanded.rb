@@ -1,6 +1,20 @@
 # frozen_string_literal: true
 
 class ActivityParticipationDemanded
+  LIQUID_VARIABLES = %w[
+    member.salary_basket
+    full_year_max_deliveries
+    membership.full_year_deliveries
+    membership.baskets
+    membership.full_year_activity_participations
+    membership.started_fy_month
+    membership.started_day
+    membership.basket_size_id
+    membership.depot_id
+    membership.depot_group_id
+    membership.delivery_cycle_id
+  ].freeze
+
   class MemberDrop < Liquid::Drop
     def initialize(member)
       @member = member
