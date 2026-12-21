@@ -22,7 +22,7 @@ class MemberRegistration
   end
 
   def save
-    return save_existing! if @member.persisted?
+    return save_existing!(authenticated: true) if @member.persisted?
 
     prepare_support_only_registration! if support_only?
     if @member.save
@@ -39,20 +39,22 @@ class MemberRegistration
     # (kept out of the kept scope). In this case, the email is still "taken"
     # until anonymization clears it.
     return unless existing_member
+    return unless @member.emails_array.any? && (@member.emails_array - existing_member.emails_array).empty?
     return unless re_registerable?(existing_member)
 
     public_create = @member.public_create
     @member = existing_member
     @member.public_create = public_create
-    save_existing!
+    save_existing!(authenticated: false)
   end
 
   private
 
-  def save_existing!
+  def save_existing!(authenticated: false)
     return unless re_registerable?(@member)
 
     attributes = shop_only? ? @permitted_params : @permitted_params.except(:shop_depot_id, "shop_depot_id", :shop_delivery_cycle_id, "shop_delivery_cycle_id")
+    attributes = attributes.except(:emails, "emails") unless authenticated
     @member.assign_attributes(attributes)
     prepare_support_only_reregistration! if support_only?
     @member.state = Member::PENDING_STATE

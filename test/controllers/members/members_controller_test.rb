@@ -516,6 +516,40 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='member[waiting_delivery_cycle_id]'] option[value='#{extra_cycles.first.id}'][disabled]"
   end
 
+  test "create rejects unauthenticated re-registration with extra email without modifying existing member" do
+    travel_to "2024-01-01"
+    admin = admins(:ultra)
+    admin.update!(notifications: %w[ new_registration ])
+    victim = members(:mary)
+
+    assert_no_difference -> { Member.count } do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: {
+          name: "Attacker",
+          street: "Nowhere street 2",
+          zip: "2042",
+          city: "Moon City",
+          country_code: "CH",
+          emails: "attacker@attacker.test, #{victim.emails_array.first}",
+          phones: "077 142 42 42",
+          waiting_basket_size_id: "0",
+          terms_of_service: "1"
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".form-alert"
+    victim.reload
+    assert_equal "inactive", victim.state
+    assert_equal [ "mary@doe.com" ], victim.emails_array
+    assert_equal "Mary", victim.name
+
+    perform_enqueued_jobs
+    assert_empty AdminMailer.deliveries
+  end
+
   test "form_choices_limiter_controller filters select and radio choices on connect and pageshow" do
     output, status = Open3.capture2e(
       { "NODE_OPTIONS" => "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON" },
