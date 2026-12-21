@@ -8,20 +8,22 @@ module XLSX
 
     def initialize(delivery)
       @delivery = delivery
-      @basket_sizes = delivery.basket_sizes.paid.ordered
+      @basket_sizes = delivery.basket_sizes.paid.ordered.to_a
       @basket_contents =
         @delivery
           .basket_contents
           .joins(:product)
           .includes(:depots, :basketcontents_depots, product: :producer)
           .merge(::BasketContent::Product.order_by_name)
+          .to_a
+      @baskets_counts_by_depot = preload_baskets_counts_by_depot
 
       build_summary_worksheet
       build_week_worksheet
       delivery.depots.each do |depot|
-        baskets = depot.baskets.active.where(delivery_id: @delivery)
-        if baskets.sum(:quantity) > 0
-          build_depot_worksheet(depot, baskets)
+        depot_counts = @baskets_counts_by_depot[depot.id]
+        if depot_counts.values.sum > 0
+          build_depot_worksheet(depot, depot_counts)
         end
       end
       build_producers_worksheet
@@ -70,13 +72,11 @@ module XLSX
         @basket_contents.map { |bc| display_depots(bc.depots) })
     end
 
-    def build_depot_worksheet(depot, baskets)
+    def build_depot_worksheet(depot, depot_counts)
       add_worksheet(depot.name)
 
-      basket_contents = @basket_contents.for_depot(depot)
+      basket_contents = @basket_contents.select { |bc| bc.depot_ids.include?(depot.id) }
 
-      # Preload basket counts scoped to this depot
-      depot_counts = baskets.group(:basket_size_id).sum(:quantity)
       basket_contents.each do |bc|
         bc.baskets_counts_hash = depot_counts.slice(*bc.basket_size_ids)
       end
@@ -84,9 +84,9 @@ module XLSX
       add_product_columns(basket_contents)
       add_unit_columns(basket_contents)
       add_unit_price_columns(basket_contents)
-      add_quantity_column(basket_contents) { |bc| depot_quantity(bc, baskets) }
+      add_quantity_column(basket_contents) { |bc| depot_quantity(bc, depot_counts) }
       @basket_sizes.each do |basket_size|
-        add_size_columns(basket_size, basket_contents, baskets.where(basket_size_id: basket_size.id).sum(:quantity))
+        add_size_columns(basket_size, basket_contents, depot_counts[basket_size.id])
       end
     end
 
@@ -112,19 +112,26 @@ module XLSX
       @worksheet.change_row_bold(rows.size + 1, true)
     end
 
-    def preload_baskets_counts(basket_contents)
-      # Single query: group by (depot_id, basket_size_id) so each BC can
-      # filter by its own depot_ids without extra queries.
-      raw_counts = @delivery.baskets.active
-        .where(basket_size_id: BasketSize.paid.pluck(:id))
+    def preload_baskets_counts_by_depot
+      counts = Hash.new { |h, k| h[k] = Hash.new(0) }
+      @delivery.baskets.active
         .group(:depot_id, :basket_size_id)
         .sum(:quantity)
+        .each do |(depot_id, basket_size_id), quantity|
+          counts[depot_id][basket_size_id] = quantity
+        end
+      counts
+    end
+
+    def preload_baskets_counts(basket_contents)
+      paid_basket_size_ids = @basket_sizes.map(&:id)
       basket_contents.each do |bc|
-        bc_depot_ids = bc.depot_ids
-        bc_basket_size_ids = bc.basket_size_ids
+        bc_basket_size_ids = bc.basket_size_ids & paid_basket_size_ids
         merged = Hash.new(0)
-        raw_counts.each do |(depot_id, bs_id), count|
-          merged[bs_id] += count if bc_depot_ids.include?(depot_id) && bc_basket_size_ids.include?(bs_id)
+        bc.depot_ids.uniq.each do |depot_id|
+          @baskets_counts_by_depot[depot_id].each do |bs_id, count|
+            merged[bs_id] += count if bc_basket_size_ids.include?(bs_id)
+          end
         end
         bc.baskets_counts_hash = merged
       end
@@ -197,9 +204,9 @@ module XLSX
         BigDecimal(basket_content.basket_quantity(basket_size).to_s)
     end
 
-    def depot_quantity(basket_content, baskets)
+    def depot_quantity(basket_content, depot_counts)
       basket_content.basket_size_ids.sum do |basket_size_id|
-        baskets_count = baskets.where(basket_size_id: basket_size_id).sum(:quantity)
+        baskets_count = depot_counts[basket_size_id]
         BigDecimal(baskets_count.to_s) * BigDecimal(basket_content.basket_quantity(basket_size_id).to_s)
       end
     end

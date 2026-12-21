@@ -267,12 +267,12 @@ class Delivery < ApplicationRecord
   # Percentages are rounded so the rows always sum to 100.
   def basket_content_producer_prices
     contents = basket_contents.with_unit_price.includes(:depots, product: :producer).to_a
-    contents.select! { |bc| bc.producer && bc.unit_price.to_d.positive? }
+    contents.select! { |bc| bc.product&.producer && bc.unit_price.to_d.positive? }
     return [] if contents.empty?
 
     assign_basket_content_counts!(contents)
 
-    rows = contents.group_by(&:producer).filter_map { |producer, group|
+    rows = contents.group_by { |bc| bc.product.producer }.filter_map { |producer, group|
       price = group.sum { |bc| (bc.unit_price * BigDecimal(bc.quantity.to_s)).round_to_one_cent }
       [ producer, price ] if price.positive?
     }

@@ -523,4 +523,185 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "avoids N+1 queries across depots, basket sizes, and producers" do
+    delivery = deliveries(:monday_1)
+    baseline_extra_depot = Depot.create!(name: "Baseline Extra Depot", price: 0, visible: true)
+    baseline_member = create_member(name: "Baseline Extra Member")
+    baseline_membership = create_membership(
+      member: baseline_member,
+      depot: baseline_extra_depot,
+      basket_size: basket_sizes(:medium),
+      delivery_cycle: delivery_cycles(:all),
+      started_on: "2024-01-01",
+      ended_on: "2024-12-31")
+    baseline_membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 2)
+
+    basket_content_products(:carrots).update!(producer: producers(:farm))
+    create_basket_content(
+      delivery: delivery,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500, medium_id => 1000 },
+      depots: [ depots(:farm), depots(:bakery) ],
+      unit: "kg",
+      unit_price: 2.5)
+
+    delivery.reload
+    baseline_queries = collect_sql_queries {
+      ApplicationRecord.uncached { XLSX::BasketContent.new(delivery).data }
+    }
+
+    extra_depots = 4.times.map { |i| Depot.create!(name: "Extra Depot #{i}", price: 0, visible: true) }
+    extra_depots.each_with_index do |depot, i|
+      member = create_member(name: "Extra Member #{i}")
+      membership = create_membership(
+        member: member,
+        depot: depot,
+        basket_size: basket_sizes(:medium),
+        delivery_cycle: delivery_cycles(:all),
+        started_on: "2024-01-01",
+        ended_on: "2024-12-31")
+      membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 2)
+    end
+
+    all_depots = Depot.all.to_a
+    4.times do |i|
+      producer = Producer.create!(name: "Extra Producer #{i}")
+      product = BasketContent::Product.create!(name: "Extra Product #{i}", unit: "kg", producer: producer)
+      create_basket_content(
+        delivery: delivery,
+        product: product,
+        basket_size_ids_quantities: { small_id => 250, medium_id => 500 },
+        depots: all_depots,
+        unit: "kg",
+        unit_price: 3.0 + i)
+    end
+
+    expanded_data = nil
+    delivery.reload
+    expanded_queries = collect_sql_queries {
+      expanded_data = ApplicationRecord.uncached { XLSX::BasketContent.new(delivery).data }
+    }
+
+    assert_equal baseline_queries.size, expanded_queries.size,
+      "Expected constant query count, got #{expanded_queries.size} vs #{baseline_queries.size}:\n#{expanded_queries.join("\n")}"
+
+    workbook = RubyXL::Parser.parse_buffer(StringIO.new(expanded_data))
+    sheet_names = workbook.worksheets.map(&:sheet_name)
+    extra_depots.each do |depot|
+      assert_includes sheet_names, depot.name
+    end
+  end
+
+  test "includes depot worksheet when depot only has active baskets of unpaid basket sizes" do
+    delivery = deliveries(:monday_1)
+    unpaid_size = BasketSize.create!(name: "Free", price: 0)
+    unpaid_depot = Depot.create!(name: "Unpaid Only Depot", price: 0, visible: true)
+    zero_depot = Depot.create!(name: "Zero Quantity Depot", price: 0, visible: true)
+
+    member_unpaid = create_member(name: "Unpaid Member")
+    unpaid_membership = create_membership(
+      member: member_unpaid,
+      depot: unpaid_depot,
+      basket_size: unpaid_size,
+      delivery_cycle: delivery_cycles(:all),
+      started_on: "2024-01-01",
+      ended_on: "2024-12-31")
+    unpaid_membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 1)
+
+    member_zero = create_member(name: "Zero Member")
+    zero_membership = create_membership(
+      member: member_zero,
+      depot: zero_depot,
+      basket_size: basket_sizes(:medium),
+      delivery_cycle: delivery_cycles(:all),
+      started_on: "2024-01-01",
+      ended_on: "2024-12-31")
+    zero_membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 0)
+
+    create_basket_content(
+      delivery: delivery,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500 },
+      depots: Depot.all,
+      unit: "kg",
+      unit_price: 2)
+
+    names = workbook_for(delivery).worksheets.map(&:sheet_name)
+
+    assert_includes names, unpaid_depot.name
+    assert_not_includes names, zero_depot.name
+  end
+
+  test "preserves cell styling across headers, alignments, borders, formats, bold totals, and wrapped text" do
+    delivery = deliveries(:monday_1)
+    basket_content_products(:carrots).update!(producer: producers(:farm))
+    multiline_product = BasketContent::Product.create!(name: "Heirloom\nTomatoes", unit: "kg")
+
+    create_basket_content(
+      delivery: delivery,
+      product: basket_content_products(:carrots),
+      basket_size_ids_quantities: { small_id => 500, medium_id => 1000 },
+      depots: [ depots(:farm), depots(:bakery) ],
+      unit: "kg",
+      unit_price: 2.5)
+    create_basket_content(
+      delivery: delivery,
+      product: multiline_product,
+      basket_size_ids_quantities: { small_id => 250 },
+      depots: Depot.all,
+      unit: "kg",
+      unit_price: nil)
+
+    workbook = workbook_for(delivery)
+    summary = workbook.worksheets.find { |ws| ws.sheet_name == I18n.t("delivery.summary") }
+    week = workbook.worksheets.find { |ws| ws.sheet_name == delivery.display_cweek }
+    producers_sheet = workbook.worksheets.find { |ws| ws.sheet_name == Producer.model_name.human(count: 2) }
+
+    # Header styling
+    assert summary[0][0].is_bolded
+    assert_equal "left", summary[0][0].horizontal_alignment
+    assert summary[0][3].is_bolded
+    assert_equal "right", summary[0][3].horizontal_alignment
+
+    # Data cells: single-line vs multi-line wrap, alignment, and nil vs non-nil number format
+    assert_not summary[1][0].is_bolded
+    assert_equal "left", summary[1][0].horizontal_alignment
+    assert_not summary[1][0].text_wrap
+    assert_equal "right", summary[1][3].horizontal_alignment
+    assert_equal "[$CHF] #,##0.00;[$CHF] -#,##0.00", summary[1][3].number_format.format_code
+
+    assert summary[2][0].text_wrap
+    assert_nil summary[2][3].value
+    assert_nil summary[2][3].number_format
+
+    # Week total cell: bold, right-aligned, formatted, and bordered
+    total_cell = week[1][4]
+    assert total_cell.is_bolded
+    assert_equal "right", total_cell.horizontal_alignment
+    assert_equal "0.000", total_cell.number_format.format_code
+    %i[top bottom left right].each do |side|
+      assert_equal "thin", total_cell.get_border(side)
+    end
+
+    # Producers total row: bold, right-aligned, formatted, and bordered
+    total_row_index = producers_sheet.sheet_data.rows.compact.size - 1
+    assert producers_sheet[total_row_index][0].is_bolded
+    assert producers_sheet[total_row_index][1].is_bolded
+    assert_equal "right", producers_sheet[total_row_index][1].horizontal_alignment
+    assert_equal "[$CHF] #,##0.00;[$CHF] -#,##0.00", producers_sheet[total_row_index][1].number_format.format_code
+    assert_equal "0%", producers_sheet[total_row_index][2].number_format.format_code
+  end
+
+  private
+
+  def collect_sql_queries
+    queries = []
+    callback = ->(_name, _start, _finish, _id, payload) {
+      sql = payload[:sql]
+      queries << sql unless payload[:name] == "SCHEMA" || payload[:cached] || sql.match?(/\A(?:BEGIN|COMMIT|SAVEPOINT|RELEASE)/i)
+    }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
+  end
 end

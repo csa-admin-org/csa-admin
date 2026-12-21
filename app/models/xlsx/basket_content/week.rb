@@ -42,13 +42,18 @@ module XLSX
           min_width: 10,
           format: quantity_format)
 
+        total_style_index = cell_style_index(
+          bold: true,
+          border: default_border,
+          align: "right",
+          format: quantity_format)
         rows.each_index do |i|
           row_index = i + 1
           cell = @worksheet.sheet_data[row_index][total_column]
           first_ref = RubyXL::Reference.ind2ref(row_index, first_day_column)
           last_ref = RubyXL::Reference.ind2ref(row_index, last_day_column)
           cell.formula = RubyXL::Formula.new(expression: "SUM(#{first_ref}:#{last_ref})")
-          cell.change_font_bold(true)
+          cell.style_index = total_style_index
         end
       end
 

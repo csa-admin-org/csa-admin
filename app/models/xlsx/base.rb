@@ -78,41 +78,117 @@ module XLSX
     end
 
     def add_column(header, values, border: default_border, align: "left", max_width: nil, min_width: 5, format: nil)
-      @worksheet.add_cell(0, @column, header)
-      @worksheet.sheet_data[0][@column].change_font_bold(true)
+      values = Array(values)
+      header_cell = @worksheet.add_cell(0, @column, header)
+      header_cell.style_index = cell_style_index(bold: true, border:, align:)
 
-      Array(values).each_with_index do |val, i|
+      default_style_index = cell_style_index(border:, align:)
+      formatted_style_index = format ? cell_style_index(border:, align:, format:) : default_style_index
+      wrapped_style_index = nil
+      wrapped_formatted_style_index = nil
+
+      values.each_with_index do |val, i|
         cell = @worksheet.add_cell(i + 1, @column, val)
-        cell.set_number_format(format) if format && !val.nil?
-        cell.change_text_wrap(true) if val.is_a?(String) && val.include?("\n")
+        if val.is_a?(String) && val.include?("\n")
+          if format
+            wrapped_formatted_style_index ||= cell_style_index(border:, align:, format:, wrap: true)
+            cell.style_index = wrapped_formatted_style_index
+          else
+            wrapped_style_index ||= cell_style_index(border:, align:, wrap: true)
+            cell.style_index = wrapped_style_index
+          end
+        else
+          cell.style_index = (format && !val.nil?) ? formatted_style_index : default_style_index
+        end
       end
 
-      max_width ||= ([ header ] + Array(values)).map { |value| value.to_s.length }.max.to_i + 2
+      max_width ||= ([ header ] + values).map { |value| value.to_s.length }.max.to_i + 2
       @worksheet.change_column_width(@column, [ min_width, max_width ].max)
-
-      if border != "none"
-        @worksheet.change_column_border(@column, :top, border)
-        @worksheet.change_column_border(@column, :bottom, border)
-        @worksheet.change_column_border(@column, :left, border)
-        @worksheet.change_column_border(@column, :right, border)
-      end
-      @worksheet.change_column_horizontal_alignment(@column, align)
+      @worksheet.cols.get_range(@column).style_index = default_style_index
 
       @column += 1
     end
 
     def add_money_cell(row, column, amount, precision: 2)
       cell = @worksheet.add_cell(row, column, money(amount, precision:))
-      cell.set_number_format(money_format(precision)) unless amount.nil?
+      cell.style_index = cell_style_index(format: money_format(precision)) unless amount.nil?
       cell
     end
 
     def add_count_cell(row, column, amount)
-      @worksheet.add_cell(row, column, count(amount)).set_number_format(count_format)
+      cell = @worksheet.add_cell(row, column, count(amount))
+      cell.style_index = cell_style_index(format: count_format)
+      cell
     end
 
     def add_quantity_cell(row, column, amount)
-      @worksheet.add_cell(row, column, quantity(amount)).set_number_format(flexible_quantity_format)
+      cell = @worksheet.add_cell(row, column, quantity(amount))
+      cell.style_index = cell_style_index(format: flexible_quantity_format)
+      cell
+    end
+
+    def cell_style_index(bold: false, border: "none", align: nil, format: nil, wrap: false)
+      @style_indices ||= {}
+      @style_indices[[ bold, border, align, format, wrap ]] ||= begin
+        xf = workbook.cell_xfs[0].dup
+        if bold
+          xf.font_id = bold_font_id
+          xf.apply_font = true
+        end
+        if border && border != "none"
+          xf.border_id = border_id_for(border)
+          xf.apply_border = true
+        end
+        if format
+          xf.num_fmt_id = number_format_id_for(format)
+          xf.apply_number_format = true
+        end
+        if align || wrap
+          xf.alignment = RubyXL::Alignment.new
+          xf.alignment.horizontal = align if align
+          xf.alignment.wrap_text = true if wrap
+          xf.apply_alignment = true
+        end
+        workbook.register_new_xf(xf)
+      end
+    end
+
+    def bold_font_id
+      @bold_font_id ||= begin
+        font = workbook.fonts[0].dup
+        font.set_bold(true)
+        id = workbook.fonts.find_index { |f| f == font }
+        unless id
+          id = workbook.fonts.size
+          workbook.fonts << font
+        end
+        id
+      end
+    end
+
+    def border_id_for(weight)
+      return 0 if weight.nil? || weight == "none"
+
+      @border_ids ||= {}
+      @border_ids[weight] ||= begin
+        border = workbook.borders[0].dup
+        %i[top bottom left right].each do |side|
+          border.set_edge_style(side, weight)
+        end
+        id = workbook.borders.find_index { |b| b == border }
+        unless id
+          id = workbook.borders.size
+          workbook.borders << border
+        end
+        id
+      end
+    end
+
+    def number_format_id_for(format_code)
+      return 0 if format_code.nil?
+
+      @number_format_ids ||= {}
+      @number_format_ids[format_code] ||= workbook.stylesheet.register_number_format(format_code)
     end
 
     def add_empty_line
