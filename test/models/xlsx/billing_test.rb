@@ -143,7 +143,7 @@ class XLSX::BillingTest < ActiveSupport::TestCase
     assert_equal [ "Bread", "500g", "Farm", "Organic", 3, 16.0 ], bread_row
 
     oil_row = shop_rows.find { |r| r[0] == "Oil" }
-    assert_equal [ "Oil", "Olive 500ml", NullProducer.instance.name, nil, 1, 6.0 ], oil_row
+    assert_equal [ "Oil", "Olive 500ml", NullProducer.instance.name, "", 1, 6.0 ], oil_row
 
     org(features: Current.org.features - [ :shop ])
     assert_equal [ I18n.t("billing.title") ], workbook_for.worksheets.map(&:sheet_name)
