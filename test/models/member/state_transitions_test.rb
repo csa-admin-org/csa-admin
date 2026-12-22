@@ -818,6 +818,105 @@ class Member::StateTransitionsTest < ActiveSupport::TestCase
     assert member.current_or_future_membership.present?
   end
 
+  test "activating an active shop-depot waiting member creates membership, clears waiting request, and sends member_activated" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    admin = admins(:super)
+    mail_templates(:member_validated).update!(active: true)
+    mail_templates(:member_activated).update!(active: true)
+    mail_templates(:member_shop_depot_activated).update!(active: true)
+
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    member.update_columns(activated_at: 2.months.ago)
+    perform_enqueued_jobs
+
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload.validate!(admin)
+    member.reload
+
+    assert member.active?
+    assert member.waiting_for_membership?
+    assert member.can_create_membership?
+
+    membership = nil
+    assert_difference -> { member_mail_delivery_count("activated") }, 1 do
+      assert_no_difference -> { member_mail_delivery_count("shop_depot_activated") } do
+        assert_difference "Membership.count", 1 do
+          membership = member.create_membership_from_waiting_request!
+        end
+      end
+    end
+
+    member.reload
+    assert member.active?
+    assert_not member.waiting_for_membership?
+    assert_not_includes Member.waiting, member
+    assert_equal membership, member.current_or_future_membership
+    assert_nil member.waiting_started_at
+    assert_nil member.waiting_basket_size_id
+    assert_nil member.waiting_depot_id
+    assert_nil member.waiting_delivery_cycle_id
+    assert_equal basket_sizes(:small).id, membership.basket_size_id
+    assert_equal depots(:bakery).id, membership.depot_id
+  end
+
+  test "removing shop_depot from an active shop-depot waiting member transitions them to waiting state" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload.validate!(admins(:super))
+    member.reload
+    started_at = member.waiting_started_at
+
+    assert_changes -> { member.state }, from: "active", to: "waiting" do
+      member.update!(shop_depot: nil)
+    end
+
+    member.reload
+    assert member.waiting?
+    assert member.waiting_for_membership?
+    assert_includes Member.waiting, member
+    assert_equal started_at, member.waiting_started_at
+    assert_equal basket_sizes(:small).id, member.waiting_basket_size_id
+    assert_equal depots(:bakery).id, member.waiting_depot_id
+  end
+
+  test "extending a past membership to today clears the waiting request for an active shop-depot waiting member" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    member = members(:mary)
+    membership = past_ended_membership!(member)
+    member.update_columns(
+      state: "active",
+      shop_depot_id: depots(:farm).id)
+    member.reload
+
+    assert member.waiting_for_membership?
+
+    membership.update!(ended_on: Date.new(2024, 6, 3))
+
+    member.reload
+    assert member.active?
+    assert_not member.waiting_for_membership?
+    assert_nil member.waiting_started_at
+    assert_nil member.waiting_basket_size_id
+    assert_nil member.waiting_depot_id
+  end
+
   private
 
   def past_ended_membership!(member)

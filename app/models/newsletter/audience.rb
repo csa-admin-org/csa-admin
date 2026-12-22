@@ -108,6 +108,7 @@ class Newsletter
           case value
           when "all"; Member.not_pending
           when "not_inactive"; Member.not_pending.not_inactive
+          when "waiting"; Member.waiting
           else; Member.where(state: value)
           end
         when :membership_state

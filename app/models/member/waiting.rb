@@ -29,6 +29,7 @@ module Member::Waiting
     before_validation :clear_stale_waiting_membership_started_on
     before_validation :set_default_waiting_billing_year_division
     before_validation :set_default_waiting_delivery_cycle
+    before_validation :clear_waiting_started_at_without_membership_request
     before_validation :move_inactive_to_waiting_list
 
     validates :waiting_billing_year_division,
@@ -69,6 +70,10 @@ module Member::Waiting
     def waiting_list_available?
       Current.org.waiting_list? || waiting.exists?
     end
+  end
+
+  def waiting_for_membership?
+    waiting? || (active? && shop_depot_id? && waiting_started_at?)
   end
 
   def membership_request?
@@ -197,11 +202,16 @@ module Member::Waiting
       raise ActiveRecord::RecordInvalid, self
     end
 
+    reactivate_for_membership = active? && waiting_for_membership?
     memberships.build.tap do |membership|
       membership.populate_from_waiting_member!(self)
       membership.started_on = started_on
       membership.ended_on = waiting_membership_end_on(started_on)
       membership.save!
+      if reactivate_for_membership
+        reload
+        activate_for_membership!
+      end
     rescue ActiveRecord::RecordInvalid => e
       raise if e.record == self
 
@@ -211,7 +221,7 @@ module Member::Waiting
   end
 
   def can_create_membership?
-    waiting? &&
+    waiting_for_membership? &&
       complete_membership_request? &&
       waiting_membership_deliveries? &&
       !waiting_membership_year_taken?
@@ -239,7 +249,7 @@ module Member::Waiting
   end
 
   def activation_waiting_membership_no_delivery?
-    waiting? && complete_membership_request? && !waiting_membership_deliveries?
+    waiting_for_membership? && complete_membership_request? && !waiting_membership_deliveries?
   end
 
   def activation_waiting_membership_blocked?
@@ -251,7 +261,7 @@ module Member::Waiting
   end
 
   def activation_waiting_membership_year_taken?
-    waiting? && complete_membership_request? && waiting_membership_year_taken?
+    waiting_for_membership? && complete_membership_request? && waiting_membership_year_taken?
   end
 
   def waiting_membership_year_taken?
@@ -356,7 +366,7 @@ module Member::Waiting
   # form has to refuse the selection while the member is still pending or waiting.
   def waiting_price_reduction_card_usable
     return if public_create
-    return unless pending? || waiting?
+    return unless pending? || waiting_for_membership?
     return unless Current.org.feature?("price_reductions")
 
     reduction = waiting_price_reduction
@@ -412,6 +422,17 @@ module Member::Waiting
     missing_membership_request_attributes.each do |attr|
       errors.add(attr, :blank)
     end
+  end
+
+  def clear_waiting_started_at_without_membership_request
+    return unless active? && shop_depot_id? && waiting_started_at?
+    return if membership_request?
+
+    self.waiting_started_at = nil
+    self.waiting_billing_year_division = nil
+    self.waiting_membership_started_on = nil
+    self.waiting_price_reduction_id = nil
+    self.waiting_promotion_id = nil
   end
 
   def move_inactive_to_waiting_list

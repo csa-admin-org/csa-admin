@@ -20,10 +20,18 @@ module Member::StateTransitions
   def review_active_state!
     return if pending?
 
-    if current_or_future_membership || shop_depot
+    if current_or_future_membership
+      if active?
+        clear_waiting_membership_attributes! if waiting_started_at? || membership_request?
+      else
+        activate!
+      end
+    elsif shop_depot
       activate! unless active?
     elsif active?
-      if last_membership&.renewal_annual_fee&.positive?
+      if waiting_started_at?
+        update!(state: Member::WAITING_STATE)
+      elsif last_membership&.renewal_annual_fee&.positive?
         support!(annual_fee: last_membership.renewal_annual_fee)
       elsif shares_number.positive?
         support!
@@ -52,6 +60,20 @@ module Member::StateTransitions
       MailTemplate.deliver(:member_activated, member: self)
     elsif send_member_shop_depot_activated_email?
       MailTemplate.deliver(:member_shop_depot_activated, member: self)
+    end
+  end
+
+  def activate_for_membership!
+    invalid_transition(:activate!) unless current_or_future_membership
+
+    unless Current.org.annual_fee_support_member_only?
+      self.annual_fee ||= Current.org.annual_fee
+    end
+    self.activated_at = Time.current
+    save!
+
+    if send_member_activated_email?
+      MailTemplate.deliver(:member_activated, member: self)
     end
   end
 

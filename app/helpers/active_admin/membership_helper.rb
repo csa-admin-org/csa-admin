@@ -48,7 +48,7 @@ module ActiveAdmin::MembershipHelper
   def waiting_membership_action_notice(member)
     if member.pending? && member.membership_request?
       waiting_membership_validation_notice(member)
-    elsif member.waiting?
+    elsif member.waiting_for_membership?
       waiting_membership_activation_notice(member)
     end
   end

@@ -78,6 +78,14 @@ class Member < ApplicationRecord
 
   has_states :pending, :waiting, :active, :support, :inactive
 
+  scope :waiting, -> {
+    where(state: WAITING_STATE).or(
+      where(state: ACTIVE_STATE)
+        .where.not(shop_depot_id: nil)
+        .where.not(waiting_started_at: nil)
+    )
+  }
+
   belongs_to :validator, class_name: "Admin", optional: true
   has_many :absences, dependent: :destroy
   has_many :home_delivery_addresses, dependent: :destroy

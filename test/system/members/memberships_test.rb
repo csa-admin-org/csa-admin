@@ -119,4 +119,27 @@ class Members::MembershipsTest < ApplicationSystemTestCase
     assert_no_text "You don't have a membership yet."
     assert_no_text "Subscribe"
   end
+
+  test "active shop-depot member on waiting list keeps shop access and cannot re-register" do
+    org(features: Current.org.features | [ :shop ])
+    deliveries(:monday_1).update!(shop_open: true)
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload.validate!(admins(:super), send_email: false)
+    login(member.reload)
+
+    visit "/memberships"
+
+    assert_equal "/shop", current_path
+    assert_selector "[data-test-shop-menu]"
+
+    visit "/new"
+    assert_equal "/shop", current_path
+  end
 end

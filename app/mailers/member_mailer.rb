@@ -48,7 +48,7 @@ class MemberMailer < ApplicationMailer
   end
 
   def waiting_list_position
-    return unless @member.respond_to?(:waiting?) && @member.waiting?
+    return unless @member.respond_to?(:waiting_for_membership?) && @member.waiting_for_membership?
 
     Member.waiting.order(:waiting_started_at, :id).pluck(:id).index(@member.id)&.+(1)
   end

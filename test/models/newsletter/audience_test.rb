@@ -60,6 +60,28 @@ class Newsletter::AudienceTest < ActiveSupport::TestCase
     assert_not_includes values, "waiting"
   end
 
+  test "member_state waiting includes active shop-depot members on the waiting list" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    shop_waiting = members(:mary)
+    shop_waiting.update!(shop_depot: depots(:farm))
+    assert MemberRegistration.new(shop_waiting, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    shop_waiting.reload.validate!(admins(:super), send_email: false)
+    shop_waiting.reload
+
+    shop_not_waiting = create_member(state: "active", shop_depot: depots(:farm))
+
+    waiting_members = segment_for("member_state::waiting").members
+    assert_includes waiting_members, members(:aria)
+    assert_includes waiting_members, shop_waiting
+    assert_not_includes waiting_members, shop_not_waiting
+  end
+
   test "membership_state" do
     travel_to "2023-01-01"
     segment = segment_for("membership_state::ongoing")

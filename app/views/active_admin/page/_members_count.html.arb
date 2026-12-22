@@ -5,6 +5,7 @@ ul class: "counts" do
   states.insert(1, :waiting) if Member.waiting_list_available?
   states += %i[support] if Current.org.member_support?
   counts = Member.where(state: states).group(:state).count
+  counts["waiting"] = Member.waiting.count if states.include?(:waiting)
   states.each do |scope|
     li do
       count = counts[scope.to_s] || 0

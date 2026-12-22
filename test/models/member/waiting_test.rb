@@ -699,6 +699,129 @@ class Member::WaitingTest < ActiveSupport::TestCase
     assert_nil members(:aria).waiting_membership_preview
   end
 
+  test "waiting_for_membership? and scope :waiting include active shop-depot members on the waiting list" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    regular_waiting = members(:aria)
+    shop_only = members(:mary)
+    shop_only.update!(shop_depot: depots(:farm))
+
+    assert regular_waiting.waiting_for_membership?
+    assert_includes Member.waiting, regular_waiting
+    assert_not shop_only.waiting_for_membership?
+    assert_not_includes Member.waiting, shop_only
+    assert_not shop_only.can_create_membership?
+
+    assert MemberRegistration.new(shop_only, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    shop_only.reload
+    assert_not shop_only.waiting_for_membership?
+    assert_not_includes Member.waiting, shop_only
+
+    shop_only.validate!(admins(:super))
+    shop_only.reload
+
+    assert shop_only.active?
+    assert_not shop_only.waiting?
+    assert shop_only.waiting_for_membership?
+    assert_includes Member.waiting, shop_only
+    assert shop_only.can_create_membership?
+    assert_not shop_only.can_re_register?
+
+    org(features: Current.org.features - [ :waiting_list ])
+    regular_waiting.update_column(:state, "inactive")
+    assert Member.waiting_list_available?
+  end
+
+  test "activation_waiting_membership_blocked? applies to active shop-depot members on the waiting list" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    past_same_year_membership!(member)
+    member.update_columns(
+      state: "active",
+      shop_depot_id: depots(:farm).id,
+      waiting_started_at: Time.current)
+    member.reload
+
+    assert member.waiting_for_membership?
+    assert_not member.can_create_membership?
+    assert member.activation_waiting_membership_year_taken?
+    assert member.activation_waiting_membership_blocked?
+
+    travel_to "2026-01-01"
+    Current.reset
+    assert_not member.can_create_membership?
+    assert member.activation_waiting_membership_no_delivery?
+    assert member.activation_waiting_membership_blocked?
+  end
+
+  test "clearing waiting fields on an active shop-depot waiting member removes them from the waiting list while keeping shop access" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    promotion = Promotion.create!(name: "Welcome", amount: 15)
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }, promotion: promotion).save
+    member.reload.validate!(admins(:super))
+    member.reload
+    claim = member.promotion_claims.last
+
+    assert member.waiting_for_membership?
+    assert_not claim.voided?
+
+    member.update!(
+      waiting_basket_size_id: nil,
+      waiting_depot_id: nil,
+      waiting_delivery_cycle_id: nil,
+      waiting_basket_price_extra: nil,
+      waiting_activity_participations_demanded_annually: nil)
+    member.reload
+
+    assert member.active?
+    assert_equal depots(:farm).id, member.shop_depot_id
+    assert_nil member.waiting_started_at
+    assert_nil member.waiting_billing_year_division
+    assert_nil member.waiting_promotion_id
+    assert claim.reload.voided?
+    assert_not member.waiting_for_membership?
+    assert_not_includes Member.waiting, member
+    assert member.can_re_register?
+  end
+
+  test "waiting_price_reduction_card_usable validates cards for active shop-depot waiting members" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | %w[shop price_reductions])
+    reduction = PriceReduction.create!(
+      names: { "en" => "Culture" },
+      percentage: 10,
+      price_reduction_card: culture_card)
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:farm).id,
+      waiting_delivery_cycle_id: delivery_cycles(:mondays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload.validate!(admins(:super))
+    member.reload
+
+    member.waiting_price_reduction = reduction
+    assert_not member.valid?
+    assert member.errors.of_kind?(:waiting_price_reduction, :card_required)
+  end
+
   private
 
   def culture_card

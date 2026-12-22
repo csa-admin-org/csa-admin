@@ -869,6 +869,72 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_equal delivery_cycles(:thursdays).id, pending_member.waiting_delivery_cycle_id
   end
 
+  test "active shop-depot member on waiting list appears in waiting tab, show panel, edit form, and activates into membership" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    member.update_columns(activated_at: 2.months.ago)
+
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload
+
+    login admins(:super)
+
+    post validate_member_path(member)
+    assert_redirected_to member_path(member)
+    member.reload
+    assert member.active?
+    assert member.waiting_for_membership?
+
+    # Appears in Waiting tab with waiting position #2 (after Aria)
+    get members_path(scope: :waiting)
+    assert_response :success
+    assert_select "tr#member_#{member.id}" do
+      assert_select "td", text: "2"
+      assert_select "a[href='#{member_path(member)}']"
+    end
+
+    # Dashboard Waiting count includes them
+    get root_path
+    assert_response :success
+    assert_select "a[href='#{members_path(scope: :waiting)}']", text: /2/
+
+    # Show page displays Waiting Membership panel, position, estimated price, and Activate button
+    get member_path(member)
+    assert_response :success
+    assert_select ".panel", text: /Membership \(waiting list\)/ do
+      assert_select "tr[data-row='basket_size']", text: /Small/
+      assert_select "tr[data-row='waiting_started_at']"
+      assert_select "p.waiting-notice", text: /Activation will create a membership starting on/
+      assert_select "details.waiting-price-estimate"
+    end
+    assert_select "form[action='#{create_membership_member_path(member)}'] button:not([disabled])", text: /Activate/
+
+    # Edit form renders the waiting membership fieldset with activation hint
+    get edit_member_path(member)
+    assert_response :success
+    assert_select "select#member_waiting_basket_size_id"
+    assert_select "select#member_waiting_depot_id"
+    assert_select "input#member_waiting_membership_started_on"
+
+    # Activate button creates the membership and removes them from the waiting list
+    assert_difference "Membership.count", 1 do
+      post create_membership_member_path(member)
+    end
+    membership = member.reload.current_or_future_membership
+    assert membership.present?
+    assert_redirected_to membership_path(membership)
+    assert member.active?
+    assert_not member.waiting_for_membership?
+    assert_not_includes Member.waiting, member
+  end
+
   private
 
   def past_same_year_membership!(member, started_on: Date.new(2024, 4, 1), ended_on: Date.new(2024, 4, 28))

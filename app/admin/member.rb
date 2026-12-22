@@ -213,9 +213,9 @@ ActiveAdmin.register Member do
           end
         end
 
-        if member.waiting? || (member.pending? && member.membership_request?)
-          panel member.waiting? ? t(".waiting_membership") : Membership.model_name.human,
-            icon: member.waiting? ? "clock" : "calendar-range" do
+        if member.waiting_for_membership? || (member.pending? && member.membership_request?)
+          panel member.waiting_for_membership? ? t(".waiting_membership") : Membership.model_name.human,
+            icon: member.waiting_for_membership? ? "clock" : "calendar-range" do
             div class: "panel-inset" do
               if notice = waiting_membership_action_notice(member)
                 waiting_membership_notice(self, notice, tone: waiting_membership_action_notice_tone(member))
@@ -256,7 +256,7 @@ ActiveAdmin.register Member do
                 if member.direct_membership_start_requested?
                   row(:waiting_membership_started_on) { member.fresh_waiting_membership_started_on }
                 end
-                if Current.org.allow_alternative_depots? && (member.waiting? || Current.org.waiting_list?)
+                if Current.org.allow_alternative_depots? && (member.waiting_for_membership? || Current.org.waiting_list?)
                   row(:waiting_alternative_depot_ids) {
                     member.waiting_alternative_depots.map(&:name).to_sentence
                   }
@@ -275,7 +275,7 @@ ActiveAdmin.register Member do
                     activity_participations_formula_display(annually, payload[:demanded])
                   }
                 end
-                if member.waiting?
+                if member.waiting_for_membership?
                   row("#") { waiting_member_position(member) }
                   row :waiting_started_at
                 end
@@ -759,8 +759,8 @@ ActiveAdmin.register Member do
       end
     end
 
-    if member.pending? || member.waiting? || (member.inactive? && Current.org.waiting_list?)
-      waiting_membership_form = member.waiting? || member.inactive?
+    if member.pending? || member.waiting_for_membership? || (member.inactive? && Current.org.waiting_list?)
+      waiting_membership_form = member.waiting_for_membership? || member.inactive?
       waiting_preview = if feature?("activity")
         activity_participations_preview_payload(
           activity_participations_preview_from_waiting_member(member))
@@ -785,14 +785,14 @@ ActiveAdmin.register Member do
       end
       f.inputs waiting_membership_form ? t("active_admin.resource.show.waiting_membership") : Membership.model_name.human,
         **waiting_fieldset_options do
-        if member.pending? || member.waiting?
+        if member.pending? || member.waiting_for_membership?
           f.input :waiting_membership_started_on,
             as: :date_picker,
             required: false,
             hint: (
               if member.pending? && Current.org.waiting_list?
                 t("formtastic.hints.member.waiting_membership_started_on_html")
-              elsif member.waiting?
+              elsif member.waiting_for_membership?
                 t("formtastic.hints.member.waiting_membership_started_on_activation_html")
               else
                 false
@@ -825,7 +825,7 @@ ActiveAdmin.register Member do
           label: DeliveryCycle.model_name.human,
           as: :select,
           collection: admin_delivery_cycles_collection_by_visibility
-        if Depot.kept.many? && (member.waiting? || Current.org.waiting_list?)
+        if Depot.kept.many? && (member.waiting_for_membership? || Current.org.waiting_list?)
           direct_membership_start = member.direct_membership_start_requested?
           f.input :waiting_alternative_depot_ids,
             collection: admin_depots,

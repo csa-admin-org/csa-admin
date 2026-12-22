@@ -88,6 +88,29 @@ class MemberMailerTest < ActionMailer::TestCase
     assert_includes mail.body.to_s, "Waiting list position: <strong>1</strong>"
   end
 
+  test "validated_email includes waiting list position for active shop-depot member on waiting list" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ :shop ])
+    template = mail_templates(:member_validated)
+    member = members(:mary)
+    member.update!(shop_depot: depots(:farm))
+    assert MemberRegistration.new(member, {
+      waiting_basket_size_id: basket_sizes(:small).id,
+      waiting_depot_id: depots(:bakery).id,
+      waiting_delivery_cycle_id: delivery_cycles(:thursdays).id,
+      waiting_billing_year_division: 1
+    }).save
+    member.reload.validate!(admins(:super), send_email: false)
+    member.reload
+
+    mail = MemberMailer.with(
+      template: template,
+      member: member
+    ).validated_email
+
+    assert_includes mail.body.to_s, "Waiting list position: <strong>2</strong>"
+  end
+
   test "activated_email escapes a hostile member name" do
     travel_to "2024-01-01"
     template = mail_templates(:member_activated)
