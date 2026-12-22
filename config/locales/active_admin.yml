@@ -2292,6 +2292,18 @@ _:
           _de: Das Abonnement bleibt bis zum Ende des Geschäftsjahrs aktiv und wird nicht verlängert. Danach bleibt das Mitglied Fördermitglied; der Jahresbeitrag wird gegebenenfalls in Rechnung gestellt. Fortfahren?
           _it: L'abbonamento resterà attivo fino alla fine dell'anno fiscale e non sarà rinnovato. Alla sua fine, il socio resterà socio sostenitore e la quota annuale sarà fatturata se applicabile. Continuare?
           _nl: Het lidmaatschap blijft actief tot het einde van het boekjaar en wordt niet vernieuwd. Daarna blijft het lid ondersteunend lid en wordt de jaarlijkse bijdrage gefactureerd indien van toepassing. Doorgaan?
+        cancel_renewed_confirm:
+          _en: 'This membership will remain active until the end of the fiscal year. The future membership #%{id} will be deleted and its invoices deleted or canceled. Continue?'
+          _fr: 'Cet abonnement restera actif jusqu''à la fin de l''année fiscale. L''abonnement futur #%{id} sera supprimé et ses factures supprimées ou annulées. Continuer?'
+          _de: 'Das Abonnement bleibt bis zum Ende des Geschäftsjahrs aktiv. Das zukünftige Abonnement #%{id} wird gelöscht und seine Rechnungen werden gelöscht oder storniert. Fortfahren?'
+          _it: 'L''abbonamento resterà attivo fino alla fine dell''anno fiscale. L''abbonamento futuro #%{id} sarà eliminato e le sue fatture eliminate o annullate. Continuare?'
+          _nl: 'Het lidmaatschap blijft actief tot het einde van het boekjaar. Het toekomstige lidmaatschap #%{id} wordt verwijderd en zijn facturen worden verwijderd of geannuleerd. Doorgaan?'
+        cancel_renewed_keep_support_confirm:
+          _en: 'This membership will remain active until the end of the fiscal year. The future membership #%{id} will be deleted and its invoices deleted or canceled. When it ends, the member will remain a support member and the annual fee will be billed if applicable. Continue?'
+          _fr: 'Cet abonnement restera actif jusqu''à la fin de l''année fiscale. L''abonnement futur #%{id} sera supprimé et ses factures supprimées ou annulées. À son terme, le membre restera membre de soutien et la cotisation annuelle sera facturée si applicable. Continuer?'
+          _de: 'Das Abonnement bleibt bis zum Ende des Geschäftsjahrs aktiv. Das zukünftige Abonnement #%{id} wird gelöscht und seine Rechnungen werden gelöscht oder storniert. Danach bleibt das Mitglied Fördermitglied; der Jahresbeitrag wird gegebenenfalls in Rechnung gestellt. Fortfahren?'
+          _it: 'L''abbonamento resterà attivo fino alla fine dell''anno fiscale. L''abbonamento futuro #%{id} sarà eliminato e le sue fatture eliminate o annullate. Alla sua fine, il socio resterà socio sostenitore e la quota annuale sarà fatturata se applicabile. Continuare?'
+          _nl: 'Het lidmaatschap blijft actief tot het einde van het boekjaar. Het toekomstige lidmaatschap #%{id} wordt verwijderd en zijn facturen worden verwijderd of geannuleerd. Daarna blijft het lid ondersteunend lid en wordt de jaarlijkse bijdrage gefactureerd indien van toepassing. Doorgaan?'
         carpooling:
           _en: Carpooling
           _fr: Covoiturage

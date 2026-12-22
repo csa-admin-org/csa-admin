@@ -14,22 +14,18 @@ module ActiveAdmin::MembershipHelper
   end
 
   def cancel_renewal_buttons(arbre, membership)
-    if authorized?(:cancel, membership)
-      arbre.div do
-        panel_button t("active_admin.resource.show.cancel_renewal"), cancel_membership_path(membership),
-          icon: "circle-x",
-          class: "btn btn-sm destructive",
-          data: { confirm: t("active_admin.resource.show.cancel_renewal_confirm") }
-      end
-    end
-    if Current.org.feature?("annual_fee") && authorized?(:cancel_keep_support, membership)
-      arbre.div do
-        panel_button t("active_admin.resource.show.cancel_renewal_keep_support"), cancel_keep_support_membership_path(membership),
-          icon: "circle-x",
-          class: "btn btn-sm destructive",
-          data: { confirm: t("active_admin.resource.show.cancel_renewal_keep_support_confirm") }
-      end
-    end
+    cancel_renewal_button(arbre, membership,
+      action: :cancel,
+      path: cancel_membership_path(membership),
+      label: t("active_admin.resource.show.cancel_renewal"),
+      confirm_key: "active_admin.resource.show.cancel_renewal_confirm",
+      renewed_confirm_key: "active_admin.resource.show.cancel_renewed_confirm")
+    cancel_renewal_button(arbre, membership,
+      action: :cancel_keep_support,
+      path: cancel_keep_support_membership_path(membership),
+      label: t("active_admin.resource.show.cancel_renewal_keep_support"),
+      confirm_key: "active_admin.resource.show.cancel_renewal_keep_support_confirm",
+      renewed_confirm_key: "active_admin.resource.show.cancel_renewed_keep_support_confirm")
   end
 
   def basket_config_rows(arbre, describable, complements_association)
@@ -106,6 +102,24 @@ module ActiveAdmin::MembershipHelper
   end
 
   private
+
+  def cancel_renewal_button(arbre, membership, action:, path:, label:, confirm_key:, renewed_confirm_key:)
+    return unless authorized?(action, membership)
+
+    confirm =
+      if membership.renewed?
+        t(renewed_confirm_key, id: membership.renewed_membership.id)
+      else
+        t(confirm_key)
+      end
+
+    arbre.div do
+      panel_button label, path,
+        icon: "circle-x",
+        class: "btn btn-sm destructive",
+        data: { confirm: confirm }
+    end
+  end
 
   def waiting_member_positions
     @waiting_member_positions ||= Member.waiting

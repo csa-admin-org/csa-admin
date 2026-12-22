@@ -555,6 +555,11 @@ ActiveAdmin.register Membership do
                 row(:renewed_at) { l m.renewed_at.to_date  }
                 row(:renewed_membership)
                 row :renewal_note
+                if authorized?(:cancel, m)
+                  div class: "panel-action-row" do
+                    cancel_renewal_buttons(self, m)
+                  end
+                end
               elsif m.canceled?
                 if feature?("annual_fee")
                   row(:renewal_annual_fee) {
@@ -1171,12 +1176,22 @@ ActiveAdmin.register Membership do
   end
 
   member_action :cancel, method: :post do
-    resource.cancel!
+    authorize!(:cancel, resource)
+    if resource.renewed?
+      resource.cancel_renewed!
+    else
+      resource.cancel!
+    end
     redirect_to resource
   end
 
   member_action :cancel_keep_support, method: :post do
-    resource.cancel!(renewal_annual_fee: true)
+    authorize!(:cancel_keep_support, resource)
+    if resource.renewed?
+      resource.cancel_renewed!(renewal_annual_fee: true)
+    else
+      resource.cancel!(renewal_annual_fee: true)
+    end
     redirect_to resource
   end
 

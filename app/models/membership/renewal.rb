@@ -164,6 +164,12 @@ module Membership::Renewal
         year: Current.org.fiscal_year_for(fy_year + 1))
   end
 
+  def reload(*)
+    @renewed_membership = nil
+    @previous_membership = nil
+    super
+  end
+
   def renewed_membership
     return unless renewed?
 
@@ -172,6 +178,16 @@ module Membership::Renewal
 
   def previous_membership
     @previous_membership ||= member.memberships.during_year(fy_year - 1).first
+  end
+
+  def can_cancel?
+    return false if canceled?
+
+    !renewed? || can_cancel_renewed?
+  end
+
+  def can_cancel_renewed?
+    !!(renewed_membership&.future_year? && renewed_membership.can_destroy?)
   end
 
   def cancel!(attrs = {})
@@ -188,6 +204,16 @@ module Membership::Renewal
     self[:renewed_at] = nil
     self[:renew] = false
     save!
+  end
+
+  def cancel_renewed!(attrs = {})
+    raise "cannot cancel a renewed membership whose renewal is not in a future fiscal year" unless can_cancel_renewed?
+
+    transaction do
+      renewed_membership.destroy!
+      reload
+      cancel!(attrs)
+    end
   end
 
   # Daily leftover cleanup only writes renewal columns. A full save! would

@@ -438,6 +438,153 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     assert_nil invalid.renewal_opened_at
   end
 
+  test "cancel! raises on an already renewed membership" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+
+    assert_no_difference -> { Membership.count } do
+      error = assert_raises(RuntimeError) { membership.cancel! }
+      assert_equal "cannot cancel an already renewed membership", error.message
+    end
+
+    assert membership.reload.renewed?
+    assert Membership.exists?(memberships(:john_future).id)
+  end
+
+  test "can_cancel? and can_cancel_renewed? allow renewed memberships only when renewal is in a future fiscal year" do
+    travel_to "2024-05-01"
+    assert memberships(:jane).can_cancel?
+    assert_not memberships(:jane).can_cancel_renewed?
+
+    assert memberships(:john).can_cancel?
+    assert memberships(:john).can_cancel_renewed?
+
+    # Past membership whose renewed_membership is in the current fiscal year (2024)
+    assert_not memberships(:john_past).can_cancel?
+    assert_not memberships(:john_past).can_cancel_renewed?
+
+    # Current-year renewed membership whose future membership itself was already renewed
+    memberships(:john_future).update_column(:renewed_at, Time.current)
+    assert_not memberships(:john).reload.can_cancel_renewed?
+    assert_not memberships(:john).can_cancel?
+    memberships(:john_future).update_column(:renewed_at, nil)
+
+    # Even if a current-FY renewed_membership starts in the future, it is not in a future fiscal year
+    travel_to "2025-01-01"
+    Current.reset
+    memberships(:john_future).update_column(:started_on, Date.new(2025, 2, 1))
+    assert memberships(:john_future).reload.future?
+    assert_not memberships(:john).reload.can_cancel_renewed?
+    assert_not memberships(:john).can_cancel?
+
+    # Past fiscal year renewed_membership
+    assert_not memberships(:john_past).reload.can_cancel_renewed?
+    assert_not memberships(:john_past).can_cancel?
+  end
+
+  test "cancel_renewed! destroys future membership and cancels current membership" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    future_membership = memberships(:john_future)
+
+    assert_difference -> { Membership.count }, -1 do
+      membership.cancel_renewed!
+    end
+
+    assert_not Membership.exists?(future_membership.id)
+    membership.reload
+    assert_equal :renewal_canceled, membership.renewal_state
+    assert membership.canceled?
+    assert_not membership.renew
+    assert_nil membership.renewed_at
+    assert_nil membership.renewal_opened_at
+    assert_nil membership.renewal_annual_fee
+    assert membership.member.reload.active?
+  end
+
+  test "cancel_renewed! supports renewal_annual_fee for support cancellation" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    future_membership = memberships(:john_future)
+
+    assert_difference -> { Membership.count }, -1 do
+      membership.cancel_renewed!(renewal_annual_fee: true)
+    end
+
+    assert_not Membership.exists?(future_membership.id)
+    membership.reload
+    assert_equal :renewal_canceled, membership.renewal_state
+    assert_equal Current.org.annual_fee, membership.renewal_annual_fee
+  end
+
+  test "cancel_renewed! destroys unsent future invoices and cancels sent future invoices" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    future_membership = memberships(:john_future)
+    sent_invoice = create_membership_invoice(
+      member: members(:john),
+      entity: future_membership,
+      date: Date.new(2024, 12, 1),
+      membership_amount_fraction: 2,
+      sent_at: Time.current)
+    unsent_invoice = create_membership_invoice(
+      member: members(:john),
+      entity: future_membership,
+      date: Date.new(2024, 12, 15),
+      membership_amount_fraction: 1,
+      sent_at: nil)
+
+    assert sent_invoice.open?
+    assert_not unsent_invoice.sent?
+    assert unsent_invoice.can_destroy?
+
+    assert_difference -> { Membership.count }, -1 do
+      membership.cancel_renewed!
+    end
+
+    assert_not Membership.exists?(future_membership.id)
+    assert_not Invoice.exists?(unsent_invoice.id)
+    assert sent_invoice.reload.canceled?
+    assert_equal :renewal_canceled, membership.reload.renewal_state
+  end
+
+  test "cancel_renewed! rolls back when a future invoice cannot be destroyed or canceled" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    future_membership = memberships(:john_future)
+    processing_invoice = create_membership_invoice(
+      member: members(:john),
+      entity: future_membership,
+      date: Date.new(2024, 12, 1))
+    processing_invoice.update_column(:state, Invoice::PROCESSING_STATE)
+
+    assert_no_difference -> { Membership.count } do
+      assert_raises(InvalidTransitionError) do
+        membership.cancel_renewed!
+      end
+    end
+
+    assert Membership.exists?(future_membership.id)
+    assert membership.reload.renewed?
+    assert membership.renew
+  end
+
+  test "cancel_renewed! raises when renewed membership is in the current or a past fiscal year" do
+    travel_to "2024-05-01"
+    assert_no_difference -> { Membership.count } do
+      assert_raises(RuntimeError) { memberships(:john_past).cancel_renewed! }
+    end
+    assert memberships(:john_past).reload.renewed?
+
+    travel_to "2025-05-01"
+    Current.reset
+    assert_no_difference -> { Membership.count } do
+      assert_raises(RuntimeError) { memberships(:john).reload.cancel_renewed! }
+    end
+    assert memberships(:john).reload.renewed?
+    assert Membership.exists?(memberships(:john_future).id)
+  end
+
   test "cancel! itself sends no member or admin emails" do
     mail_templates(:membership_renewal).update!(active: true)
     mail_templates(:membership_renewal_reminder).update!(active: true)

@@ -683,6 +683,130 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{membership_path(membership)}'] button[title='#{I18n.t("active_admin.delete_model")}']", false
   end
 
+  test "show displays cancel buttons with renewed confirmation for renewed current-year membership" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    login admins(:super)
+
+    get membership_path(membership)
+
+    assert_response :success
+    assert_select "form[action='#{cancel_membership_path(membership)}'] button[data-confirm=?]",
+      I18n.t("active_admin.resource.show.cancel_renewed_confirm", id: memberships(:john_future).id)
+    assert_select "form[action='#{cancel_keep_support_membership_path(membership)}'] button[data-confirm=?]",
+      I18n.t("active_admin.resource.show.cancel_renewed_keep_support_confirm", id: memberships(:john_future).id)
+
+    org(features: Current.org.features - [ :annual_fee ])
+    get membership_path(membership)
+
+    assert_response :success
+    assert_select "form[action='#{cancel_membership_path(membership)}']"
+    assert_select "form[action='#{cancel_keep_support_membership_path(membership)}']", false
+  end
+
+  test "show hides cancel buttons when renewed membership is in current or past fiscal year" do
+    travel_to "2024-05-01"
+    login admins(:super)
+
+    get membership_path(memberships(:john_past))
+
+    assert_response :success
+    assert_select "form[action='#{cancel_membership_path(memberships(:john_past))}']", false
+    assert_select "form[action='#{cancel_keep_support_membership_path(memberships(:john_past))}']", false
+
+    travel_to "2025-05-01"
+    Current.reset
+
+    get membership_path(memberships(:john))
+
+    assert_response :success
+    assert_select "form[action='#{cancel_membership_path(memberships(:john))}']", false
+    assert_select "form[action='#{cancel_keep_support_membership_path(memberships(:john))}']", false
+  end
+
+  test "cancel destroys future membership, handles future invoices, and cancels renewed membership" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    future_membership = memberships(:john_future)
+    sent_invoice = create_membership_invoice(
+      member: members(:john),
+      entity: future_membership,
+      date: Date.new(2024, 12, 1),
+      membership_amount_fraction: 2,
+      sent_at: Time.current)
+    unsent_invoice = create_membership_invoice(
+      member: members(:john),
+      entity: future_membership,
+      date: Date.new(2024, 12, 15),
+      membership_amount_fraction: 1,
+      sent_at: nil)
+    login admins(:super)
+
+    assert_difference -> { Membership.count }, -1 do
+      post cancel_membership_path(membership)
+    end
+
+    assert_redirected_to membership_path(membership)
+    assert_not Membership.exists?(future_membership.id)
+    assert_not Invoice.exists?(unsent_invoice.id)
+    assert sent_invoice.reload.canceled?
+    assert_equal :renewal_canceled, membership.reload.renewal_state
+    assert_nil membership.renewal_annual_fee
+  end
+
+  test "cancel_keep_support destroys future membership and keeps support on renewed membership" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    future_membership = memberships(:john_future)
+    login admins(:super)
+
+    assert_difference -> { Membership.count }, -1 do
+      post cancel_keep_support_membership_path(membership)
+    end
+
+    assert_redirected_to membership_path(membership)
+    assert_not Membership.exists?(future_membership.id)
+    assert_equal :renewal_canceled, membership.reload.renewal_state
+    assert_equal Current.org.annual_fee, membership.renewal_annual_fee
+  end
+
+  test "cancel refuses renewed membership whose renewal is in the current or past fiscal year" do
+    travel_to "2024-05-01"
+    login admins(:super)
+
+    assert_no_difference -> { Membership.count } do
+      post cancel_membership_path(memberships(:john_past))
+    end
+
+    assert_redirected_to root_path
+    assert memberships(:john_past).reload.renewed?
+
+    travel_to "2025-05-01"
+    Current.reset
+
+    assert_no_difference -> { Membership.count } do
+      post cancel_membership_path(memberships(:john))
+    end
+
+    assert_redirected_to root_path
+    assert memberships(:john).reload.renewed?
+    assert Membership.exists?(memberships(:john_future).id)
+  end
+
+  test "cancel denies read-only admin" do
+    travel_to "2024-05-01"
+    membership = memberships(:john)
+    login admins(:external)
+
+    assert_no_difference -> { Membership.count } do
+      post cancel_membership_path(membership)
+    end
+
+    assert_redirected_to root_path
+    assert membership.reload.renewed?
+    assert Membership.exists?(memberships(:john_future).id)
+  end
+
   test "show hides stop action when stopping today would leave no delivery" do
     travel_to "2024-05-01"
     membership = create_membership(

@@ -118,8 +118,8 @@ class Ability
       can :mark_renewal_as_pending, Membership
       can :future_billing, Membership
       can :renew, Membership
-      can :cancel, Membership
-      can :cancel_keep_support, Membership
+      can :cancel, Membership, can_cancel?: true
+      can :cancel_keep_support, Membership, can_cancel?: true if Current.org.feature?("annual_fee")
       can :stop, Membership, can_stop?: true
       can :force, Basket, can_force?: true
       can :unforce, Basket, can_unforce?: true

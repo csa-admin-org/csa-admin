@@ -53,6 +53,10 @@ module Membership::Timeframe
     fy_year == Current.fy_year
   end
 
+  def future_year?
+    fy_year > Current.fy_year
+  end
+
   def current_or_future_year?
     fy_year >= Current.fy_year
   end
