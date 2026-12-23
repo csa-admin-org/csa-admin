@@ -1645,6 +1645,12 @@ _:
           _de: Unterscheidet aktive Mitglieder nach dem Erneuerungsstatus ihres aktuellen oder zukünftigen Abonnements.
           _it: Permette di differenziare i soci attivi in base allo stato di rinnovo dell'abbonamento attuale o futuro.
           _nl: Onderscheidt actieve leden op basis van de vernieuwingsstatus van hun huidige of toekomstige lidmaatschap.
+        sepa:
+          _en: Filters members based on whether they have an active SEPA mandate.
+          _fr: Filtre les membres selon qu'ils disposent ou non d'un mandat SEPA actif.
+          _de: Filtert Mitglieder danach, ob ein aktives SEPA-Mandat vorliegt.
+          _it: Filtra i soci in base al fatto che abbiano o meno un mandato SEPA attivo.
+          _nl: Filtert leden op basis van het al dan niet hebben van een actieve SEPA-machtiging.
       newsletter/template:
         feed_enabled_html:
           _en: When enabled, sent newsletters expose editable content blocks with "Include in public feed" checked through a public feed, for example to publish on a website. Member-specific data is never included. Details in the <a href="/handbook/newsletters#feed">handbook</a>.

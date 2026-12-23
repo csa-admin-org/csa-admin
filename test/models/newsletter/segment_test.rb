@@ -14,6 +14,16 @@ class Newsletter::SegmentTest < ActiveSupport::TestCase
     assert_not segment.valid?
     assert_includes segment.errors[:member_ids], "cannot be used together with other criteria"
 
+    # member_ids + sepa (including false) should be invalid
+    [ true, false ].each do |sepa_value|
+      segment = Newsletter::Segment.new(
+        member_ids: members(:john).id.to_s,
+        sepa: sepa_value
+      )
+      assert_not segment.valid?
+      assert_includes segment.errors[:member_ids], "cannot be used together with other criteria"
+    end
+
     # member_ids + any membership filter should be invalid
     segment = Newsletter::Segment.new(
       member_ids: members(:john).id.to_s,
@@ -221,5 +231,100 @@ class Newsletter::SegmentTest < ActiveSupport::TestCase
 
     segment = Newsletter::Segment.create!(member_ids: "", membership_scope: "current_or_future")
     assert_equal [ members(:anna), members(:john), members(:bob), members(:jane) ], segment.members
+  end
+
+  test "segment by sepa" do
+    travel_to "2024-01-01"
+    german_org(languages: %w[en de], sepa_creditor_identifier: "DE98ZZZ09999999999")
+
+    # john has two SEPA mandates (append-only history) to verify deduplication
+    members(:john).sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "JOHN-1",
+      signed_on: Date.parse("2023-06-01"),
+      source: "admin")
+    members(:john).sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "JOHN-2",
+      signed_on: Date.parse("2024-01-01"),
+      source: "admin")
+
+    # anna has a disabled SEPA mandate, which counts as without SEPA
+    members(:anna).sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "ANNA-1",
+      signed_on: Date.parse("2024-01-01"),
+      source: "admin")
+    members(:anna).disable_sepa!
+
+    segment = Newsletter::Segment.create!(sepa: true)
+    assert_equal [ members(:john) ], segment.members
+
+    segment = Newsletter::Segment.create!(sepa: false)
+    assert_not_includes segment.members, members(:john)
+    assert_includes segment.members, members(:anna)
+    assert_includes segment.members, members(:bob)
+    assert_includes segment.members, members(:jane)
+    assert_includes segment.members, members(:mary)
+
+    segment = Newsletter::Segment.create!(sepa: nil)
+    assert_includes segment.members, members(:john)
+    assert_includes segment.members, members(:anna)
+    assert_includes segment.members, members(:mary)
+  end
+
+  test "segment by sepa combined with member_state" do
+    travel_to "2024-01-01"
+    german_org(languages: %w[en de], sepa_creditor_identifier: "DE98ZZZ09999999999")
+
+    members(:john).sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "JOHN-1",
+      signed_on: Date.parse("2024-01-01"),
+      source: "admin")
+    members(:anna).update_column(:state, "active")
+    members(:anna).sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "ANNA-1",
+      signed_on: Date.parse("2024-01-01"),
+      source: "admin")
+    members(:anna).disable_sepa!
+
+    segment = Newsletter::Segment.create!(member_state: "active", sepa: false)
+    assert_equal [ members(:anna), members(:jane) ], segment.members.sort_by(&:name)
+
+    segment = Newsletter::Segment.create!(member_state: "active", sepa: true)
+    assert_equal [ members(:john) ], segment.members
+  end
+
+  test "segment by sepa combined with membership_scope" do
+    travel_to "2024-01-01"
+    german_org(languages: %w[en de], sepa_creditor_identifier: "DE98ZZZ09999999999")
+
+    members(:john).sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "JOHN-1",
+      signed_on: Date.parse("2023-06-01"),
+      source: "admin")
+    members(:john).sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "JOHN-2",
+      signed_on: Date.parse("2024-01-01"),
+      source: "admin")
+    members(:anna).sepa_mandates.create!(
+      iban: "DE89370400440532013000",
+      umr: "ANNA-1",
+      signed_on: Date.parse("2024-01-01"),
+      source: "admin")
+    members(:anna).disable_sepa!
+
+    segment = Newsletter::Segment.create!(membership_scope: "current_or_future", sepa: true)
+    assert_equal [ members(:john) ], segment.members
+
+    segment = Newsletter::Segment.create!(membership_scope: "current_or_future", sepa: false)
+    assert_equal [ members(:anna), members(:bob), members(:jane) ], segment.members.sort_by(&:name)
+
+    segment = Newsletter::Segment.create!(membership_scope: "current_or_future", sepa: nil)
+    assert_equal [ members(:anna), members(:bob), members(:jane), members(:john) ], segment.members.sort_by(&:name)
   end
 end

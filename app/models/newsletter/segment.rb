@@ -75,6 +75,7 @@ class Newsletter
 
       members = by_city(members)
       members = by_member_state(members)
+      members = by_sepa(members)
       members.uniq
     end
 
@@ -149,6 +150,12 @@ class Newsletter
       members.where(state: member_state)
     end
 
+    def by_sepa(members)
+      return members if sepa.nil?
+
+      members.sepa_eq(sepa)
+    end
+
     def membership_join_name
       case membership_scope
       when "current" then :current_membership
@@ -164,6 +171,7 @@ class Newsletter
 
       has_blocking_criteria = member_state.present?
         || city.present?
+        || !sepa.nil?
         || basket_size_ids.any?
         || basket_complement_ids.any?
         || depot_ids.any?

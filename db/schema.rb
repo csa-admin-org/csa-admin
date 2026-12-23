@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_20_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_23_132348) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -901,6 +901,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_20_120000) do
     t.string "membership_scope"
     t.json "member_ids", default: [], null: false
     t.string "member_state"
+    t.boolean "sepa"
     t.check_constraint "JSON_TYPE(basket_complement_ids) = 'array'", name: "newsletter_segments_basket_complement_ids_is_array"
     t.check_constraint "JSON_TYPE(basket_size_ids) = 'array'", name: "newsletter_segments_basket_size_ids_is_array"
     t.check_constraint "JSON_TYPE(delivery_cycle_ids) = 'array'", name: "newsletter_segments_delivery_cycle_ids_is_array"

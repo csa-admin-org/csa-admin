@@ -55,6 +55,14 @@ ActiveAdmin.register Newsletter::Segment do
         include_blank: true,
         hint: t("formtastic.hints.newsletter/segment.city")
 
+      if Current.org.sepa_configured?
+        f.input :sepa,
+          as: :select,
+          collection: [ [ t("boolean.yes"), true ], [ t("boolean.no"), false ] ],
+          include_blank: true,
+          hint: t("formtastic.hints.newsletter/segment.sepa")
+      end
+
       f.input :member_ids,
         as: :text,
         input_html: { rows: 2 },
@@ -170,6 +178,7 @@ ActiveAdmin.register Newsletter::Segment do
     :member_ids,
     :member_state,
     :city,
+    :sepa,
     *I18n.available_locales.map { |l| "title_#{l}" },
     basket_size_ids: [],
     basket_complement_ids: [],

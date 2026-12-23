@@ -3196,6 +3196,12 @@ _:
           _de: Abonnementumfang
           _it: Ambito dell'abbonamento
           _nl: Lidmaatschapsbereik
+        sepa:
+          _en: SEPA mandate
+          _fr: Mandat SEPA
+          _de: SEPA-Mandat
+          _it: Mandato SEPA
+          _nl: SEPA-machtiging
       newsletter/template:
         content:
           _en: Content
