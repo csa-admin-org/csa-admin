@@ -70,13 +70,6 @@ module CSAAdmin
     config.responders.error_status = :unprocessable_entity
     config.responders.redirect_status = :see_other
 
-    # Conflicting Client-IP / X-Forwarded-For is a malformed client request.
-    # RemoteIp raises lazily from request.remote_ip (not in the middleware),
-    # so ShowExceptions can map it. Keep ip_spoofing_check on.
-    config.action_dispatch.rescue_responses.merge!(
-      "ActionDispatch::RemoteIp::IpSpoofAttackError" => :bad_request
-    )
-
     # After Lexxy writes its render list. See config/initializers/action_text.rb.
     initializer "action_text.sanitizer", after: "lexxy.sanitization" do |app|
       app.config.after_initialize { ActionTextHighlightColors.install }

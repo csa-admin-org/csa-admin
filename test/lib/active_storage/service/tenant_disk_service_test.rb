@@ -9,7 +9,7 @@ class ActiveStorage::Service::TenantDiskServiceTest < ActiveSupport::TestCase
   end
 
   test "prefixes disk path with current tenant" do
-    assert_equal "/tmp/csa-admin-storage/acme/ab/cd/abcdef123456", @service.path_for("abcdef123456")
+    assert_equal File.join(@service.root, "acme/ab/cd/abcdef123456"), @service.path_for("abcdef123456")
   end
 
   test "raises ArgumentError when accessed outside a tenant" do
