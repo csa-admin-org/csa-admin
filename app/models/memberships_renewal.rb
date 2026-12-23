@@ -3,10 +3,10 @@
 class MembershipsRenewal
   attr_reader :fy, :next_fy
 
-  def initialize(year)
+  def initialize(year, memberships = Membership.all)
     @fy = Current.org.fiscal_year_for(year)
     @next_fy = Current.org.fiscal_year_for(year + 1)
-    @memberships = Membership.during_year(@fy)
+    @memberships = memberships.during_year(@fy)
   end
 
   def fy_year

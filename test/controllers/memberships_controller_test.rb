@@ -860,6 +860,161 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_equal missing_depot_deliveries_message(membership), flash[:alert]
   end
 
+  test "index renewal sidebar counts, links, and buttons reflect active filters and scope" do
+    travel_to "2024-01-01"
+    memberships(:john).update_column(:created_at, 10.seconds.ago)
+    mail_templates(:membership_renewal).update!(active: true)
+    login admins(:super)
+
+    get memberships_path
+
+    assert_response :success
+    assert_select "form[action='#{open_renewal_all_memberships_path}'] button", text: /Send request \(1\)/
+    assert_select "form[action='#{renew_all_memberships_path}'] button", text: /Renew \(1\)/
+
+    get memberships_path, params: { scope: :all }
+
+    assert_response :success
+    assert_select "form[action='#{open_renewal_all_memberships_path}'] button", text: /Send requests \(3\)/
+    assert_select "form[action='#{renew_all_memberships_path}'] button", text: /Renew \(3\)/
+
+    bakery_id = depots(:bakery).id
+    get memberships_path, params: { scope: :all, q: { depot_id_eq: bakery_id } }
+
+    assert_response :success
+    assert_select "form[action='#{open_renewal_all_memberships_path}'] button", text: /Send requests \(2\)/
+    assert_select "form[action='#{open_renewal_all_memberships_path}'] input[name='scope'][value='all']"
+    assert_select "form[action='#{open_renewal_all_memberships_path}'] input[name='q[depot_id_eq]'][value='#{bakery_id}']"
+    assert_select "form[action='#{open_renewal_all_memberships_path}'] input[name='year'][value='2024']"
+    assert_select "form[action='#{renew_all_memberships_path}'] button", text: /Renew \(2\)/
+    assert_select "form[action='#{renew_all_memberships_path}'] input[name='q[depot_id_eq]'][value='#{bakery_id}']"
+    assert_select "a[href='#{memberships_path(scope: :all, q: { depot_id_eq: bakery_id, renewal_state_eq: :renewal_pending, during_year: 2024 })}']"
+
+    get memberships_path, params: { scope: :all, q: { renewal_state_eq: :renewed } }
+
+    assert_response :success
+    assert_select "form[action='#{open_renewal_all_memberships_path}']", false
+    assert_select "form[action='#{renew_all_memberships_path}']", false
+  end
+
+  test "open_renewal_all without filters opens eligible ongoing memberships and redirects to index" do
+    travel_to "2024-01-01"
+    mail_templates(:membership_renewal).update!(active: true)
+    login admins(:super)
+
+    assert_enqueued_jobs 1, only: MembershipOpenRenewalJob do
+      post open_renewal_all_memberships_path, params: { year: 2024 }
+    end
+    perform_enqueued_jobs
+
+    assert_redirected_to memberships_path
+    assert memberships(:jane).reload.renewal_opened_at
+    assert_nil memberships(:bob).reload.renewal_opened_at
+    assert_nil memberships(:anna).reload.renewal_opened_at
+  end
+
+  test "open_renewal_all respects depot filter, scope, and eligibility" do
+    travel_to "2024-01-01"
+    mail_templates(:membership_renewal).update!(active: true)
+    memberships(:anna).update_column(:renew, false)
+    already_opened = create_membership(
+      member: create_member,
+      depot: depots(:bakery),
+      started_on: "2024-01-01",
+      ended_on: "2024-12-31")
+    opened_at = 2.days.ago
+    already_opened.update_column(:renewal_opened_at, opened_at)
+    login admins(:super)
+
+    bakery_id = depots(:bakery).id
+    assert_enqueued_jobs 1, only: MembershipOpenRenewalJob do
+      post open_renewal_all_memberships_path, params: {
+        year: 2024,
+        scope: "all",
+        q: { depot_id_eq: bakery_id }
+      }
+    end
+    perform_enqueued_jobs
+
+    assert_redirected_to memberships_path(scope: "all", q: { depot_id_eq: bakery_id })
+    assert memberships(:jane).reload.renewal_opened_at
+    assert_equal opened_at.to_i, already_opened.reload.renewal_opened_at.to_i
+    assert_nil memberships(:anna).reload.renewal_opened_at
+    assert_nil memberships(:bob).reload.renewal_opened_at
+  end
+
+  test "renew_all respects association filters, custom ransack scopes, and scope" do
+    travel_to "2024-01-01"
+    members(:bob).update!(city: "Lausanne")
+    MembershipsBasketComplement.create!(
+      membership: memberships(:bob),
+      basket_complement: basket_complements(:bread),
+      quantity: 1,
+      price: 4)
+    login admins(:super)
+
+    filter_q = {
+      member_city_eq: "Lausanne",
+      with_memberships_basket_complement: basket_complements(:bread).id
+    }
+    assert_enqueued_jobs 1, only: MembershipRenewalJob do
+      post renew_all_memberships_path, params: {
+        year: 2024,
+        scope: "trial",
+        q: filter_q
+      }
+    end
+    perform_enqueued_jobs
+
+    assert_redirected_to memberships_path(scope: "trial", q: filter_q)
+    assert memberships(:bob).reload.renewed?
+    assert_not memberships(:jane).reload.renewed?
+    assert_not memberships(:anna).reload.renewed?
+  end
+
+  test "renew_all preserves filters in redirect on missing deliveries alert" do
+    travel_to "2024-01-01"
+    membership = assign_depot_without_renewal_year_deliveries!(memberships(:jane))
+    login admins(:super)
+
+    post renew_all_memberships_path, params: {
+      year: 2024,
+      scope: "all",
+      q: { depot_id_eq: membership.depot_id }
+    }
+
+    assert_redirected_to memberships_path(scope: "all", q: { depot_id_eq: membership.depot_id })
+    assert_equal missing_depot_deliveries_message(membership), flash[:alert]
+  end
+
+  test "renewal bulk actions handle invalid and unexpected params safely" do
+    travel_to "2024-01-01"
+    mail_templates(:membership_renewal).update!(active: true)
+    login admins(:super)
+
+    post open_renewal_all_memberships_path, params: {
+      year: 2024,
+      scope: "bogus",
+      q: "not_a_hash",
+      unexpected: "value"
+    }
+
+    assert_redirected_to memberships_path
+
+    home_id = depots(:home).id
+    assert_enqueued_jobs 1, only: MembershipRenewalJob do
+      post renew_all_memberships_path, params: {
+        year: 2024,
+        scope: "all",
+        q: { unknown_attribute_eq: "foo", depot_id_eq: home_id }
+      }
+    end
+    perform_enqueued_jobs
+
+    assert memberships(:bob).reload.renewed?
+    assert_not memberships(:jane).reload.renewed?
+  end
+
   test "edit blanks included absences annually when it matches the cycle default" do
     travel_to "2024-05-01"
     cycle = delivery_cycles(:thursdays)

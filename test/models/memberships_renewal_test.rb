@@ -200,4 +200,34 @@ class MembershipsRenewalTest < ActiveSupport::TestCase
     assert memberships(:bob).reload.renewal_opened_at
     assert memberships(:anna).reload.renewal_opened_at
   end
+
+  test "scopes counts, open_all!, and renew_all! to the provided memberships relation" do
+    mail_templates(:membership_renewal).update!(active: true)
+    bakery = depots(:bakery)
+    scoped = Membership.where(depot: bakery)
+    renewal = MembershipsRenewal.new(2024, scoped)
+
+    assert_equal [ memberships(:jane).id, memberships(:anna).id ].sort, renewal.openable.pluck(:id).sort
+    assert_equal 2, renewal.openable_count
+    assert_equal 2, renewal.renewable_count
+    assert_equal 0, renewal.renewed_count
+
+    assert_enqueued_jobs 2, only: MembershipOpenRenewalJob do
+      renewal.open_all!
+    end
+    perform_enqueued_jobs
+
+    assert memberships(:jane).reload.renewal_opened_at
+    assert memberships(:anna).reload.renewal_opened_at
+    assert_nil memberships(:bob).reload.renewal_opened_at
+
+    assert_enqueued_jobs 2, only: MembershipRenewalJob do
+      MembershipsRenewal.new(2024, scoped).renew_all!
+    end
+    perform_enqueued_jobs
+
+    assert memberships(:jane).reload.renewed?
+    assert memberships(:anna).reload.renewed?
+    assert_not memberships(:bob).reload.renewed?
+  end
 end

@@ -208,34 +208,44 @@ ActiveAdmin.register Membership do
   sidebar :renewal, only: :index do
     side_panel t(".renewal"), action: handbook_icon_link("membership_renewal") do
       fy_year = params.dig(:q, :during_year).presence&.to_i || Current.fy_year
-      renewal = MembershipsRenewal.new(fy_year)
+      renewal = MembershipsRenewal.new(fy_year, memberships_for_sidebar(collection))
       if !renewal.future_deliveries?
         div t(".no_next_year_deliveries_html",
           fiscal_year: renewal.next_fy.to_s,
           new_delivery_path: new_delivery_path)
       else
+        filter_params = renewal_filter_params
+        end_of_year = renewal.fy.end_of_year
+        base_q = (filter_params["q"] || {}).dup
+        if base_q["renewal_state_eq"] == "renewal_canceled" &&
+            base_q["ended_on_gteq"] == end_of_year.to_s &&
+            base_q["ended_on_lteq"] == end_of_year.to_s
+          base_q.delete("ended_on_gteq")
+          base_q.delete("ended_on_lteq")
+        end
+        scope_param = filter_params["scope"]
+
         div class: "stack" do
           ul do
             li do
-              link_to collection_path(scope: :all, q: { renewal_state_eq: :renewal_pending, during_year: renewal.fy_year }) do
+              link_to collection_path(scope: scope_param, q: base_q.merge(renewal_state_eq: :renewal_pending, during_year: renewal.fy_year)) do
                 number_line t(".openable_renewals"), renewal.openable_count
               end
             end
             if MailTemplate.active_template(:membership_renewal)
               li do
-                link_to collection_path(scope: :all, q: { renewal_state_eq: :renewal_opened, during_year: renewal.fy_year }) do
+                link_to collection_path(scope: scope_param, q: base_q.merge(renewal_state_eq: :renewal_opened, during_year: renewal.fy_year)) do
                   number_line t(".opened_renewals"), renewal.opened_count
                 end
               end
             end
             li do
-              link_to collection_path(scope: :all, q: { renewal_state_eq: :renewed, during_year: renewal.fy_year }) do
+              link_to collection_path(scope: scope_param, q: base_q.merge(renewal_state_eq: :renewed, during_year: renewal.fy_year)) do
                 number_line t(".renewed_renewals"), renewal.renewed_count
               end
             end
             li do
-              end_of_year = renewal.fy.end_of_year
-              link_to collection_path(scope: :all, q: { renewal_state_eq: :renewal_canceled, during_year: renewal.fy_year, ended_on_gteq: end_of_year, ended_on_lteq: end_of_year }) do
+              link_to collection_path(scope: scope_param, q: base_q.merge(renewal_state_eq: :renewal_canceled, during_year: renewal.fy_year, ended_on_gteq: end_of_year, ended_on_lteq: end_of_year)) do
                 number_line t(".canceled_renewals"), renewal.canceled_count
               end
             end
@@ -250,13 +260,14 @@ ActiveAdmin.register Membership do
                 icon("send-horizontal", class: "icon-4") + t(".opening")
               end
             else
+              action_params = filter_params.merge(year: renewal.fy_year)
               div class: "stack is-tight" do
                 if renewal.fy == Current.fiscal_year && authorized?(:open_renewal_all, Membership) && MailTemplate.active_template(:membership_renewal)
                   if renewal.openable_count.positive?
                     div do
                       panel_button t(".open_renewal_all_action", count: renewal.openable_count), open_renewal_all_memberships_path,
                         icon: "send-horizontal",
-                        params: { year: renewal.fy_year },
+                        params: action_params,
                         form: { class: "cluster is-center", data: { disable_with_value: t(".opening") } },
                         data: { confirm: t(".open_renewal_all_confirm", count: renewal.openable_count) }
                     end
@@ -272,7 +283,7 @@ ActiveAdmin.register Membership do
                     panel_button t(".renew_all_action", count: renewal.renewable_count), renew_all_memberships_path,
                       icon: "refresh-cw",
                       class: "btn btn-sm btn-light",
-                      params: { year: renewal.fy_year },
+                      params: action_params,
                       form: { class: "cluster is-center", data: { disable_with_value: t(".renewing") } },
                       data: { confirm: confirm }
                   end
@@ -288,19 +299,19 @@ ActiveAdmin.register Membership do
   collection_action :renew_all, method: :post do
     authorize!(:renew_all, Membership)
     year = params.require(:year).to_i
-    MembershipsRenewal.new(year).renew_all!
-    redirect_to collection_path, notice: t("active_admin.flash.renew_notice")
+    MembershipsRenewal.new(year, renewal_memberships).renew_all!
+    redirect_to collection_path(renewal_filter_params), notice: t("active_admin.flash.renew_notice")
   rescue MembershipRenewal::MissingDeliveriesError => e
-    redirect_to collection_path, alert: e.message
+    redirect_to collection_path(renewal_filter_params), alert: e.message
   end
 
   collection_action :open_renewal_all, method: :post do
     authorize!(:open_renewal_all, Membership)
     year = params.require(:year).to_i
-    MembershipsRenewal.new(year).open_all!
-    redirect_to collection_path, notice: t("active_admin.flash.open_renewals_notice")
+    MembershipsRenewal.new(year, renewal_memberships).open_all!
+    redirect_to collection_path(renewal_filter_params), notice: t("active_admin.flash.open_renewals_notice")
   rescue MembershipRenewal::MissingDeliveriesError => e
-    redirect_to collection_path, alert: e.message
+    redirect_to collection_path(renewal_filter_params), alert: e.message
   end
 
   csv do
@@ -1217,6 +1228,8 @@ ActiveAdmin.register Membership do
     include ApplicationHelper
     include TranslatedCSVFilename
 
+    helper_method :renewal_filter_params
+
     before_action :ignore_price_reduction_params, only: %i[create update]
 
     def create
@@ -1264,7 +1277,23 @@ ActiveAdmin.register Membership do
     end
 
     def apply_filtering(chain)
+      params.delete(:q) unless params[:q].is_a?(ActionController::Parameters) || params[:q].is_a?(Hash)
       super(chain).distinct
+    end
+
+    def renewal_memberships
+      helpers.memberships_for_sidebar(
+        find_collection(only: %i[authorization_scope filtering scoping]))
+    end
+
+    def renewal_filter_params
+      permitted = params.permit(:scope, q: {}).to_h
+      permitted["q"] = permitted["q"].compact_blank if permitted["q"].is_a?(Hash)
+      permitted.compact_blank!
+      if permitted["scope"].present? && !active_admin_config.get_scope_by_id(permitted["scope"])
+        permitted.delete("scope")
+      end
+      permitted
     end
 
     def apply_sorting(chain)
