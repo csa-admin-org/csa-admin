@@ -52,6 +52,38 @@ class Demo::SeederCleanupTest < ActiveSupport::TestCase
     assert Shop::Product.exists?(shop_products(:bread).id)
   end
 
+  test "transactional cleanup deletes billing snapshots and purges their files" do
+    Current.org.logo.attach(
+      io: file_fixture("logo-valid.png").open,
+      filename: "logo.png",
+      content_type: "image/png")
+    snapshot = Billing::Snapshot.create!(
+      file: {
+        io: StringIO.new("xlsx"),
+        filename: "billing.xlsx",
+        content_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      })
+    attachment_id = snapshot.file_attachment.id
+    ActiveStorage::Attachment
+      .where.not(id: [ attachment_id, Current.org.logo_attachment.id ])
+      .delete_all
+
+    connection = ActiveRecord::Base.connection
+    connection.execute("PRAGMA defer_foreign_keys = ON")
+    Tenant.stub(:demo?, true) do
+      Tenant.stub(:demo_language, "en") do
+        Tenant.stub(:admin_host, "admin.csa-admin.org") do
+          Demo::Seeder.new.send(:clear_transactional_data!)
+        end
+      end
+    end
+
+    assert_not Billing::Snapshot.exists?(snapshot.id)
+    assert_not ActiveStorage::Attachment.exists?(attachment_id)
+  ensure
+    connection&.execute("PRAGMA defer_foreign_keys = OFF")
+  end
+
   private
 
   def create_demo_admin(email, created_at:)

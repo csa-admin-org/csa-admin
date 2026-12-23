@@ -1383,5 +1383,6 @@
 .admin-billing-snapshots-list {
   display: flex;
   flex-direction: column;
-  row-gap: 0.25rem;
+  align-items: flex-end;
+  row-gap: 0.375rem;
 }

@@ -5,6 +5,8 @@ class BillingSnapshotsController < ApplicationController
 
   def show
     @snapshot = Billing::Snapshot.find(params[:id])
+    return head :not_found unless @snapshot.file.attached?
+
     redirect_to url_for(@snapshot.file)
   end
 end

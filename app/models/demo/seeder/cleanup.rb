@@ -72,6 +72,7 @@ module Demo::Seeder::Cleanup
     Payment.delete_all
     InvoiceItem.delete_all
     Invoice.delete_all
+    ::Billing::Snapshot.delete_all
     BasketsBasketComplement.delete_all
     Basket.delete_all
     SEPAMandate.delete_all

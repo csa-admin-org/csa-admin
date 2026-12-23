@@ -125,7 +125,7 @@ module DashboardHelper
   end
 
   def billing_panel_action
-    latest_snapshots = Billing::Snapshot.order(created_at: :desc).first(4)
+    latest_snapshots = Billing::Snapshot.joins(:file_attachment).order(created_at: :desc).first(4)
     snapshots =
       if latest_snapshots.any?
         content_tag(:div, class: "admin-billing-snapshots", data: { controller: "tooltip", "tooltip-dismissible-value" => true, "tooltip-placement-value" => "bottom-end" }) {
@@ -156,11 +156,14 @@ module DashboardHelper
             content_tag(:div, class: "admin-billing-snapshots-title") {
               t(".quarterly_snapshots")
             } + content_tag(:ul, class: "admin-billing-snapshots-list") do
-              latest_snapshots.map do |s|
-                content_tag :li, class: "tabular-nums" do
-                  link_to l(s.created_at.to_date, format: :number), billing_snapshot_path(s), data: { turbo: false }
+              safe_join(latest_snapshots.map { |s|
+                content_tag(:li, class: "tabular-nums") do
+                  link_to(billing_snapshot_path(s), class: "export-link", data: { turbo: false }) do
+                    icon("file-down", class: "export-link-icon") +
+                      content_tag(:span, l(s.created_at.to_date, format: :number), class: "export-link-label")
+                  end
                 end
-              end.join.html_safe
+              })
             end
           end
         }

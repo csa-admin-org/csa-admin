@@ -338,13 +338,51 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "names the billing snapshots menu" do
     login admins(:super)
-    Billing::Snapshot.create!
+    snapshot = Billing::Snapshot.create!(
+      file: {
+        io: StringIO.new("xlsx"),
+        filename: "billing.xlsx",
+        content_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      })
 
     get root_path
 
     label = I18n.t("active_admin.page.index.quarterly_snapshots")
     assert_select "button#billing-snapshots-button[type=button][aria-expanded=false][aria-controls=billing-snapshots-menu][aria-haspopup=dialog][aria-label=?]", label
     assert_select "#billing-snapshots-menu[role=dialog][aria-modal=false][aria-labelledby=billing-snapshots-button]"
+    assert_select "#billing-snapshots-menu ul.admin-billing-snapshots-list li a.export-link[href=?][data-turbo=false]", billing_snapshot_path(snapshot) do |links|
+      assert_select links.first, "svg.export-link-icon"
+      assert_select links.first, "span.export-link-label", text: I18n.l(snapshot.created_at.to_date, format: :number)
+    end
+  end
+
+  test "excludes billing snapshots without an attached file from the dashboard menu" do
+    login admins(:super)
+    orphaned = Billing::Snapshot.create!(created_at: 1.day.ago)
+    attached = Billing::Snapshot.create!(
+      created_at: 2.days.ago,
+      file: {
+        io: StringIO.new("xlsx"),
+        filename: "billing.xlsx",
+        content_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      })
+
+    get root_path
+
+    assert_response :success
+    assert_select "#billing-snapshots-menu a[href=?]", billing_snapshot_path(attached)
+    assert_select "#billing-snapshots-menu a[href=?]", billing_snapshot_path(orphaned), count: 0
+  end
+
+  test "hides the billing snapshots menu when only snapshots without files exist" do
+    login admins(:super)
+    Billing::Snapshot.create!
+
+    get root_path
+
+    assert_response :success
+    assert_select "#billing-snapshots-button", count: 0
+    assert_select "#billing-snapshots-menu", count: 0
   end
 
   test "renders zero counts, stacked basket size headers, and unified export links" do
