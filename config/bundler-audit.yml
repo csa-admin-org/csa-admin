@@ -2,4 +2,6 @@
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
 
 ignore:
-  - CVE-THAT-DOES-NOT-APPLY
+  # css_parser 3.6.0 (via premailer) only parses our own mail CSS, so DoS risk is low.
+  # Remove once css_parser releases the fix from https://github.com/premailer/css_parser/pull/201.
+  - CVE-2026-152881
