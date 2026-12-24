@@ -3,6 +3,7 @@ name: Security
 on:
   schedule:
     - cron: "00 8 * * 5"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
