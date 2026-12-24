@@ -41,8 +41,10 @@ def update_github_actions!(cooldown)
   # Ruby cooldown even if .github/arbitre.yaml changes.
   # Call `arbitre` directly because bin/arbitre prepends --shellcheck, which
   # cannot be combined with subcommands.
+  # --min-severity warn hides the info-level update-held notes for releases
+  # still inside the cooldown.
   system! "mise", "install", "arbitre"
-  system! "mise", "exec", "--", "arbitre", "update", "--apply", "--min-age", cooldown
+  system! "mise", "exec", "--", "arbitre", "update", "--apply", "--min-age", cooldown, "--min-severity", "warn"
 end
 
 def sync_dockerfile_ruby!
@@ -235,11 +237,10 @@ FileUtils.chdir APP_ROOT do
   # Update local toolchains and dependency lockfiles.
   # Review the diff afterward — this is intentionally non-conservative.
 
-  puts "== Updating mise =="
-  system! "mise", "self-update", "-y"
-
-  puts "\n== Upgrading mise tools =="
-  system! "mise", "upgrade", "--bump"
+  # mise itself and the global tools are upgraded by the weekly setup check,
+  # so only this project's own mise.toml tools are upgraded here.
+  puts "== Upgrading project mise tools =="
+  system! "mise", "upgrade", "--bump", "--no-global"
 
   cooldown = gemfile_cooldown
   puts "\n== Updating GitHub Actions (cooldown: #{cooldown} days) =="
