@@ -227,7 +227,7 @@ GEM
     cruise (0.3.1-arm64-darwin)
     cruise (0.3.1-x86_64-linux-gnu)
     cruise (0.3.1-x86_64-linux-musl)
-    css_parser (3.6.0)
+    css_parser (3.8.0)
       addressable
       base64
       ssrf_filter (~> 1.5)
@@ -857,7 +857,7 @@ CHECKSUMS
   cruise (0.3.1-arm64-darwin) sha256=e1558db5de3fe416d5058e8330fae338e696d4434a3375e3e393a5581021bcb4
   cruise (0.3.1-x86_64-linux-gnu) sha256=9907dc9e00dd30fa21dd94696fd2d4e406e594df33dc1ceea24ab623cab3bdf7
   cruise (0.3.1-x86_64-linux-musl) sha256=bf4f302cee29fdde8261b1bbd5def6a3faedb1c816929e8d4d33ee12b401f45d
-  css_parser (3.6.0) sha256=df31b784984bd4bf0b7a699464ff20afef34484381e2399981c3fbc0ed7971f6
+  css_parser (3.8.0) sha256=d36b37a4c2124425691c89f0344a540d48f1f02b7dd7870ea453499027c990a9
   csv (3.3.9) sha256=47e18b181c09dcff6e2dfb161fefffcfa0c595883d417106f9e474f5e87d8ca7
   date (3.7.1) sha256=43ee12d968755d823e88b146f226e4d82895988d213aeb3bba7b2583b5e9ded7
   date_validator (0.12.0) sha256=68c9834da240347b9c17441c553a183572508617ebfbe8c020020f3192ce3058
