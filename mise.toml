@@ -8,8 +8,8 @@ arbitre = "latest"
 osv-scanner = "latest"
 shellcheck = "latest"
 
-# Dev server on demand (pitchfork): opening https://csa-admin.dev.thibaud.gg, or
-# https://<worktree>.csa-admin.dev.thibaud.gg in a linked worktree, starts it.
+# Dev server on demand (pitchfork): opening https://csa-admin.<proxy tld>, or
+# https://<worktree>.csa-admin.<proxy tld> in a linked worktree, starts it.
 # Needs `experimental = true`; `bin/dev` works without it.
 [daemons_settings]
 namespace = "csa-admin"

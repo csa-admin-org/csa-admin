@@ -97,8 +97,8 @@ module Tenant
   end
 
   # Development URL of this checkout behind a local proxy (see mise.toml), e.g.
-  # https://fix.csa-admin.dev.thibaud.gg. Tenant hosts are subdomains of it:
-  # admin.example.ch is served at admin.example.fix.csa-admin.dev.thibaud.gg.
+  # https://fix.csa-admin.localhost. Tenant hosts are subdomains of it:
+  # admin.example.ch is served at admin.example.fix.csa-admin.localhost.
   # Nil when bin/dev runs on its own, on plain localhost.
   def dev_origin
     return unless Rails.env.development?

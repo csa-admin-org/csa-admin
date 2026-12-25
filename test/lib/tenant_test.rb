@@ -153,15 +153,15 @@ class TenantTest < ActiveSupport::TestCase
 
   test "local_url_options nest tenant hosts under DEV_ORIGIN in development" do
     with_rails_env("development") do
-      with_env("DEV_ORIGIN" => "https://fix.csa-admin.dev.thibaud.gg") do
+      with_env("DEV_ORIGIN" => "https://fix.csa-admin.localhost") do
         assert_equal(
-          { protocol: "https", host: "membres.example.fix.csa-admin.dev.thibaud.gg" },
+          { protocol: "https", host: "membres.example.fix.csa-admin.localhost" },
           Tenant.local_url_options("membres.example.ch", port: 443))
-        assert_equal "https://membres.example.fix.csa-admin.dev.thibaud.gg",
+        assert_equal "https://membres.example.fix.csa-admin.localhost",
           Tenant.local_url("membres.example.ch")
       end
-      with_env("DEV_ORIGIN" => "https://csa-admin.dev.thibaud.gg:8443") do
-        assert_equal "https://membres.example.csa-admin.dev.thibaud.gg:8443",
+      with_env("DEV_ORIGIN" => "https://csa-admin.localhost:8443") do
+        assert_equal "https://membres.example.csa-admin.localhost:8443",
           Tenant.local_url("membres.example.ch")
       end
     end
@@ -174,13 +174,13 @@ class TenantTest < ActiveSupport::TestCase
     }
 
     with_rails_env("development") do
-      with_env("DEV_ORIGIN" => "https://fix.csa-admin.dev.thibaud.gg") do
+      with_env("DEV_ORIGIN" => "https://fix.csa-admin.localhost") do
         Tenant.stub(:config, config) do
           Tenant.instance_variable_set(:@hosts, nil)
-          assert_equal "acme", Tenant.find_by(host: "admin.acme.fix.csa-admin.dev.thibaud.gg")
-          assert_equal "acme", Tenant.find_by(host: "membres.acme.fix.csa-admin.dev.thibaud.gg")
-          assert_equal "demo", Tenant.find_by(host: "admin.csa-admin.fix.csa-admin.dev.thibaud.gg")
-          assert_nil Tenant.find_by(host: "admin.other.fix.csa-admin.dev.thibaud.gg")
+          assert_equal "acme", Tenant.find_by(host: "admin.acme.fix.csa-admin.localhost")
+          assert_equal "acme", Tenant.find_by(host: "membres.acme.fix.csa-admin.localhost")
+          assert_equal "demo", Tenant.find_by(host: "admin.csa-admin.fix.csa-admin.localhost")
+          assert_nil Tenant.find_by(host: "admin.other.fix.csa-admin.localhost")
         end
       end
     end
@@ -189,7 +189,7 @@ class TenantTest < ActiveSupport::TestCase
   end
 
   test "dev_origin is ignored outside development" do
-    with_env("DEV_ORIGIN" => "https://fix.csa-admin.dev.thibaud.gg") do
+    with_env("DEV_ORIGIN" => "https://fix.csa-admin.localhost") do
       assert_nil Tenant.dev_origin
     end
   end

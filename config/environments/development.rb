@@ -8,7 +8,7 @@ Rails.application.configure do
   config.hosts << /.*\.localhost/
 
   # Behind the local proxy, tenant hosts are nested under this checkout's host
-  # (admin.example.fix.csa-admin.dev.thibaud.gg), so the TLD part is longer.
+  # (admin.example.fix.csa-admin.localhost), so the TLD part is longer.
   if ENV["DEV_ORIGIN"].present?
     origin_host = URI(ENV["DEV_ORIGIN"]).host
     config.hosts.push(origin_host, /.*\.#{Regexp.escape(origin_host)}/)
