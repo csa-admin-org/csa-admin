@@ -8,9 +8,14 @@ module Tenant
     # TLD, so cdn.csa-admin.test and the apex csa-admin.test both match
     # demo-en's admin host. LogosController then cannot switch to the path tenant.
     APP_SUBDOMAINS = %w[query inbound mc cdn].freeze
-    # Bare hosts for the Mission Control launcher under bin/dev
-    # (DEV_ORIGIN=localhost) — shared with routes and mc_launcher_url.
-    DEV_LAUNCHER_HOSTS = %w[127.0.0.1 localhost].freeze
+
+    # Hosts of the Mission Control launcher in development: bin/dev on its own,
+    # or the checkout's own host and its mc subdomain behind the local proxy.
+    # Shared with routes.
+    def self.dev_launcher_hosts
+      origin = Tenant.dev_origin&.host
+      [ "127.0.0.1", "localhost", *([ origin, "mc.#{origin}" ] if origin) ]
+    end
 
     def initialize(app)
       @app = app
@@ -58,7 +63,7 @@ module Tenant
     end
 
     def development_launcher?(request)
-      Rails.env.development? && DEV_LAUNCHER_HOSTS.include?(request.host)
+      Rails.env.development? && self.class.dev_launcher_hosts.include?(request.host)
     end
 
     def app_domain?(host)

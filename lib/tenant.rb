@@ -89,11 +89,21 @@ module Tenant
     parsed = PublicSuffix.parse(host)
     labels = [ parsed.trd, parsed.sld ].compact.join(".")
 
-    if ENV["DEV_ORIGIN"] == "localhost"
-      { protocol: "http", host: "#{labels}.localhost", port: port || ENV.fetch("PORT", "3000") }
+    if origin = dev_origin
+      { protocol: origin.scheme, host: "#{labels}.#{origin.host}", port: (origin.port unless origin.port == origin.default_port) }.compact
     else
-      { protocol: "https", host: "#{labels}.test" }
+      { protocol: "http", host: "#{labels}.localhost", port: port || ENV.fetch("PORT", "3000") }
     end
+  end
+
+  # Development URL of this checkout behind a local proxy (see mise.toml), e.g.
+  # https://fix.csa-admin.dev.thibaud.gg. Tenant hosts are subdomains of it:
+  # admin.example.ch is served at admin.example.fix.csa-admin.dev.thibaud.gg.
+  # Nil when bin/dev runs on its own, on plain localhost.
+  def dev_origin
+    return unless Rails.env.development?
+
+    URI.parse(ENV["DEV_ORIGIN"]) if ENV["DEV_ORIGIN"].present?
   end
 
   # Config-only rows for the Mission Control launcher (no tenant DB).
@@ -267,6 +277,7 @@ module Tenant
   end
 
   def relevant_host(host)
+    host = host.sub(/\.#{Regexp.escape(dev_origin.host)}\z/, ".localhost") if host && dev_origin
     host = PublicSuffix.parse(host)
     # Ignore tld locally
     Rails.env.local? ? host.sld : host.to_s

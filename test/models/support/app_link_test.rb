@@ -30,10 +30,12 @@ class Support::AppLinkTest < ActiveSupport::TestCase
 
   test "rewrites a production admin host to the local host" do
     with_rails_env("development") do
-      link = rewrite_link(%(<a href="#{production_orders_url}">#{production_orders_url}</a>))
+      with_env("DEV_ORIGIN" => "https://csa-admin.dev.thibaud.gg") do
+        link = rewrite_link(%(<a href="#{production_orders_url}">#{production_orders_url}</a>))
 
-      assert_equal "https://admin.acme.test/shop_orders", link["href"]
-      assert_equal "Orders", link.text
+        assert_equal "https://admin.acme.csa-admin.dev.thibaud.gg/shop_orders", link["href"]
+        assert_equal "Orders", link.text
+      end
     end
   end
 
@@ -72,12 +74,14 @@ class Support::AppLinkTest < ActiveSupport::TestCase
 
   test "rewrites a production members host without compacting" do
     with_rails_env("development") do
-      url = "https://members.acme.ch/absences"
-      link = rewrite_link(%(<a href="#{url}">#{url}</a>))
+      with_env("DEV_ORIGIN" => "https://csa-admin.dev.thibaud.gg") do
+        url = "https://members.acme.ch/absences"
+        link = rewrite_link(%(<a href="#{url}">#{url}</a>))
 
-      assert_equal url, link.text
-      assert_equal "https://members.acme.test/absences", link["href"]
-      assert_not_includes link["class"].to_s, "support-app-link"
+        assert_equal url, link.text
+        assert_equal "https://members.acme.csa-admin.dev.thibaud.gg/absences", link["href"]
+        assert_not_includes link["class"].to_s, "support-app-link"
+      end
     end
   end
 

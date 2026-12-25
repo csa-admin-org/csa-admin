@@ -176,9 +176,11 @@ module ApplicationHelper
 
   # Ultra-admin jump to the Mission Control tenant launcher (cross-host).
   def mc_launcher_url
-    if Rails.env.development? && ENV["DEV_ORIGIN"] == "localhost"
+    if origin = Tenant.dev_origin
+      "#{origin.scheme}://mc.#{origin.host}#{":#{origin.port}" unless origin.port == origin.default_port}/"
+    elsif Rails.env.development?
       host =
-        if respond_to?(:request) && Tenant::Middleware::DEV_LAUNCHER_HOSTS.include?(request.host)
+        if respond_to?(:request) && Tenant::Middleware.dev_launcher_hosts.include?(request.host)
           request.host
         else
           "localhost"

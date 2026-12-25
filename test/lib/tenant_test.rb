@@ -151,19 +151,52 @@ class TenantTest < ActiveSupport::TestCase
       Tenant.local_url_options("members.acme.test"))
   end
 
-  test "local_url_options use .test in development" do
+  test "local_url_options nest tenant hosts under DEV_ORIGIN in development" do
     with_rails_env("development") do
-      assert_equal(
-        { protocol: "https", host: "membres.example.test" },
-        Tenant.local_url_options("membres.example.ch"))
-      assert_equal "https://membres.example.test",
-        Tenant.local_url("membres.example.ch")
+      with_env("DEV_ORIGIN" => "https://fix.csa-admin.dev.thibaud.gg") do
+        assert_equal(
+          { protocol: "https", host: "membres.example.fix.csa-admin.dev.thibaud.gg" },
+          Tenant.local_url_options("membres.example.ch", port: 443))
+        assert_equal "https://membres.example.fix.csa-admin.dev.thibaud.gg",
+          Tenant.local_url("membres.example.ch")
+      end
+      with_env("DEV_ORIGIN" => "https://csa-admin.dev.thibaud.gg:8443") do
+        assert_equal "https://membres.example.csa-admin.dev.thibaud.gg:8443",
+          Tenant.local_url("membres.example.ch")
+      end
     end
   end
 
-  test "local_url_options use localhost when DEV_ORIGIN is localhost" do
+  test "find_by matches tenant hosts nested under DEV_ORIGIN" do
+    config = {
+      "acme" => { "admin_host" => "admin.acme.ch", "members_host" => "membres.acme.ch" },
+      "demo" => { "admin_host" => "admin.csa-admin.org", "members_host" => "members.csa-admin.org" }
+    }
+
     with_rails_env("development") do
-      with_env("DEV_ORIGIN" => "localhost", "PORT" => "3001") do
+      with_env("DEV_ORIGIN" => "https://fix.csa-admin.dev.thibaud.gg") do
+        Tenant.stub(:config, config) do
+          Tenant.instance_variable_set(:@hosts, nil)
+          assert_equal "acme", Tenant.find_by(host: "admin.acme.fix.csa-admin.dev.thibaud.gg")
+          assert_equal "acme", Tenant.find_by(host: "membres.acme.fix.csa-admin.dev.thibaud.gg")
+          assert_equal "demo", Tenant.find_by(host: "admin.csa-admin.fix.csa-admin.dev.thibaud.gg")
+          assert_nil Tenant.find_by(host: "admin.other.fix.csa-admin.dev.thibaud.gg")
+        end
+      end
+    end
+  ensure
+    Tenant.instance_variable_set(:@hosts, nil)
+  end
+
+  test "dev_origin is ignored outside development" do
+    with_env("DEV_ORIGIN" => "https://fix.csa-admin.dev.thibaud.gg") do
+      assert_nil Tenant.dev_origin
+    end
+  end
+
+  test "local_url_options use plain localhost without DEV_ORIGIN" do
+    with_rails_env("development") do
+      with_env("PORT" => "3001") do
         assert_equal(
           { protocol: "http", host: "membres.example.localhost", port: "3001" },
           Tenant.local_url_options("membres.example.ch"))
@@ -192,7 +225,7 @@ class TenantTest < ActiveSupport::TestCase
 
   test "launcher_tenant uses explicit port for localhost portal urls" do
     with_rails_env("development") do
-      with_env("DEV_ORIGIN" => "localhost", "PORT" => "3000") do
+      with_env("PORT" => "3000") do
         entry = Tenant.launcher_tenant("acme", port: 54321)
 
         assert_equal "http://admin.acme.localhost:54321", entry[:admin_url]

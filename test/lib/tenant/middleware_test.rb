@@ -92,7 +92,7 @@ class Tenant::MiddlewareTest < ActiveSupport::TestCase
     })
 
     Rails.stub(:env, ActiveSupport::StringInquirer.new("development")) do
-      Tenant::Middleware::DEV_LAUNCHER_HOSTS.each do |host|
+      Tenant::Middleware.dev_launcher_hosts.each do |host|
         response = app.call(Rack::MockRequest.env_for("http://#{host}/"))
 
         assert_equal 200, response.first, host

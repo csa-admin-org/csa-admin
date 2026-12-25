@@ -73,9 +73,7 @@ module Support
     end
 
     def admin?
-      PublicSuffix.parse(@uri.host).trd == "admin"
-    rescue PublicSuffix::Error
-      false
+      @uri.host.to_s.start_with?("admin.")
     end
 
     def local_href

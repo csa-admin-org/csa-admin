@@ -89,6 +89,7 @@ Useful commands:
 
 - Bootstrap / refresh the local environment: `mise bootstrap` or `bin/setup --skip-server`
 - Start the app (and the local Hot Cell process): `bin/dev` (`http://admin.<sld>.localhost:3000`)
+- Or let [mise daemons](https://mise.jdx.dev/daemons.html) start it on demand at `https://csa-admin.dev.thibaud.gg` (`https://<worktree>.csa-admin.dev.thibaud.gg` in a worktree): install pitchfork, set `experimental = true` in your mise settings, point its proxy at `dev.thibaud.gg` (tailnet-only DNS, see dotfiles), then `mise daemons register`
 - Upgrade toolchains and dependency lockfiles (`mise run upgrade` / `bin/upgrade`; also syncs Ruby/Herb pins)
 - Run all tests: `bin/rails test:all`
 - Run final validation (setup, style, security, tests, seeds): `bin/ci`

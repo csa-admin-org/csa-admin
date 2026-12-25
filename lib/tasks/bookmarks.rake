@@ -18,8 +18,8 @@ task bookmarks: :environment do
       tenant: tenant,
       production_admin_url: Current.org.admin_url(mc_login: true),
       production_members_url: Current.org.members_url + "/new",
-      development_admin_url: Current.org.admin_url.gsub(/\.[a-z]+\z/, ".test"),
-      development_members_url: Current.org.members_url.gsub(/\.[a-z]+\z/, ".test") + "/new")
+      development_admin_url: Current.org.admin_url.sub(/\.[a-z]+\z/, ".csa-admin.dev.thibaud.gg"),
+      development_members_url: Current.org.members_url.sub(/\.[a-z]+\z/, ".csa-admin.dev.thibaud.gg") + "/new")
   end
 
   html = ERB.new(template).result(binding)

@@ -63,7 +63,12 @@ class ApplicationController < ActionController::Base
 
   def smart_login_path
     if params[:mc_login]
-      mc_login_url(Tenant.current, domain: Rails.app.creds.option(:app_domain))
+      domain = Rails.app.creds.option(:app_domain)
+      if Rails.env.development?
+        mc_login_url(Tenant.current, **Tenant.local_url_options("mc.#{domain}", port: request.port))
+      else
+        mc_login_url(Tenant.current, domain: domain)
+      end
     else
       login_path
     end

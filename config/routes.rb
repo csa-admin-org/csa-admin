@@ -12,8 +12,9 @@ Rails.application.routes.draw do
   end
 
   if Rails.env.development?
-    constraints(host: Tenant::Middleware::DEV_LAUNCHER_HOSTS) do
+    constraints(host: Tenant::Middleware.dev_launcher_hosts) do
       root to: "mission_control/tenants#index", as: :dev_launcher_root
+      mount MissionControl::Jobs::Engine, at: "/jobs", as: :dev_launcher_jobs
     end
   end
 

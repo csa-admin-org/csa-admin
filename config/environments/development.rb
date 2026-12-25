@@ -6,7 +6,14 @@ Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
   config.hosts << /.*\.localhost/
-  config.hosts << /.*\..*\.test/
+
+  # Behind the local proxy, tenant hosts are nested under this checkout's host
+  # (admin.example.fix.csa-admin.dev.thibaud.gg), so the TLD part is longer.
+  if ENV["DEV_ORIGIN"].present?
+    origin_host = URI(ENV["DEV_ORIGIN"]).host
+    config.hosts.push(origin_host, /.*\.#{Regexp.escape(origin_host)}/)
+    config.action_dispatch.tld_length = origin_host.count(".") + 1
+  end
 
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true

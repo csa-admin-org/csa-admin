@@ -1,4 +1,4 @@
-min_version = { hard = "2026.12.11" }
+min_version = { hard = "2026.12.17" }
 
 [tools]
 ruby = "4.0.10"
@@ -7,6 +7,19 @@ aube = "latest"
 arbitre = "latest"
 osv-scanner = "latest"
 shellcheck = "latest"
+
+# Dev server on demand (pitchfork): opening https://csa-admin.dev.thibaud.gg, or
+# https://<worktree>.csa-admin.dev.thibaud.gg in a linked worktree, starts it.
+# Needs `experimental = true`; `bin/dev` works without it.
+[daemons_settings]
+namespace = "csa-admin"
+
+[daemons.web]
+run = 'DEV_ORIGIN="$WEB_URL" exec bin/dev'
+port = { auto = true, base = 21000 }
+proxy = "@"
+proxy_host_header = "routed"
+ready_cmd = { run = "curl -fsS http://127.0.0.1:$WEB_PORT/up", timeout = "120s" }
 
 [tasks.bootstrap]
 description = "Install application dependencies and prepare databases"
