@@ -1,5 +1,8 @@
 min_version = { hard = "2026.12.17" }
 
+[settings]
+experimental = true
+
 [tools]
 ruby = "4.0.10"
 node = "latest"
@@ -7,6 +10,13 @@ aube = "latest"
 arbitre = "latest"
 osv-scanner = "latest"
 shellcheck = "latest"
+
+[deps.bundler]
+auto = true
+skip_if = "bundle check --dry-run"
+
+[deps.aube]
+auto = true
 
 # Dev server on demand (pitchfork): opening https://csa-admin.<proxy tld>, or
 # https://<worktree>.csa-admin.<proxy tld> in a linked worktree, starts it.
