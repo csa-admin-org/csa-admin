@@ -30,6 +30,7 @@ jobs:
       - name: Bootstrap
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
+          version: "2026.12.17"
           bootstrap: true
           cache_key: "{{default}}-${{ hashFiles('Gemfile.lock', 'hotcell/Gemfile.lock', 'aube-lock.yaml') }}"
 
@@ -99,6 +100,7 @@ jobs:
       - name: Bootstrap
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
+          version: "2026.12.17"
           bootstrap: true
           cache_key: "{{default}}-${{ hashFiles('Gemfile.lock', 'hotcell/Gemfile.lock', 'aube-lock.yaml') }}"
 
@@ -137,6 +139,7 @@ jobs:
       - name: Bootstrap
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
+          version: "2026.12.17"
           bootstrap: true
           cache_key: "{{default}}-${{ hashFiles('Gemfile.lock', 'hotcell/Gemfile.lock', 'aube-lock.yaml') }}"
 
