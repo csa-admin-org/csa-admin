@@ -8,6 +8,7 @@ class Newsletter
 
     include TranslatedAttributes
     include Auditable
+    include BlockSplitting
 
     attr_accessor :no_preview
 
@@ -69,7 +70,7 @@ class Newsletter
     end
 
     def self.create_from_legacy_contents!(titles:, contents:, feed_enabled: false)
-      specs, = Liquid::TemplateConverter.split_newsletter_blocks(contents)
+      specs, = split_blocks(contents)
       template = new(titles: titles, feed_enabled: feed_enabled)
       specs.each do |spec|
         attrs = {
