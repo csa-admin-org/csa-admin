@@ -41,10 +41,6 @@ class ActivityParticipationGroup
     @participations.map(&:id)
   end
 
-  def touch(*args)
-    @participations.each { |p| p.touch(*args) }
-  end
-
   def update_columns(attributes)
     @participations.each { |p| p.update_columns(attributes) }
   end

@@ -103,13 +103,4 @@ class Notification::AdminNewActivityParticipationTest < ActiveSupport::TestCase
     assert participation.reload.admins_notified_at?
     assert_empty queries.grep(/\AUPDATE "memberships"/)
   end
-
-  private
-
-  def capture_sql
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
-    queries
-  end
 end

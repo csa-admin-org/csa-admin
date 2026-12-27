@@ -692,16 +692,4 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
     assert_equal "[$CHF] #,##0.00;[$CHF] -#,##0.00", producers_sheet[total_row_index][1].number_format.format_code
     assert_equal "0%", producers_sheet[total_row_index][2].number_format.format_code
   end
-
-  private
-
-  def collect_sql_queries
-    queries = []
-    callback = ->(_name, _start, _finish, _id, payload) {
-      sql = payload[:sql]
-      queries << sql unless payload[:name] == "SCHEMA" || payload[:cached] || sql.match?(/\A(?:BEGIN|COMMIT|SAVEPOINT|RELEASE)/i)
-    }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
-    queries
-  end
 end

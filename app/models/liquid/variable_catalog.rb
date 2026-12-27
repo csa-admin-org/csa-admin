@@ -193,7 +193,6 @@ class Liquid::VariableCatalog
     }
   }.freeze
 
-  # Root context mapping per MailTemplate title.
   MAIL_TEMPLATE_ROOTS = {
     "member_validated" => {
       "member" => [ :object, :member ],
@@ -372,25 +371,20 @@ class Liquid::VariableCatalog
     @variables ||= collect_variables(@roots)
   end
 
-  # Variables suitable for `{{ ... }}` prose output prompts.
   def output_variables
     variables.select { |v|
       v.kind.in?(%i[scalar url rich_text]) && !v.path.in?(LEGACY_PATHS)
     }
   end
 
-  # Variables suitable for `{% if ... %}` / `{% for ... %}` tag prompts.
   def tag_variables
     variables.reject { |v| v.path.in?(LEGACY_PATHS) }
   end
 
-  # URL variables suitable for button/link pickers.
   def url_variables
     variables.select { |v| v.kind == :url }
   end
 
-  # Payload serialized into data attributes for client-side syntax validation
-  # and URL dropdowns.
   def to_editor_config
     {
       validPaths: valid_paths,

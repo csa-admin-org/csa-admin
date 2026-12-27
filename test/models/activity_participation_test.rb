@@ -260,13 +260,4 @@ class ActivityParticipationTest < ActiveSupport::TestCase
       participation.destroy!
     end
   end
-
-  private
-
-  def capture_sql
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
-    queries
-  end
 end

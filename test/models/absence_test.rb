@@ -271,13 +271,4 @@ class AbsenceTest < ActiveSupport::TestCase
       absence.update!(member: new_member)
     end
   end
-
-  private
-
-  def capture_sql
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
-    queries
-  end
 end

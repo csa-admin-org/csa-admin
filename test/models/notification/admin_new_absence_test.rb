@@ -169,13 +169,4 @@ class Notification::AdminNewAbsenceTest < ActiveSupport::TestCase
     assert_equal basket_updated_at, membership.baskets.maximum(:updated_at)
     assert_empty queries.grep(/\A(?:INSERT INTO|UPDATE|DELETE FROM) "(?:memberships|baskets|baskets_basket_complements)"/)
   end
-
-  private
-
-  def capture_sql
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
-    queries
-  end
 end

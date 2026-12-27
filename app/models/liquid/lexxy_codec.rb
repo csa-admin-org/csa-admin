@@ -33,8 +33,6 @@ module Liquid::LexxyCodec
       .strip
   end
 
-  # --- to_editor_html helpers ---
-
   def transform_liquid_blocks(source)
     tag_re = /\{%-?\s*(#{CUSTOM_BLOCKS.join("|")})(?:\s+(.*?))?\s*-?%\}/m
     result = +""
@@ -178,8 +176,6 @@ module Liquid::LexxyCodec
     result << html[pos..]
     result
   end
-
-  # --- from_editor_html helpers ---
 
   def convert_editor_blocks(html)
     # Process innermost custom elements first so nested blocks (if any) serialize cleanly.

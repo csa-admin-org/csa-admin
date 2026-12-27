@@ -124,20 +124,4 @@ class ActivityParticipationGroupTest < ActiveSupport::TestCase
     p2.update_columns(state: "rejected", rejected_at: Time.current, validated_at: nil)
     assert ActivityParticipationGroup.new([ p1, p2 ]).rejected?
   end
-
-  test "touch updates timestamps on all participations in the group" do
-    p1 = activity_participations(:john_harvest)
-    p2 = ActivityParticipation.create!(
-      member: members(:john),
-      activity: activities(:harvest_afternoon),
-      participants_count: 2)
-
-    group = ActivityParticipationGroup.new([ p1, p2 ])
-
-    freeze_time do
-      group.touch(:latest_reminder_sent_at)
-      assert_equal Time.current, p1.reload.latest_reminder_sent_at
-      assert_equal Time.current, p2.reload.latest_reminder_sent_at
-    end
-  end
 end

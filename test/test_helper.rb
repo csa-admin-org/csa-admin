@@ -62,6 +62,7 @@ module ActiveSupport
     include SessionsHelper
     include CapTestHelper
     include ShopHelper
+    include SqlHelper
 
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)

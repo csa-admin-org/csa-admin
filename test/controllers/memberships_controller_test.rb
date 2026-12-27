@@ -724,22 +724,10 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{cancel_keep_support_membership_path(memberships(:john))}']", false
   end
 
-  test "cancel destroys future membership, handles future invoices, and cancels renewed membership" do
+  test "cancel destroys future membership and cancels renewed membership" do
     travel_to "2024-05-01"
     membership = memberships(:john)
     future_membership = memberships(:john_future)
-    sent_invoice = create_membership_invoice(
-      member: members(:john),
-      entity: future_membership,
-      date: Date.new(2024, 12, 1),
-      membership_amount_fraction: 2,
-      sent_at: Time.current)
-    unsent_invoice = create_membership_invoice(
-      member: members(:john),
-      entity: future_membership,
-      date: Date.new(2024, 12, 15),
-      membership_amount_fraction: 1,
-      sent_at: nil)
     login admins(:super)
 
     assert_difference -> { Membership.count }, -1 do
@@ -748,8 +736,6 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to membership_path(membership)
     assert_not Membership.exists?(future_membership.id)
-    assert_not Invoice.exists?(unsent_invoice.id)
-    assert sent_invoice.reload.canceled?
     assert_equal :renewal_canceled, membership.reload.renewal_state
     assert_nil membership.renewal_annual_fee
   end

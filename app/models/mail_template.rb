@@ -98,8 +98,9 @@ class MailTemplate < ApplicationRecord
 
   translated_attributes :subject, required: true
   translated_rich_texts :content, required: true
+  liquidable_rich_text_contents
 
-  prepend(Module.new do
+  module DefaultContentFallback
     Rails.application.config.i18n.available_locales.each do |locale|
       define_method("content_#{locale}") do
         rich_text = public_send("rich_text_content_#{locale}")
@@ -112,19 +113,9 @@ class MailTemplate < ApplicationRecord
           super()
         end
       end
-
-      define_method("content_#{locale}=") do |str|
-        if str.is_a?(String)
-          normalized = normalize_content(str)
-          (@raw_contents ||= {})[locale.to_s] = normalized
-          super(normalized)
-        else
-          @raw_contents&.delete(locale.to_s)
-          super(str)
-        end
-      end
     end
-  end)
+  end
+  prepend DefaultContentFallback
   validates :title,
     presence: true,
     inclusion: { in: TITLES },
@@ -136,7 +127,7 @@ class MailTemplate < ApplicationRecord
   validates :delay_in_days,
     numericality: { only_integer: true, greater_than_or_equal_to: 1 },
     if: :positive_delay?
-  validate :subjects_must_be_valid, :contents_must_be_valid
+  validate :subjects_must_be_valid
 
   before_validation :set_delay_in_days, if: :delay?
   after_initialize :set_defaults
@@ -204,11 +195,6 @@ class MailTemplate < ApplicationRecord
 
   def liquid_data_preview
     @liquid_data_previews&.dig(I18n.locale.to_s)
-  end
-
-  def reload(*)
-    @raw_contents = nil
-    super
   end
 
   def to_param
@@ -345,12 +331,6 @@ class MailTemplate < ApplicationRecord
     "#{scope_name}_mailer".classify.constantize
   end
 
-  def normalize_content(str)
-    return "" if str.blank?
-
-    Liquid::LexxyCodec.from_editor_html(str)
-  end
-
   def active_by_default?
     title.in?(ACTIVE_BY_DEFAULT_TITLES)
   end
@@ -363,22 +343,6 @@ class MailTemplate < ApplicationRecord
 
   def subjects_must_be_valid
     validate_liquid(:subjects)
-  end
-
-  def contents_must_be_valid
-    validate_liquid(:contents)
-    validate_html(:contents)
-  end
-
-  def liquid_value_for_validation(value)
-    raw = value.respond_to?(:to_editor_html) ? value.to_editor_html : value
-    Liquid::HtmlNormalizer.normalize(raw)
-  end
-
-  def html_value_for_validation(attr, locale)
-    return @raw_contents[locale] if attr == :contents && @raw_contents&.key?(locale)
-
-    super
   end
 
   def set_defaults
