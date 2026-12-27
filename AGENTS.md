@@ -5,7 +5,7 @@ CSA Admin is a multi-tenant Rails app for Community Supported Agriculture organi
 ## Commands
 
 - Iterate with filtered `bin/ci` (`-g style|security|tests`, `-s "Style: RuboCop"`, `-f`); full suite: `bin/rails test:all` (`acme` tenant, parallel, WebMock — stub HTTP, no process-global mutable state); final gate: `bin/ci`.
-- Setup: `mise bootstrap`. Upgrades: `mise run upgrade` / `bin/upgrade` (review the diff). Dev: `bin/dev` (`browser` skill for hosts/auth; `acme` is test-only).
+- Setup: `mise bootstrap`. Upgrades: `mise run upgrade` / `bin/upgrade` (review the diff). Dev: `bin/dev`, run on demand via pitchfork as mise daemon `[daemons.web]` in `mise.toml` (also runs standalone; `browser` skill for hosts/auth; `acme` is test-only).
 
 ## Tenant & Code
 
@@ -13,7 +13,7 @@ CSA Admin is a multi-tenant Rails app for Community Supported Agriculture organi
 - Tenant jobs enqueue via `perform_later` from inside a switch (never `perform_now`); cross-tenant fan-out uses `TenantSwitchEachJob.perform_later("MyJobClassName")`.
 - Gate features with `Current.org.feature?`. Fiscal years use `Current.fiscal_year` or `Current.org.fiscal_year_for` (enforced by `test/lib/code_conventions_test.rb`).
 - Discardable models: `.kept`, `can_destroy?`, `can_discard?`. Exports use `member&.display_id`, never `member.id` (`test/models/member/discardable_test.rb`).
-- Vanilla Rails, rich models (no service/query/form objects; Query API lives in `app/models/query`). Model concerns: `app/models/<model>/`; shared: `app/models/concerns/`.
+- Vanilla Rails, rich models (no service/query/form objects; Query API lives in `app/models/query`; enforced by `Archspec.rb` via `bin/archspec check`). Model concerns: `app/models/<model>/`; shared: `app/models/concerns/`.
 - UI conventions: `DESIGN.md`. Copy: `TRANSLATIONS.md` and the `translations` skill. Never overwrite tenant-customized mail or newsletter content when changing source defaults.
 - PDFs: `PDF::Base` (`sghtmltopdf`, views `app/views/pdfs/`, CSS `app/assets/stylesheets/pdf/`, Liberation fonts `lib/assets/fonts/`). `PDF::InvoiceCancellationStamp` appends via incremental update (classic xref only).
 - Banking: credentials only on tenant-local `bank_connections` (`Current.org.active_bank_connection` / `Current.org.bank_connection`). H005/BTF only. Runbook: `docs/bank_connections.md`.
