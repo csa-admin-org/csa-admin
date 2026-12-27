@@ -2059,24 +2059,12 @@ _:
           _de: Auf Warteliste seit
           _it: In lista d'attesa da
           _nl: Op wachtlijst sinds
-        with_name:
-          _en: Name
-          _fr: Nom
-          _de: Name
-          _it: Nome
-          _nl: Naam
         with_phone:
           _en: Phone
           _fr: Téléphone
           _de: Telefon
           _it: Telefono
           _nl: Telefoon
-        with_street:
-          _en: Address
-          _fr: Adresse
-          _de: Adresse
-          _it: Indirizzo
-          _nl: Adres
       member_card:
         expires_on:
           _en: Expires on
@@ -2110,42 +2098,6 @@ _:
           _it: Aggiunte
           _nl: Aanvulling
       membership:
-        absences_count/bag:
-          _en: Absent bags
-          _fr: Sacs absents
-          _de: Abwesende Taschen
-          _it: Borse assenti
-          _nl: Afwezige tassen
-        absences_count/basket:
-          _en: Absent baskets
-          _fr: Paniers absents
-          _de: Abwesende Körbe
-          _it: Cestini assenti
-          _nl: Afwezige manden
-        absences_count/cone:
-          _en: Absent cones
-          _fr: Cornets absents
-          _de: Abwesende Tüten
-          _it: Coni assenti
-          _nl: Afwezige zakken
-        absences_count/crate:
-          _en: Absent crates
-          _fr: Cagettes absentes
-          _de: Abwesende Kisten
-          _it: Cassette assenti
-          _nl: Afwezige kratten
-        absences_count/package:
-          _en: Absent packages
-          _fr: Colis absents
-          _de: Abwesende Pakete
-          _it: Pacchi assenti
-          _nl: Afwezige pakketten
-        absences_count/share:
-          _en: Absent shares
-          _fr: Parts absents
-          _de: Abwesende Anteile
-          _it: Parti assenti
-          _nl: Afwezige delen
         absences_included:
           _en: Absences included
           _fr: Absences incluses
@@ -3084,12 +3036,6 @@ _:
           _de: Anteilszusätze
           _it: Aggiunte parte
           _nl: Deelaanvullingen
-        will_be_changed_at:
-          _en: Change effective from
-          _fr: Changement effectif depuis le
-          _de: Änderung gültig ab
-          _it: Cambiamento effettuato il
-          _nl: Wijziging van kracht vanaf
       memberships_basket_complement:
         basket_complement:
           _en: Complement
@@ -4438,24 +4384,12 @@ _:
           _de: Mitglied ID
           _it: Socio ID
           _nl: Lid ID
-        order_date:
-          _en: Ordered on
-          _fr: Commandé le
-          _de: Bestellt am
-          _it: Ordinato il
-          _nl: Besteld op
         order_id:
           _en: Order ID
           _fr: Commande ID
           _de: Bestellung ID
           _it: Ordine ID
           _nl: Bestelling ID
-        order_state:
-          _en: Order status
-          _fr: État de la commande
-          _de: Status der Bestellung
-          _it: Stato dell'ordine
-          _nl: Bestelling status
         price:
           _en: Price
           _fr: Prix

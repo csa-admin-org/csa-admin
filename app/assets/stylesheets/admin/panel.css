@@ -267,31 +267,6 @@
     padding: 0.5rem;
   }
 
-  .promotion-description {
-    margin: 0.375rem 0.5rem 0;
-    border-top: 1px dotted var(--color-line);
-    padding: 0.375rem 0 0.5rem;
-    text-align: left;
-  }
-
-  .promotion-description h4 {
-    margin: 0 0 0.375rem;
-    text-align: left;
-    font-size: 1rem;
-    line-height: 1.25rem;
-    font-weight: 600;
-    color: var(--color-gray-700);
-
-    &:where(.dark, .dark *) {
-      color: var(--color-gray-300);
-    }
-  }
-
-  .promotion-description .trix-content {
-    font-size: 1rem;
-    line-height: 1.25rem;
-  }
-
   .panel:has(.registration-share) {
     position: relative;
   }

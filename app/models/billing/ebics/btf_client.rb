@@ -188,14 +188,6 @@ module Billing
         raise e
       end
 
-      def admin_request_xml(order_type, **overrides)
-        admin_request(order_type, **overrides).to_xml
-      end
-
-      def download_request_xml(operation, from:, to:, **overrides)
-        download_request(operation, from: from, to: to, **overrides).to_xml
-      end
-
       def key_change_request_xml(target_key_store:, order_type: "HCS", **overrides)
         key_change_request(target_key_store: target_key_store, order_type: order_type, **overrides).to_xml
       end

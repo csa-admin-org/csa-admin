@@ -51,10 +51,6 @@ module Billing
           SchemaValidator.valid_document?(doc, schema: RESPONSE_PROFILES.fetch(profile).fetch(:schema))
         end
 
-        def critical_fields_unique?
-          schema_valid?
-        end
-
         def ok?
           !technical_error? && !business_error?
         end

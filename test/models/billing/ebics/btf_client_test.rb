@@ -28,7 +28,7 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
         signer: FakeSigner.new
       })
 
-    xml = client.download_request_xml(operation, from: "2026-06-01", to: "2026-06-30")
+    xml = client.download_request(operation, from: "2026-06-01", to: "2026-06-30").to_xml
 
     assert_includes xml, "<AdminOrderType>BTD</AdminOrderType>"
     assert_includes xml, "<ServiceName>REP</ServiceName>"
@@ -37,7 +37,7 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
     assert_includes xml, "<ds:SignatureValue>SIGNATURE</ds:SignatureValue>"
 
     unversioned = Billing::EBICS::Operation.btf(Billing::EBICS::Btf::Presets.camt053(service_name: "EOP", scope: "DE"))
-    unversioned_xml = client.download_request_xml(unversioned, from: "2026-06-01", to: "2026-06-30")
+    unversioned_xml = client.download_request(unversioned, from: "2026-06-01", to: "2026-06-30").to_xml
 
     assert_includes unversioned_xml, "<MsgName>camt.053</MsgName>"
     assert_not_includes unversioned_xml, "<MsgName version="
@@ -168,9 +168,14 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
   end
 
   test "filters setup-only options from admin requests" do
+    transport = TransportStub.new([
+      response_xml(segment_number: 1, last_segment: true, transaction_key: true, order_data: encrypted_order_data(htd_order_data_xml)),
+      ok_receipt_response_xml
+    ])
     client = Billing::EBICS::BtfClient.new(
       credentials,
       key_store: key_store,
+      transport: transport,
       request_options: {
         nonce: "0123456789abcdef0123456789abcdef",
         timestamp: "2026-07-01T12:00:00Z",
@@ -178,15 +183,15 @@ class Billing::EBICS::BtfClientTest < ActiveSupport::TestCase
         certificate_issued_at: Time.zone.parse("2026-07-01T10:00:00Z")
       })
 
-    xml = client.admin_request_xml("HTD")
+    client.admin_order("HTD")
 
-    assert_includes xml, "<AdminOrderType>HTD</AdminOrderType>"
-    assert_not_includes xml, "<BTDOrderParams"
+    assert_includes transport.requests.first, "<AdminOrderType>HTD</AdminOrderType>"
+    assert_not_includes transport.requests.first, "<BTDOrderParams"
   end
 
   test "rejects unsupported admin orders" do
     error = assert_raises(Billing::EBICS::UnsupportedOperation) do
-      btf_client.admin_request_xml("HPB")
+      btf_client.admin_order("HPB")
     end
 
     assert_includes error.message, "HAA and HTD"

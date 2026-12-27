@@ -960,12 +960,6 @@ _:
       _de: Zusammenfassung
       _it: Riassunto
       _nl: Samenvatting
-    summary_xlsx:
-      _en: Summary (XLSX)
-      _fr: Récapitulatif (XLSX)
-      _de: Zusammenfassung (XLSX)
-      _it: Riassunto (XLSX)
-      _nl: Samenvatting (XLSX)
     text:
       _en: Text
       _fr: Texte

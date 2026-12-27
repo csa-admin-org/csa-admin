@@ -55,7 +55,7 @@ class Billing::EBICS::Btf::ResponseTest < ActiveSupport::TestCase
     xml = response_xml.sub("<ReturnCode>000000</ReturnCode>", "<ReturnCode>000000</ReturnCode><ReturnCode>061099</ReturnCode>")
     response = Billing::EBICS::Btf::Response.new(client: client, xml: xml)
 
-    assert_not_predicate response, :critical_fields_unique?
+    assert_not_predicate response, :schema_valid?
   end
 
   test "limits encoded order data segments before decoding" do

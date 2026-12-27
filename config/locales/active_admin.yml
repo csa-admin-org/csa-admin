@@ -241,12 +241,6 @@ _:
           _de: Verweigern
           _it: Rifiutare
           _nl: Afwijzen
-        renew:
-          _en: Renew
-          _fr: Renouveler
-          _de: Erneuern
-          _it: Rinnovare
-          _nl: Vernieuwen
         show_in_registration_form:
           _en: Show in registration form
           _fr: Afficher dans le formulaire d'inscription
@@ -265,12 +259,6 @@ _:
           _de: Bestätigen
           _it: Confermare
           _nl: Valideren
-        wait:
-          _en: Waitlist
-          _fr: Mettre en attente
-          _de: Auf Warteliste setzen
-          _it: Mettere in lista d'attesa
-          _nl: Wachtlijst
       select_all:
         _en: Select all
         _fr: Tout sélectionner
@@ -1528,12 +1516,6 @@ _:
           _de: Diese Lieferung bleibt in Rechnung gestellt. Der Inhalt wird auf die gewählte Lieferung verschoben, und keine andere Lieferung wird vorläufig als abwesend markiert.
           _it: Questa consegna resta fatturata. Il contenuto viene spostato sulla consegna scelta e nessun'altra consegna viene segnata come assenza provvisoria.
           _nl: Deze levering blijft gefactureerd. De inhoud wordt naar de gekozen levering verschoven en geen andere levering wordt voorlopig als afwezig gemarkeerd.
-        basket_shift_none:
-          _en: No shift
-          _fr: Aucun déplacement
-          _de: Keine Verschiebung
-          _it: Nessun spostamento
-          _nl: Geen verplaatsing
         basket_shift_one_step:
           _en: An absence will be created for this delivery if one does not already exist, then its content will be shifted to the chosen delivery.
           _fr: Une absence sera créée pour cette livraison si elle n'existe pas déjà, puis le contenu de ce panier sera déplacé vers la livraison choisie.
@@ -1654,12 +1636,6 @@ _:
           _de: Inhalt
           _it: Contenuto
           _nl: Inhoud
-        defaults:
-          _en: Defaults
-          _fr: Valeurs par défaut
-          _de: Standardwerte
-          _it: Valori predefiniti
-          _nl: Standaardwaarden
         delivery_sheets:
           _en: Delivery Sheets
           _fr: Fiches de livraison
@@ -1750,12 +1726,6 @@ _:
           _de: Die <a href="%{url}">%{iban_type}</a> ist noch nicht konfiguriert. Rechnungen können erst erstellt werden, wenn sie festgelegt ist.
           _it: Configurare <a href="%{url}">%{iban_type}</a> prima di creare fatture.
           _nl: De <a href="%{url}">%{iban_type}</a> is nog niet geconfigureerd. Facturen kunnen pas worden aangemaakt als deze is ingesteld.
-        if_applicable:
-          _en: If applicable
-          _fr: Si applicable
-          _de: Falls zutreffend
-          _it: Se applicabile
-          _nl: Indien van toepassing
         invoice:
           _en: Invoice
           _fr: Facture
@@ -1792,12 +1762,6 @@ _:
           _de: Hier kann der Text angepasst werden, der Mitgliedern angezeigt wird, wenn sie eine Abwesenheit von ihrem Konto melden.
           _it: Personalizza il testo visualizzato ai soci quando annunciano un'assenza dal loro account.
           _nl: Hier kan de tekst worden aangepast die aan leden wordt getoond wanneer ze een afwezigheid melden vanuit hun account.
-        members_participation:
-          _en: Members' participation
-          _fr: Participation des membres
-          _de: Beteiligung der Mitglieder
-          _it: Partecipazione dei soci
-          _nl: Deelname van leden
         members_sharing_contact:
           _en: Members sharing contact
           _fr: Membres partageant leurs coordonnées
@@ -1943,12 +1907,6 @@ _:
             _de: Dieser Inhalt kann nach dem Versand im öffentlichen Feed erscheinen. Private oder mitgliederspezifische Angaben vermeiden.
             _it: Questo contenuto può comparire nel feed pubblico dopo l'invio della newsletter. Evitate informazioni private o specifiche dei soci.
             _nl: Deze inhoud kan na verzending in de openbare feed verschijnen. Vermijd privé- of ledenspecifieke informatie.
-        no_features_selected:
-          _en: No features selected yet for your organization.
-          _fr: Aucune fonctionnalité sélectionnée pour votre organisation.
-          _de: Keine Funktionen für die Organisation ausgewählt.
-          _it: Nessuna funzionalità selezionata per l'organizzazione.
-          _nl: Geen functies geselecteerd voor de organisatie.
         off_cycle_date:
           _en: "* Delivery date outside the membership delivery cycle."
           _fr: "* Date de livraison hors du cycle de livraison de l'abonnement."
@@ -2249,19 +2207,6 @@ _:
           _de: Rechnungsstellung
           _it: Fatturazione
           _nl: Facturering
-        bounced_emails:
-          one:
-            _en: Bounced email
-            _fr: Email rejeté
-            _de: Abgelehnte E-Mail
-            _it: Email respinto
-            _nl: Afgewezen e-mail
-          other:
-            _en: Bounced emails
-            _fr: Emails rejetés
-            _de: Abgelehnte E-Mails
-            _it: Email respinte
-            _nl: Afgewezen e-mails
         cancel:
           _en: Cancel
           _fr: Annuler
@@ -2376,19 +2321,6 @@ _:
           _de: Mit dieser Aktion fortfahren? Die Folgen vorher prüfen.
           _it: Procedere con questa azione? Verificatene le conseguenze prima di continuare.
           _nl: Doorgaan met deze actie? Controleer eerst de gevolgen.
-        delivered_emails:
-          one:
-            _en: Delivered email
-            _fr: Email distribué
-            _de: Verteilte E-Mail
-            _it: Email distribuita
-            _nl: Afgeleverde e-mail
-          other:
-            _en: Delivered emails
-            _fr: Emails distribués
-            _de: Verteilte E-Mails
-            _it: Email distribuite
-            _nl: Afgeleverde e-mails
         delivery_order:
           _en: Delivery order
           _fr: Bulletin de livraison
@@ -2455,19 +2387,6 @@ _:
           _de: Abgemeldet seit %{date}
           _it: Disiscritto dal %{date}
           _nl: Uitgeschreven sinds %{date}
-        emails:
-          one:
-            _en: Email
-            _fr: Email
-            _de: E-Mail
-            _it: Email
-            _nl: E-mail
-          other:
-            _en: Emails
-            _fr: Emails
-            _de: E-Mails
-            _it: Email
-            _nl: E-mails
         force:
           _en: Force delivery
           _fr: Forcer la livraison
@@ -2540,12 +2459,6 @@ _:
           _de: Die Rechnung muss dem Mitglied vor dem Hochladen des Lastschriftauftrags an die Bank gesendet werden.
           _it: La fattura deve essere inviata al socio prima dell'invio dell'ordine di pagamento alla banca.
           _nl: De factuur moet aan het lid worden verzonden voordat de incasso-opdracht naar de bank wordt gestuurd.
-        lifetime:
-          _en: Lifetime
-          _fr: Total à vie
-          _de: Gesamtsumme
-          _it: Totale complessivo
-          _nl: Totaal
         mark_renewal_as_pending:
           _en: Cancel termination
           _fr: Annuler résiliation
@@ -2624,12 +2537,6 @@ _:
           _de: Die Bestätigung setzt dieses Mitglied auf die Warteliste.
           _it: La conferma inserirà questo socio nella lista d'attesa.
           _nl: De validatie plaatst dit lid op de wachtlijst.
-        memberships:
-          _en: Memberships
-          _fr: Abonnements
-          _de: Abonnements
-          _it: Abbonamenti
-          _nl: Lidmaatschappen
         missing_deliveries:
           _en: New emails not delivered
           _fr: Nouveaux emails non-distribués
@@ -2792,19 +2699,6 @@ _:
           _de: Öffnung
           _it: Apertura
           _nl: Opening
-        orders_canceled:
-          one:
-            _en: 1 canceled
-            _fr: 1 annulée
-            _de: 1 stornierte
-            _it: 1 annullato
-            _nl: 1 geannuleerd
-          other:
-            _en: "%{count} canceled"
-            _fr: "%{count} annulées"
-            _de: "%{count} stornierte"
-            _it: "%{count} annullati"
-            _nl: "%{count} geannuleerd"
         paid_over_total:
           _en: Paid / Total
           _fr: Payé / Total
@@ -3099,12 +2993,6 @@ _:
           _de: alles anzeigen
           _it: mostra tutto
           _nl: alles tonen
-        show_more:
-          _en: show more
-          _fr: voir plus
-          _de: mehr anzeigen
-          _it: Mostrare altro
-          _nl: meer tonen
         stop:
           _en: Stop
           _fr: Arrêter
@@ -3117,31 +3005,6 @@ _:
           _de: Das Enddatum dieses Abonnements wird auf heute gesetzt. Zukünftige Lieferungen werden entfernt, und das Abonnement wird beim nächsten automatischen Rechnungsdatum vollständig abgerechnet. Für ein bestimmtes Enddatum Bearbeiten verwenden. Fortfahren?
           _it: La data di fine di questo abbonamento sarà impostata a oggi. Le consegne future saranno rimosse e l'abbonamento sarà fatturato completamente alla prossima data di fatturazione automatica. Usare Modifica se l'abbonamento deve terminare in una data specifica. Continuare?
           _nl: De einddatum van dit lidmaatschap wordt op vandaag gezet. Toekomstige leveringen worden verwijderd en het lidmaatschap wordt volledig gefactureerd op de volgende automatische factuurdatum. Gebruik Bewerken als het lidmaatschap op een specifieke datum moet eindigen. Doorgaan?
-        subscribed_emails:
-          _en: active emails
-          _fr: emails actifs
-          _de: aktive E-Mail
-          _it: email attive
-          _nl: actieve e-mails
-        suppressed_emails:
-          one:
-            _en: Suppressed email
-            _fr: Email supprimé
-            _de: Unterdrückte E-Mail
-            _it: Email soppressa
-            _nl: Onderdrukt e-mail
-          other:
-            _en: Suppressed emails
-            _fr: Emails supprimés
-            _de: Unterdrückte E-Mails
-            _it: Email soppresse
-            _nl: Onderdrukte e-mails
-        suppressed_emails_description:
-          _en: The following emails will be suppressed when sending the newsletter.
-          _fr: Les emails suivants seront supprimés lors de l'envoi de la newsletter.
-          _de: Die folgenden E-Mails werden beim Versand des Newsletters unterdrückt.
-          _it: Le seguenti email saranno soppresse durante l'invio della newsletter.
-          _nl: De volgende e-mails worden onderdrukt bij het verzenden van de nieuwsbrief.
         total:
           _en: Total %{number}
           _fr: Total %{number}
@@ -3196,12 +3059,6 @@ _:
           _de: Gesamtwert engagiert
           _it: Importo promesso
           _nl: Toegezegd bedrag
-        totals:
-          _en: Totals %{numbers}
-          _fr: Totaux %{numbers}
-          _de: Gesamtsummen %{numbers}
-          _it: Totali %{numbers}
-          _nl: Totalen %{numbers}
         unforce:
           _en: Cancel forced delivery
           _fr: Annuler la livraison forcée
@@ -5346,12 +5203,6 @@ _:
           _de: Bestätigen
           _it: Confermare
           _nl: Valideren
-        wait:
-          _en: Put on waiting list
-          _fr: Mettre en liste d'attente
-          _de: Auf die Warteliste setzen
-          _it: Mettere in lista d'attesa
-          _nl: Op wachtlijst plaatsen
         withdraw_publication:
           _en: Withdraw from public feed
           _fr: Retirer du flux public
