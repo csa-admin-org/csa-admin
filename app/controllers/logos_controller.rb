@@ -21,7 +21,9 @@ class LogosController < ActionController::Base
 
   def switch_tenant
     tenant = params[:id]
-    if Tenant.exists?(tenant)
+    if Tenant.inside?
+      Tenant.current == tenant ? yield : head(:not_found)
+    elsif Tenant.exists?(tenant)
       Tenant.switch(tenant) { yield }
     else
       head :not_found

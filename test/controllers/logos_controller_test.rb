@@ -80,6 +80,32 @@ class LogosControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "does not switch tenant when already on the requested tenant host" do
+    attach_logo
+    Tenant.disconnect
+    host! "admin.acme.test"
+    original = Tenant.method(:switch)
+
+    Tenant.stub(:switch, ->(tenant, &block) {
+      original.call(tenant) do
+        ActiveRecord::Base.prohibit_shard_swapping(true, &block)
+      end
+    }) do
+      get logo_path("acme")
+    end
+
+    assert_redirected_to %r{\Ahttp://admin\.acme\.test/rails/active_storage/disk/}
+  end
+
+  test "returns not found when requesting another tenant logo from a tenant host" do
+    Tenant.disconnect
+    host! "admin.acme.test"
+
+    get logo_path("beta")
+
+    assert_response :not_found
+  end
+
   private
 
   def attach_logo
