@@ -16,6 +16,14 @@ class RecurringScheduleTest < ActiveSupport::TestCase
     assert_equal "at 3:45am every day", production_tasks.fetch("ebics_onboarding_finalization").fetch("schedule")
   end
 
+  test "runs ebics capabilities monitor daily to retry non-healthy checks" do
+    task = production_tasks.fetch("ebics_capabilities_monitor")
+
+    assert_equal "TenantSwitchEachJob", task.fetch("class")
+    assert_equal [ "Scheduled::EBICSCapabilitiesMonitorJob" ], task.fetch("args")
+    assert_equal "at 5am every day", task.fetch("schedule")
+  end
+
   test "every production task uses the low queue" do
     production_tasks.each do |name, task|
       assert_equal "low", task["queue"], "#{name} should use the low queue"

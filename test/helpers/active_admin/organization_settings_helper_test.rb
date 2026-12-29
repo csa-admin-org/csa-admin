@@ -215,6 +215,27 @@ class ActiveAdmin::OrganizationSettingsHelperTest < ActionView::TestCase
       "Payment automation needs review."
   end
 
+  test "active EBICS card warns when the last capabilities check failed" do
+    org(country_code: "CH", features: [], sepa_creditor_identifier: nil)
+    connection = BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: synthetic_ebics_credentials,
+      settings: h005_payment_settings,
+      status_details: {
+        "last_capabilities_check" => {
+          "status" => "failed",
+          "checked_at" => "2026-07-05T08:30:00Z"
+        }
+      })
+
+    assert organization_settings_bank_connection_payment_automation_warning?(connection)
+    assert_includes organization_settings_bank_connection_payment_automation(connection),
+      "Payment automation needs review."
+  end
+
   test "active bunq connection display exposes the monetary account id" do
     connection = BankConnection.create!(
       provider: "bunq",

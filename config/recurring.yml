@@ -74,7 +74,7 @@ production:
     class: TenantSwitchEachJob
     args: [Scheduled::EBICSCapabilitiesMonitorJob]
     queue: low
-    schedule: every sunday at 5am
+    schedule: at 5am every day
 
   notifier_hourly:
     class: TenantSwitchEachJob

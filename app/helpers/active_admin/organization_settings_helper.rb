@@ -531,7 +531,7 @@ module ActiveAdmin::OrganizationSettingsHelper
 
     capabilities_check = connection.status_details.to_h.dig("last_capabilities_check").to_h
     return "capabilities_pending" if capabilities_check.blank?
-    return "capabilities_warning" if capabilities_check["status"] == "warning"
+    return "capabilities_warning" if capabilities_check["status"] != "healthy" || connection.ebics_capabilities_recheck_needed?
 
     "ok"
   end

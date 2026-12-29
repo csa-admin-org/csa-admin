@@ -184,6 +184,19 @@ class BankConnection < ApplicationRecord
     nil
   end
 
+  def ebics_capabilities_recheck_needed?
+    return false unless ebics? && active? && ready?
+
+    last_capabilities_check["status"] != "healthy" || last_capabilities_check_errored?
+  end
+
+  def ebics_capabilities_check_due?(now: Time.current)
+    return false unless ebics? && active? && ready?
+    return true if ebics_capabilities_recheck_needed?
+
+    now.in_time_zone.sunday? && !ebics_capabilities_checked_today?(now: now)
+  end
+
   def last_payment_import_completed_at
     [ last_import_succeeded_at, last_no_data_at ].compact.max
   end
@@ -377,17 +390,26 @@ class BankConnection < ApplicationRecord
   def mark_error!(error, operation: nil, operation_kind: nil, **details)
     now = Time.current
     error_summary = Billing::EBICS::SafeContext.error_summary(error, operation_kind: operation_kind)
+    updated_details = merged_status_details("last_error",
+      Billing::EBICS::SafeContext.sanitize(details).merge(
+        error_summary.except("error_message"),
+        occurred_at: now.iso8601,
+        operation_kind: operation_kind,
+        operation: safe_operation(operation)))
+    if operation_kind.to_s == "capabilities_check"
+      updated_details = updated_details.merge(
+        "last_capabilities_check" => {
+          "checked_at" => now.iso8601,
+          "status" => "failed",
+          "warnings" => []
+        })
+    end
     update_status!(
       health_status: "errored",
       last_health_check_at: now,
       last_error_class: error_summary.fetch("error_class"),
       last_error_message: error_summary.fetch("error_message"),
-      status_details: merged_status_details("last_error",
-        Billing::EBICS::SafeContext.sanitize(details).merge(
-          error_summary.except("error_message"),
-          occurred_at: now.iso8601,
-          operation_kind: operation_kind,
-          operation: safe_operation(operation))))
+      status_details: updated_details)
   end
 
   def safe_context(operation: nil, **attributes)
@@ -589,6 +611,34 @@ class BankConnection < ApplicationRecord
 
     completed_at = last_payment_import_completed_at
     completed_at.nil? || completed_at < error_at
+  end
+
+  def last_capabilities_check
+    details = status_details.to_h.deep_stringify_keys["last_capabilities_check"]
+    details.is_a?(Hash) ? details : {}
+  end
+
+  def last_capabilities_checked_at
+    timestamp = last_capabilities_check["checked_at"]
+    Time.iso8601(timestamp) if timestamp.present?
+  rescue ArgumentError
+    nil
+  end
+
+  def ebics_capabilities_checked_today?(now: Time.current)
+    checked_at = last_capabilities_checked_at
+    checked_at.present? && checked_at.in_time_zone.to_date == now.in_time_zone.to_date
+  end
+
+  def last_capabilities_check_errored?
+    last_error = status_details.to_h.deep_stringify_keys["last_error"]
+    return false unless last_error.is_a?(Hash) && last_error["operation_kind"] == "capabilities_check"
+
+    error_at = last_error_occurred_at
+    return false unless error_at
+
+    checked_at = last_capabilities_checked_at
+    checked_at.nil? || error_at > checked_at
   end
 
   def no_data_warning_notified?

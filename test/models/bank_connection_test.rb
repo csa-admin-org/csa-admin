@@ -1043,6 +1043,58 @@ class BankConnectionTest < ActiveSupport::TestCase
     end
   end
 
+  test "ebics_capabilities_check_due? stays weekly when healthy and retries daily when warning or failed" do
+    connection = BankConnection.create!(
+      provider: "ebics",
+      active: true,
+      state: "ready",
+      health_status: "healthy",
+      credentials: ebics_credentials,
+      settings: h005_settings)
+
+    # Never checked yet -> due immediately
+    assert connection.ebics_capabilities_recheck_needed?
+    assert connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 6, 5, 0))
+
+    # Healthy check on Sunday -> not due again same Sunday or Mon-Sat, due next Sunday
+    travel_to Time.zone.local(2026, 7, 5, 5, 0) do
+      connection.mark_capabilities_checked!(report: { "country_code" => "CH", "h005" => {} }, status: "healthy")
+    end
+    assert_not connection.ebics_capabilities_recheck_needed?
+    assert_not connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 5, 5, 10))
+    assert_not connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 6, 5, 0))
+    assert_not connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 11, 5, 0))
+    assert connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 12, 5, 0))
+
+    # Warning check -> due daily even if a subsequent import resets health_status to healthy
+    travel_to Time.zone.local(2026, 7, 12, 5, 0) do
+      connection.mark_capabilities_checked!(
+        report: { "country_code" => "CH", "h005" => {} },
+        status: "warning",
+        warnings: [ "EBICS capabilities admin-order check failed" ])
+    end
+    connection.mark_import_succeeded!(files_count: 1)
+    assert_equal "healthy", connection.health_status
+    assert connection.ebics_capabilities_recheck_needed?
+    assert connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 13, 5, 0))
+
+    # Failed capabilities check -> records failed status and stays due daily
+    travel_to Time.zone.local(2026, 7, 13, 5, 0) do
+      connection.mark_error!(RuntimeError.new("timeout"), operation_kind: "capabilities_check")
+    end
+    assert_equal "failed", connection.status_details.dig("last_capabilities_check", "status")
+    assert connection.ebics_capabilities_recheck_needed?
+    assert connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 14, 5, 0))
+
+    # Clean check clears failure and returns to weekly
+    travel_to Time.zone.local(2026, 7, 14, 5, 0) do
+      connection.mark_capabilities_checked!(report: { "country_code" => "CH", "h005" => {} }, status: "healthy")
+    end
+    assert_not connection.ebics_capabilities_recheck_needed?
+    assert_not connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 15, 5, 0))
+    assert connection.ebics_capabilities_check_due?(now: Time.zone.local(2026, 7, 19, 5, 0))
+  end
+
   private
 
   def h005_settings
