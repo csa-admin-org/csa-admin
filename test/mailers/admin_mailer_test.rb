@@ -202,10 +202,75 @@ class AdminMailerTest < ActionMailer::TestCase
     body = mail.body.to_s
     assert_includes body, "Hello Thibaud,"
     assert_includes body, "A payment reversal for invoice ##{payment.invoice_id} from <strong>#{payment.member.name}</strong> has been imported. Please review it."
+    assert_not_includes body, "Automatic SEPA direct debit upload is paused"
     assert_includes body, "Review payment reversal"
     assert_includes body, "https://admin.acme.test/payments/#{payment.id}"
     assert_includes body, "https://admin.acme.test/admins/#{admins(:ultra).id}/edit#notifications"
     assert_includes body, "Manage my notifications"
+  end
+
+  test "payment_reversal_email notes paused SEPA auto-upload with invoice link when reopened without prior upload" do
+    BankConnection.delete_all
+    german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
+    BankConnection.create!(
+      provider: "mock",
+      active: true,
+      state: "ready",
+      credentials: { password: "secret" })
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    invoice = create_annual_fee_invoice(member: member.reload)
+    invoice.update!(sent_at: 10.days.ago)
+    create_payment(invoice: invoice, amount: invoice.amount, origin: "camt.053")
+    reversal = create_payment(invoice: invoice, amount: -invoice.amount, origin: "camt.053")
+
+    mail = AdminMailer.with(
+      admin: admins(:ultra),
+      payment: reversal,
+      member: member
+    ).payment_reversal_email
+
+    body = mail.body.to_s
+    assert_includes body, "Automatic SEPA direct debit upload is paused for <a href=\"https://admin.acme.test/invoices/#{invoice.id}\">invoice ##{invoice.id}</a>. Upload it manually once clarified with the member."
+  end
+
+  test "payment_reversal_email notes paused SEPA auto-upload with invoice link when reopened after upload" do
+    BankConnection.delete_all
+    german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
+    BankConnection.create!(
+      provider: "mock",
+      active: true,
+      state: "ready",
+      credentials: { password: "secret" })
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    invoice = create_annual_fee_invoice(member: member.reload)
+    invoice.update!(
+      sent_at: 10.days.ago,
+      sepa_direct_debit_order_id: "N00S",
+      sepa_direct_debit_order_uploaded_at: 5.days.ago,
+      sepa_direct_debit_submission_state: "submitted")
+    create_payment(invoice: invoice, amount: invoice.amount, origin: "camt.053")
+    reversal = create_payment(invoice: invoice, amount: -invoice.amount, origin: "camt.053")
+
+    mail = AdminMailer.with(
+      admin: admins(:ultra),
+      payment: reversal,
+      member: member
+    ).payment_reversal_email
+
+    body = mail.body.to_s
+    assert_includes body, "Automatic SEPA direct debit upload is paused for <a href=\"https://admin.acme.test/invoices/#{invoice.id}\">invoice ##{invoice.id}</a> and it will not be automatically debited again. Clarify with the member to settle the remaining balance."
   end
 
   test "new_absence_email" do

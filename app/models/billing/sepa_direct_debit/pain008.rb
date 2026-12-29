@@ -117,7 +117,7 @@ module Billing
             xml.InstrId [ invoice.member_id, invoice.id ].join("-")
             xml.EndToEndId invoice.reference
           }
-          xml.InstdAmt amount(invoice.amount), Ccy: Current.org.currency_code
+          xml.InstdAmt amount(invoice.missing_amount), Ccy: Current.org.currency_code
           xml.DrctDbtTx {
             xml.MndtRltdInf {
               xml.MndtId invoice.sepa_mandate.umr
@@ -151,7 +151,7 @@ module Billing
       end
 
       def amount_total
-        amount(invoices.sum(&:amount))
+        amount(invoices.sum(&:missing_amount))
       end
 
       def amount(value)

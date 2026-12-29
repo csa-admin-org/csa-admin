@@ -293,6 +293,64 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{sepa_pain_all_invoices_path(scope: "open")}']", text: "SEPA Direct Debit (XML)"
   end
 
+  test "shows manual SEPA upload button with paused hint for reopened invoice" do
+    BankConnection.delete_all
+    german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
+    BankConnection.create!(
+      provider: "mock",
+      active: true,
+      state: "ready",
+      credentials: { password: "secret" })
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    invoice = create_annual_fee_invoice(member: member.reload)
+    invoice.update!(sent_at: 5.days.ago, reopened_at: Time.current)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select "form[action='#{upload_sepa_direct_debit_order_invoice_path(invoice)}']"
+    assert_includes response.body, "Automatic upload is paused because this invoice was reopened. Upload it manually once clarified with the member."
+    assert_not_includes response.body, "automatically uploaded to the bank"
+  end
+
+  test "shows reopened-after-upload SEPA hint when an already uploaded invoice is reopened" do
+    BankConnection.delete_all
+    german_org(sepa_creditor_identifier: "DE98ZZZ09999999999")
+    BankConnection.create!(
+      provider: "mock",
+      active: true,
+      state: "ready",
+      credentials: { password: "secret" })
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    invoice = create_annual_fee_invoice(member: member.reload)
+    invoice.update!(
+      sent_at: 10.days.ago,
+      sepa_direct_debit_order_id: "N00S",
+      sepa_direct_debit_order_uploaded_at: 5.days.ago,
+      sepa_direct_debit_submission_state: "submitted",
+      reopened_at: Time.current)
+    login admins(:ultra)
+
+    get invoice_path(invoice)
+
+    assert_response :success
+    assert_select "form[action='#{upload_sepa_direct_debit_order_invoice_path(invoice)}']", count: 0
+    assert_includes response.body, "This invoice was reopened after its direct debit order was uploaded and will not be automatically debited again. Clarify with the member to settle the remaining balance."
+  end
+
   test "new invoice form offers an object type select" do
     login admins(:ultra)
 

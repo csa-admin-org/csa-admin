@@ -13,12 +13,19 @@ module Scheduled
         .sepa
         .open
         .sent
+        .unpaid
+        .where("invoices.amount > 0")
+        .where(reopened_at: nil)
         .where(sent_at: ..delay.ago.end_of_day)
         .where(sepa_direct_debit_order_id: nil)
         .where(sepa_direct_debit_order_uploaded_at: nil)
         .where(sepa_direct_debit_submission_state: [ nil, "failed" ])
 
-      report_stuck_uploads!(uploadable_invoices, delay)
+      report_stuck_uploads!(uploadable_invoices)
+
+      uploadable_invoices
+        .where(sepa_direct_debit_order_upload_enqueued_at: nil)
+        .update_all(sepa_direct_debit_order_upload_enqueued_at: Time.current)
 
       uploadable_invoices.find_each do |invoice|
         Billing::SEPADirectDebitOrderUploaderJob.perform_later(invoice)
@@ -27,8 +34,9 @@ module Scheduled
 
     private
 
-    def report_stuck_uploads!(uploadable_invoices, delay)
-      stuck_invoices = uploadable_invoices.where(sent_at: ..(delay + STUCK_UPLOAD_GRACE).ago.end_of_day)
+    def report_stuck_uploads!(uploadable_invoices)
+      stuck_invoices = uploadable_invoices
+        .where(sepa_direct_debit_order_upload_enqueued_at: ..STUCK_UPLOAD_GRACE.ago.end_of_day)
       return unless stuck_invoices.exists?
 
       Billing::EBICS::SafeContext.report_unexpected("SEPA direct debit orders stuck before upload",
@@ -36,7 +44,8 @@ module Scheduled
           connection: Current.org.active_bank_connection,
           invoices_count: stuck_invoices.count,
           invoice_ids: stuck_invoices.limit(20).ids,
-          oldest_sent_at: stuck_invoices.minimum(:sent_at)))
+          oldest_sent_at: stuck_invoices.minimum(:sent_at),
+          oldest_enqueued_at: stuck_invoices.minimum(:sepa_direct_debit_order_upload_enqueued_at)))
     end
   end
 end

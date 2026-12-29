@@ -142,11 +142,16 @@ class AdminMailer < ApplicationMailer
     @payment = params[:payment]
     I18n.with_locale(@admin.language) do
       payment = Liquid::PaymentDrop.new(@payment)
+      invoice = @payment.invoice
+      invoice = invoice.reload if invoice&.persisted?
       content = liquid_template.render(
         "admin" => Liquid::AdminDrop.new(@admin),
         "member" => Liquid::AdminMemberDrop.new(params[:member]),
         "payment" => payment,
-        "invoice" => payment.invoice)
+        "invoice" => payment.invoice,
+        "invoice_url" => (@payment.invoice_id? ? invoice_url(@payment.invoice_id, host: Current.org.admin_url) : nil),
+        "sepa_auto_upload_paused" => invoice&.sepa_direct_debit_order_automatic_upload_paused? || false,
+        "sepa_reopened_after_upload" => invoice&.sepa_direct_debit_order_reopened_after_upload? || false)
       content_mail(content,
         to: @admin.email,
         subject: t(".subject", number: payment.invoice.number),

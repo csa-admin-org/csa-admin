@@ -237,6 +237,67 @@ class Billing::SEPADirectDebitTest < ActiveSupport::TestCase
     assert_nil Billing::SEPADirectDebit.new(invoice).xml
   end
 
+  test "debits only missing_amount for partially paid sepa invoices" do
+    travel_to "2025-02-01"
+    german_org(
+      iban: "DE87200500001234567890",
+      sepa_creditor_identifier: "DE98ZZZ09999999999")
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    member.reload
+
+    partial_invoice = create_other_invoice(member: member, amount: 62.50)
+    create_payment(invoice: partial_invoice, amount: 58.03)
+    partial_invoice.reload
+
+    unpaid_invoice = create_other_invoice(member: member, amount: 12.34)
+
+    xml = Billing::SEPADirectDebit.new([ partial_invoice, unpaid_invoice ], message_id: "CSAADMIN/partial").xml
+    document = Nokogiri::XML(xml)
+    ns = { pain: "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08" }
+
+    assert_equal "2", text(document, "//pain:GrpHdr/pain:NbOfTxs", ns)
+    assert_equal "16.81", text(document, "//pain:GrpHdr/pain:CtrlSum", ns)
+    assert_equal "16.81", text(document, "//pain:PmtInf/pain:CtrlSum", ns)
+
+    txs = document.xpath("//pain:DrctDbtTxInf", ns)
+    assert_equal "4.47", txs[0].at_xpath("pain:InstdAmt", ns).text
+    assert_equal "12.34", txs[1].at_xpath("pain:InstdAmt", ns).text
+  end
+
+  test "excludes open sepa invoices with zero or negative missing_amount or amount" do
+    german_org(
+      iban: "DE87200500001234567890",
+      sepa_creditor_identifier: "DE98ZZZ09999999999")
+    member = members(:anna)
+    member.update!(language: "de", country_code: "DE")
+    member.sepa_mandates.create!(
+      iban: "DE21500500009876543210",
+      umr: "123456",
+      signed_on: Date.parse("2023-12-24"),
+      source: "admin")
+    member.reload
+
+    fully_paid_open = create_other_invoice(member: member, amount: 30)
+    fully_paid_open.update_columns(paid_amount: 30, state: Invoice::OPEN_STATE)
+
+    overpaid_open = create_other_invoice(member: member, amount: 30)
+    overpaid_open.update_columns(paid_amount: 40, state: Invoice::OPEN_STATE)
+
+    zero_invoice = create_other_invoice(member: member, amount: 30)
+    zero_invoice.update_columns(amount: 0, state: Invoice::OPEN_STATE)
+
+    payback_invoice = create_other_invoice(member: member, amount: 30)
+    payback_invoice.update_columns(amount: -10, paid_amount: -20, state: Invoice::OPEN_STATE)
+
+    assert_nil Billing::SEPADirectDebit.new([ fully_paid_open, overpaid_open, zero_invoice, payback_invoice ]).xml
+  end
+
   test "truncates and sanitizes party names over 70 characters" do
     travel_to "2025-02-01"
     german_org(

@@ -95,7 +95,9 @@ module Invoice::Processing
     return if processing?
     invalid_transition(:update_state!) if canceled?
 
+    was_closed = closed?
     self.state = missing_amount.zero? ? Invoice::CLOSED_STATE : Invoice::OPEN_STATE
+    self.reopened_at = Time.current if was_closed && open?
     save!(validate: false)
   end
 
@@ -119,6 +121,10 @@ module Invoice::Processing
 
   def sent?
     sent_at?
+  end
+
+  def reopened?
+    reopened_at?
   end
 
   def can_send_email?

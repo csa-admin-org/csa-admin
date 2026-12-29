@@ -2,6 +2,12 @@
 
 <p><%= t(".reversal_paragraph") %></p>
 
+{% if sepa_auto_upload_paused %}
+  <p><%= t(".sepa_auto_upload_paused_paragraph") %></p>
+{% elsif sepa_reopened_after_upload %}
+  <p><%= t(".sepa_reopened_after_upload_paragraph") %></p>
+{% endif %}
+
 {% button payment.admin_url %}
   <%= t(".payment_page_button") %>
 {% endbutton %}

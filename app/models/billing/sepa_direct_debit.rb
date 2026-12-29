@@ -8,7 +8,7 @@ module Billing
     AUTOMATIC_ORDER_UPLOAD_DELAY = 3.days
 
     def initialize(invoices, schema: SCHEMA, message_id: nil, generated_at: nil)
-      @invoices = Array(invoices).select { it.sepa? && it.open? }
+      @invoices = Array(invoices).select { it.sepa? && it.open? && it.amount.positive? && it.missing_amount.positive? }
       @schema = schema
       @message_id = message_id
       @generated_at = generated_at

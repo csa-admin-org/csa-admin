@@ -38,18 +38,25 @@ module Billing
       @remaining_amount -= invoices.select(&:payback?).sum(&:amount)
     end
 
-    # Use payment amount to targeted invoice.
+    # Use net payment amount to targeted invoice.
     def pay_targeted_invoices!
       invoices_by_id = invoices.index_by(&:id)
+      targeted_amounts = Hash.new(0)
 
       payments.each do |pm|
-        if invoice = invoices_by_id[pm.invoice_id]
-          paid_amount = [ [ pm.amount, invoice.missing_amount ].min, 0 ].max
-          invoice.increment!(:paid_amount, paid_amount)
-          @remaining_amount += pm.amount - paid_amount
+        invoice = invoices_by_id[pm.invoice_id]
+        if invoice&.amount&.positive?
+          targeted_amounts[invoice.id] += pm.amount
         else
           @remaining_amount += pm.amount
         end
+      end
+
+      targeted_amounts.each do |invoice_id, amount|
+        invoice = invoices_by_id[invoice_id]
+        paid_amount = [ amount, invoice.missing_amount ].min
+        invoice.increment!(:paid_amount, paid_amount)
+        @remaining_amount += amount - paid_amount
       end
     end
 

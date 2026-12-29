@@ -86,6 +86,30 @@ class Billing::SEPADirectDebitOrderUploaderJobTest < ActiveJob::TestCase
     assert_nil invoice.sepa_direct_debit_order_id
   end
 
+  test "no-op when invoice was reopened" do
+    invoice = create_annual_fee_invoice(member: @member)
+    invoice.update!(sent_at: 5.days.ago, reopened_at: Time.current)
+
+    assert_no_changes -> { invoice.reload.sepa_direct_debit_order_uploaded_at } do
+      perform_enqueued_jobs only: Billing::SEPADirectDebitOrderUploaderJob do
+        Billing::SEPADirectDebitOrderUploaderJob.perform_later(invoice)
+      end
+    end
+    assert_nil invoice.sepa_direct_debit_order_id
+  end
+
+  test "no-op when invoice has no positive missing_amount" do
+    invoice = create_annual_fee_invoice(member: @member)
+    invoice.update_columns(sent_at: 5.days.ago, paid_amount: invoice.amount)
+
+    assert_no_changes -> { invoice.reload.sepa_direct_debit_order_uploaded_at } do
+      perform_enqueued_jobs only: Billing::SEPADirectDebitOrderUploaderJob do
+        Billing::SEPADirectDebitOrderUploaderJob.perform_later(invoice)
+      end
+    end
+    assert_nil invoice.sepa_direct_debit_order_id
+  end
+
   private
 
   def create_mock_bank_connection

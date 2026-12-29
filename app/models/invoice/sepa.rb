@@ -62,6 +62,7 @@ module Invoice::SEPA
   def sepa_direct_debit_order_uploadable?
     open?
       && amount.positive?
+      && missing_amount.positive?
       && sepa?
       && sent?
       && !sepa_direct_debit_order_uploaded?
@@ -69,14 +70,30 @@ module Invoice::SEPA
       && Current.org.bank_connection_sepa_direct_debit_upload?
   end
 
+  def sepa_direct_debit_order_automatic_uploadable?
+    sepa_direct_debit_order_uploadable? && !reopened?
+  end
+
+  def sepa_direct_debit_order_automatic_upload_paused?
+    sepa_direct_debit_order_uploadable? && reopened?
+  end
+
+  def sepa_direct_debit_order_reopened_after_upload?
+    open?
+      && reopened?
+      && sepa?
+      && sepa_direct_debit_order_uploaded?
+      && Current.org.bank_connection_sepa_direct_debit_upload?
+  end
+
   def sepa_direct_debit_order_automatic_upload_due?
-    return unless sepa_direct_debit_order_uploadable?
+    return unless sepa_direct_debit_order_automatic_uploadable?
 
     sepa_direct_debit_order_automatic_upload_scheduled_on <= Date.current
   end
 
   def sepa_direct_debit_order_automatic_upload_scheduled_on
-    return unless sepa_direct_debit_order_uploadable?
+    return unless sepa_direct_debit_order_automatic_uploadable?
 
     (sent_at + Billing::SEPADirectDebit::AUTOMATIC_ORDER_UPLOAD_DELAY).to_date
   end
@@ -94,6 +111,8 @@ module Invoice::SEPA
     else
       message_id, generated_at = sepa_direct_debit_order_submission_attempt
       pain_xml = sepa_direct_debit_pain_xml(message_id: message_id, generated_at: generated_at)
+      return unless pain_xml.present?
+
       ensure_sepa_direct_debit_submission_payload_matches!(pain_xml)
       submission_claimed = claim_sepa_direct_debit_order_submission(message_id, pain_xml, generated_at)
       return unless submission_claimed
@@ -129,7 +148,9 @@ module Invoice::SEPA
         raise SubmissionReconciliationError, "The uncertain SEPA direct debit submission has no complete persisted payload identity"
       end
 
-      update!(sepa_direct_debit_submission_state: "failed")
+      update!(
+        sepa_direct_debit_submission_state: "failed",
+        sepa_direct_debit_order_upload_enqueued_at: nil)
     end
     Rails.event.notify(:sepa_direct_debit_order_confirmed_not_accepted, invoice_id: id)
     true
@@ -177,6 +198,8 @@ module Invoice::SEPA
 
   def claim_sepa_direct_debit_order_submission(message_id, pain_xml, generated_at)
     scope = self.class
+      .unpaid
+      .where("invoices.amount > 0")
       .where(
         id: id,
         state: Invoice::OPEN_STATE,
@@ -209,6 +232,7 @@ module Invoice::SEPA
         sepa_direct_debit_transaction_id: nil,
         sepa_direct_debit_order_id: nil,
         sepa_direct_debit_order_uploaded_at: nil,
+        sepa_direct_debit_order_upload_enqueued_at: nil,
         sepa_direct_debit_submission_state: "submitting",
         sepa_direct_debit_submission_attempted_at: generated_at,
         sepa_direct_debit_pain_message_id: message_id,
@@ -218,7 +242,7 @@ module Invoice::SEPA
   end
 
   def ensure_sepa_direct_debit_order_force_uploadable!
-    return if open? && sepa? && sent? && payments.none? &&
+    return if open? && amount.positive? && missing_amount.positive? && sepa? && sent? && payments.none? &&
       sepa_direct_debit_order_id? && sepa_direct_debit_order_uploaded_at? &&
       sepa_direct_debit_force_identity_reconcilable? &&
       Current.org.bank_connection_sepa_direct_debit_upload?

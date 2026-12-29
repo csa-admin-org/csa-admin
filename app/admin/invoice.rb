@@ -321,9 +321,15 @@ ActiveAdmin.register Invoice do
                       data: { confirm: t("active_admin.batch_actions.default_confirmation") }
                   end
 
-                  days = (invoice.sepa_direct_debit_order_automatic_upload_scheduled_on - Date.current).to_i
-                  para t(".sepa_direct_debit_order_will_be_automatically_uploaded_in", count: days), class: "hint"
+                  if (scheduled_on = invoice.sepa_direct_debit_order_automatic_upload_scheduled_on)
+                    days = (scheduled_on - Date.current).to_i
+                    para t(".sepa_direct_debit_order_will_be_automatically_uploaded_in", count: days), class: "hint"
+                  elsif invoice.sepa_direct_debit_order_automatic_upload_paused?
+                    para t(".sepa_direct_debit_order_automatic_upload_paused"), class: "hint"
+                  end
                 end
+              elsif invoice.sepa_direct_debit_order_reopened_after_upload?
+                para t(".sepa_direct_debit_order_reopened_after_upload"), class: "hint"
               elsif !invoice.sent? && invoice.open?
                 para t(".invoice_must_be_sent_before_sepa_direct_debit_order_upload"), class: "hint"
               end

@@ -503,6 +503,7 @@ class Invoice::SEPATest < ActiveSupport::TestCase
     invoice.update_columns(
       sepa_direct_debit_submission_state: "uncertain",
       sepa_direct_debit_submission_attempted_at: attempted_at,
+      sepa_direct_debit_order_upload_enqueued_at: attempted_at - 2.days,
       sepa_direct_debit_pain_message_id: "CSAADMIN/uncertain-attempt",
       sepa_direct_debit_pain_payload_sha256: "a" * 64)
 
@@ -511,6 +512,7 @@ class Invoice::SEPATest < ActiveSupport::TestCase
     invoice.reload
     assert_equal "failed", invoice.sepa_direct_debit_submission_state
     assert_equal attempted_at, invoice.sepa_direct_debit_submission_attempted_at
+    assert_nil invoice.sepa_direct_debit_order_upload_enqueued_at
     assert_equal "CSAADMIN/uncertain-attempt", invoice.sepa_direct_debit_pain_message_id
     assert_equal "a" * 64, invoice.sepa_direct_debit_pain_payload_sha256
   end
@@ -661,6 +663,40 @@ class Invoice::SEPATest < ActiveSupport::TestCase
 
     invoice.update_columns(state: Invoice::CANCELED_STATE)
     assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(state: Invoice::OPEN_STATE, paid_amount: 30)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+
+    invoice.update_columns(paid_amount: 0, reopened_at: Time.current)
+    assert invoice.sepa_direct_debit_order_uploadable?
+    assert_not invoice.sepa_direct_debit_order_automatic_uploadable?
+    assert invoice.sepa_direct_debit_order_automatic_upload_paused?
+    assert_not invoice.sepa_direct_debit_order_reopened_after_upload?
+    assert_nil invoice.sepa_direct_debit_order_automatic_upload_scheduled_on
+    assert_nil invoice.sepa_direct_debit_order_automatic_upload_due?
+
+    invoice.update_columns(sepa_direct_debit_order_id: "N00S", sepa_direct_debit_order_uploaded_at: Time.current)
+    assert_not invoice.sepa_direct_debit_order_uploadable?
+    assert_not invoice.sepa_direct_debit_order_automatic_upload_paused?
+    assert invoice.sepa_direct_debit_order_reopened_after_upload?
+  end
+
+  test "upload submits only missing_amount for a partially paid invoice" do
+    invoice = sepa_uploadable_invoice
+    invoice.update_columns(amount: 62.50, paid_amount: 58.03)
+    submitted_xml = nil
+    connection = Object.new
+    connection.define_singleton_method(:sepa_direct_debit_upload) do |pain_xml|
+      submitted_xml = pain_xml
+      [ "T042", "N042" ]
+    end
+
+    Current.org.stub(:bank_connection, connection) do
+      assert invoice.upload_sepa_direct_debit_order
+    end
+
+    assert_includes submitted_xml, '<InstdAmt Ccy="EUR">4.47</InstdAmt>'
+    assert_includes submitted_xml, "<CtrlSum>4.47</CtrlSum>"
   end
 
   private

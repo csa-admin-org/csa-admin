@@ -2897,6 +2897,18 @@ _:
           _de: Auftrag an die Bank senden
           _it: Inviare l'ordine alla banca
           _nl: Incasso-opdracht naar de bank verzenden
+        sepa_direct_debit_order_automatic_upload_paused:
+          _en: Automatic upload is paused because this invoice was reopened. Upload it manually once clarified with the member.
+          _fr: L'envoi automatique est en pause car cette facture a été rouverte. Envoyez l'ordre manuellement une fois la situation clarifiée avec le membre.
+          _de: Der automatische Upload ist pausiert, da diese Rechnung wieder geöffnet wurde. Nach Klärung mit dem Mitglied manuell hochladen.
+          _it: L'invio automatico è in pausa perché questa fattura è stata riaperta. Inviate l'ordine manualmente una volta chiarito con il membro.
+          _nl: Het automatisch uploaden is gepauzeerd omdat deze factuur opnieuw is geopend. Handmatig uploaden na afstemming met het lid.
+        sepa_direct_debit_order_reopened_after_upload:
+          _en: This invoice was reopened after its direct debit order was uploaded and will not be automatically debited again. Clarify with the member to settle the remaining balance.
+          _fr: Cette facture a été rouverte après l'envoi de son ordre de paiement et ne sera pas débitée automatiquement une nouvelle fois. Clarifiez la situation avec le membre pour régler le solde.
+          _de: Diese Rechnung wurde nach dem Upload des Lastschriftauftrags wieder geöffnet und wird nicht erneut automatisch eingezogen. Mit dem Mitglied klären, um den offenen Betrag zu begleichen.
+          _it: Questa fattura è stata riaperta dopo l'invio dell'ordine di pagamento e non verrà addebitata nuovamente in automatico. Chiarite con il membro per saldare l'importo residuo.
+          _nl: Deze factuur is opnieuw geopend nadat de incasso-opdracht was geüpload en wordt niet opnieuw automatisch geïncasseerd. Met het lid afstemmen om het openstaande bedrag te voldoen.
         sepa_direct_debit_order_will_be_automatically_uploaded_in:
           one:
             _en: The direct debit order will be automatically uploaded to the bank tomorrow during the night.

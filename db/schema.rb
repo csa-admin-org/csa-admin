@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_23_132348) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_29_082500) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -613,6 +613,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_23_132348) do
     t.string "sepa_direct_debit_pain_message_id"
     t.string "sepa_direct_debit_pain_payload_sha256"
     t.boolean "pdf_stale", default: false, null: false
+    t.datetime "reopened_at"
+    t.datetime "sepa_direct_debit_order_upload_enqueued_at"
     t.index ["entity_type", "entity_id"], name: "index_invoices_on_entity_type_and_entity_id"
     t.index ["member_id"], name: "index_invoices_on_member_id"
     t.index ["sepa_mandate_id"], name: "index_invoices_on_sepa_mandate_id"

@@ -735,6 +735,18 @@ _:
         _de: 'Eine Zahlungsrückbuchung für die Rechnung #{{ invoice.number }} von <strong>{{ member.name }}</strong> wurde importiert. Bitte prüfen.'
         _it: 'Uno storno di pagamento per la fattura #{{ invoice.number }} di <strong>{{ member.name }}</strong> è stato importato. Verificatelo.'
         _nl: 'Een betalingsterugboeking voor factuur #{{ invoice.number }} van <strong>{{ member.name }}</strong> is geïmporteerd. Graag controleren.'
+      sepa_auto_upload_paused_paragraph:
+        _en: 'Automatic SEPA direct debit upload is paused for <a href="{{ invoice_url }}">invoice #{{ invoice.number }}</a>. Upload it manually once clarified with the member.'
+        _fr: L'envoi automatique de l'ordre de paiement SEPA est en pause pour <a href="{{ invoice_url }}">la facture n°{{ invoice.number }}</a>. Envoyez-le manuellement une fois la situation clarifiée avec le membre.
+        _de: 'Der automatische SEPA-Lastschrift-Upload ist für <a href="{{ invoice_url }}">Rechnung #{{ invoice.number }}</a> pausiert. Nach Klärung mit dem Mitglied manuell hochladen.'
+        _it: 'L''invio automatico dell''ordine di pagamento SEPA è in pausa per <a href="{{ invoice_url }}">la fattura #{{ invoice.number }}</a>. Inviatelo manualmente una volta chiarito con il membro.'
+        _nl: 'Het automatisch uploaden van de SEPA-incasso-opdracht is gepauzeerd voor <a href="{{ invoice_url }}">factuur #{{ invoice.number }}</a>. Handmatig uploaden na afstemming met het lid.'
+      sepa_reopened_after_upload_paragraph:
+        _en: 'Automatic SEPA direct debit upload is paused for <a href="{{ invoice_url }}">invoice #{{ invoice.number }}</a> and it will not be automatically debited again. Clarify with the member to settle the remaining balance.'
+        _fr: L'envoi automatique de l'ordre de paiement SEPA est en pause pour <a href="{{ invoice_url }}">la facture n°{{ invoice.number }}</a> et elle ne sera pas débitée automatiquement une nouvelle fois. Clarifiez la situation avec le membre pour régler le solde.
+        _de: 'Der automatische SEPA-Lastschrift-Upload ist für <a href="{{ invoice_url }}">Rechnung #{{ invoice.number }}</a> pausiert und die Rechnung wird nicht erneut automatisch eingezogen. Mit dem Mitglied klären, um den offenen Betrag zu begleichen.'
+        _it: 'L''invio automatico dell''ordine di pagamento SEPA è in pausa per <a href="{{ invoice_url }}">la fattura #{{ invoice.number }}</a> e non verrà addebitata nuovamente in automatico. Chiarite con il membro per saldare l''importo residuo.'
+        _nl: 'Het automatisch uploaden van de SEPA-incasso-opdracht is gepauzeerd voor <a href="{{ invoice_url }}">factuur #{{ invoice.number }}</a> en wordt niet opnieuw automatisch geïncasseerd. Met het lid afstemmen om het openstaande bedrag te voldoen.'
       subject:
         _en: 'Payment reversal for invoice #%{number}'
         _fr: 'Remboursement d''un paiement pour la facture #%{number}'
