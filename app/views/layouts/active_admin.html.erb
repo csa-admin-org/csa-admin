@@ -19,11 +19,19 @@
   >
     <%= link_to t("accessibility.active_admin.skip_to_content"), "#main-content", class: "skip-link" %>
 
-    <%= render "active_admin/site_header", title: site_title %>
+    <%= render "active_admin/site_header",
+      initial_search_query: params[:search].to_s.strip.presence %>
 
     <div class="admin-shell">
       <main id="main-content" class="admin-main">
-        <%= render "active_admin/page_header", title: @page_title || page_title %>
+        <%= render "active_admin/page_header",
+          title: @page_title || page_title,
+          request_path: request.path,
+          controller_name: params[:controller],
+          action_name: params[:action],
+          resource_id: params[:id],
+          during_year: params.dig(:q, :during_year).presence %>
+
         <%= render "active_admin/flash_messages" %>
 
         <div

@@ -5,8 +5,7 @@ else
 end %>
 
 <% show_row_destroy = row_destroy_allowed &&
-  controller.action_methods.include?("destroy") &&
-  authorized?(:destroy, resource.class) &&
+  destroy_action_authorized?(resource.class) &&
   !(resource.respond_to?(:discarded?) && resource.discarded?) %>
 
 <% if show_row_destroy && destroy_action_authorized?(resource) %>

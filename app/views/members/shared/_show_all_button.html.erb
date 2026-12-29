@@ -1,6 +1,6 @@
-<%# locals: (collection:, limit: 4, anchor:) %>
+<%# locals: (collection:, limit: 4, anchor:, show_all: false) %>
 
-<% if collection.size > limit && !params[:"all_#{anchor}"] %>
+<% if collection.size > limit && !show_all %>
   <div class="show-more">
     <%= link_to url_for("all_#{anchor}" => true, anchor: anchor), class: "btn btn-sm" do %>
       <%= icon "plus", class: "icon-3-5" %>

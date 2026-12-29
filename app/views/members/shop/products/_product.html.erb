@@ -1,3 +1,5 @@
+<%# locals: (product:, order:, filter_params:) %>
+
 <div>
   <h3 class="shop-product-name">
     <span><%= product.name %></span>
@@ -6,17 +8,17 @@
       <ul class="shop-product-tags">
         <% product.tags.each do |product_tag| %>
           <li>
-            <%= render partial: "members/shop/products/tag", object: product_tag %>
+            <%= render "members/shop/products/tag", product_tag: product_tag, filter_params: filter_params %>
           </li>
         <% end %>
       </ul>
     <% end %>
   </h3>
 
-  <% if params[:producer_id].blank? && product.producer_id? %>
+  <% if filter_params[:producer_id].blank? && product.producer_id? %>
     <div class="shop-product-producer">
       <span class="shop-product-producer-row">
-        <%= link_to params.merge(producer_id: product.producer_id) do %>
+        <%= link_to filter_params.merge(producer_id: product.producer_id) do %>
           <%= product.producer.name %>
         <% end %>
 

@@ -1,9 +1,9 @@
-<%# locals: (baskets:, empty_text:, anchor:, limit: nil, home_delivery_cta_basket: nil, basket_contents_by_id: nil) %>
+<%# locals: (baskets:, empty_text:, anchor:, limit: nil, show_all: false, home_delivery_cta_basket: nil, basket_contents_by_id: nil) %>
 
 <% if baskets.empty? %>
   <p class="nocontent"><%= empty_text %></p>
 <% else %>
-  <% limit ||= params[:"all_#{anchor}"] ? 10_000 : 4 %>
+  <% limit ||= show_all ? 10_000 : 4 %>
   <% visible_baskets = baskets.first(limit) %>
   <ul class="list">
     <% visible_baskets.each do |basket| %>
@@ -24,5 +24,5 @@
       </li>
     <% end %>
   </ul>
-  <%= render partial: "members/shared/show_all_button", locals: { collection: baskets, limit: limit, anchor: anchor } %>
+  <%= render partial: "members/shared/show_all_button", locals: { collection: baskets, limit: limit, anchor: anchor, show_all: show_all } %>
 <% end %>

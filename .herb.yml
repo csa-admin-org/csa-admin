@@ -11,7 +11,7 @@
 # GitHub Repo: https://github.com/marcoroth/herb
 #
 
-version: 0.11.3
+version: 0.12.0
 
 # Action View templates: helpers, partials, and strict locals.
 framework: actionview
@@ -47,21 +47,23 @@ linter:
     - 'public/**/*'
 
   rules:
-    erb-no-extra-newline:
+    a11y-no-heading-label-override:
       enabled: true
-    html-no-unknown-tag:
-      exclude:
-        - 'app/views/members/shop/products/_tag.html.erb'
     erb-no-unused-expressions:
       exclude:
         - 'app/views/members/shop/orders/_order.html.erb'
-    html-require-script-nonce:
-      exclude:
-        - 'app/views/shared/_theme_script.html.erb'
     # lib/tasks/bookmarks.rake renders this with ERB.new, not Action View.
     actionview-prefer-link-to-helper:
       exclude:
         - 'lib/templates/**/*'
+    # Current.org and Current.fiscal_year are tenant-scoped singletons
+    # lazy-loaded from the active SQLite shard, safe in jobs and PDFs.
+    actionview-no-current-attributes-in-partials:
+      enabled: false
+    # Rendered by ActiveAdmin's PaginatedCollection with fixed locals (formats only).
+    actionview-no-request-in-partials:
+      exclude:
+        - 'app/views/active_admin/shared/_download_format_links.html.erb'
     # Admin and members still start @rails/ujs. These attributes are live, not leftovers.
     ujs-no-remote-attribute:
       enabled: false

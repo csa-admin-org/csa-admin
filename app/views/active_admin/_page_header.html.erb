@@ -1,6 +1,8 @@
+<%# locals: (title:, request_path:, controller_name:, action_name:, resource_id: nil, during_year: nil) %>
+
 <div class="admin-page-header">
   <div class="admin-page-header-main">
-    <% breadcrumb_links = build_breadcrumb_links(request.path) %>
+    <% breadcrumb_links = build_breadcrumb_links(request_path) %>
 
     <% if breadcrumb_links.present? %>
       <nav aria-label="<%= t("accessibility.active_admin.breadcrumb") %>">
@@ -25,13 +27,13 @@
         </h1>
       <% end %>
 
-      <% if params[:action] == "index" && year = params.dig(:q, :during_year).presence %>
+      <% if action_name == "index" && during_year %>
         <span class="admin-page-year">
-          <%= Current.org.fiscal_year_for(year) %>
+          <%= Current.org.fiscal_year_for(during_year) %>
         </span>
       <% end %>
 
-      <% if params[:action] == "show" && params[:id] && resource&.respond_to?(:state) %>
+      <% if action_name == "show" && resource_id && resource&.respond_to?(:state) %>
         <div class="admin-page-status">
           <span
             class="status-tag large <%= resource.model_name.to_s.underscore %>"
@@ -42,7 +44,7 @@
         </div>
       <% end %>
 
-      <% if params[:controller] == "dashboard" %>
+      <% if controller_name == "dashboard" %>
         <span class="admin-page-year is-end"><%= Current.fiscal_year %></span>
       <% end %>
     </div>
@@ -55,7 +57,7 @@
   <% end %>
 </div>
 
-<% if params[:controller] == "invoices" && !Current.org.iban? %>
+<% if controller_name == "invoices" && !Current.org.iban? %>
   <% settings_url = can?(:update, Organization) ? edit_organization_path(:invoice) : organization_path(anchor: :invoice) %>
   <div class="admin-page-warning" role="status">
     <%= Arbre::Context.new({}, self) {
@@ -68,7 +70,7 @@
   </div>
 <% end %>
 
-<% if params[:controller].in?(%w[payments invoices]) && Current.org.active_bank_connection&.ebics_no_data_warning? %>
+<% if controller_name.in?(%w[payments invoices]) && Current.org.active_bank_connection&.ebics_no_data_warning? %>
   <div class="admin-page-warning" role="status">
     <%= Arbre::Context.new({}, self) {
           warning_pane("triangle-alert", action: handbook_icon_link("billing", anchor: "ebics-no-data")) do

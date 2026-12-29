@@ -26,7 +26,8 @@
     <p class="nocontent"><%= t(".no_billing_history") %></p>
   <% else %>
     <ul class="invoices">
-      <% limit = params[:all_billing_history] ? 10_000 : 15 %>
+      <% show_all = params[:all_billing_history].present? %>
+      <% limit = show_all ? 10_000 : 15 %>
 
       <% @billing_history.first(limit).each do |object| %>
         <li
@@ -37,7 +38,7 @@
         </li>
       <% end %>
     </ul>
-    <%= render partial: "members/shared/show_all_button", locals: { collection: @billing_history, limit: limit, anchor: "billing_history" } %>
+    <%= render partial: "members/shared/show_all_button", locals: { collection: @billing_history, limit: limit, anchor: "billing_history", show_all: show_all } %>
   <% end %>
 
   <p class="billing-note">

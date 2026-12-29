@@ -1,3 +1,5 @@
+<%# locals: (current_path:) %>
+
 <div class="admin-locales">
   <ul class="admin-locales-list">
     <% Tenant.demo_admin_hosts.each do |language, host| %>
@@ -11,7 +13,7 @@
             <%= language %>
           </span>
         <% else %>
-          <%= link_to language, "#{Tenant.local_url(host)}#{request.path}", title: t("languages.#{language}"), class: "admin-locale-link" %>
+          <%= link_to language, "#{Tenant.local_url(host)}#{current_path}", title: t("languages.#{language}"), class: "admin-locale-link" %>
         <% end %>
       </li>
     <% end %>

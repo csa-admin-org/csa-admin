@@ -1,3 +1,5 @@
+<%# locals: (initial_search_query: nil) %>
+
 <header class="admin-bar">
   <div
     class="admin-bar-inner"
@@ -143,7 +145,7 @@
     </nav>
 
     <div class="admin-bar-actions">
-      <%= render "search/modal" %>
+      <%= render "search/modal", initial_query: initial_search_query %>
 
       <% if Update.unread_count(current_active_admin_user).positive? %>
         <%= link_to updates_path,

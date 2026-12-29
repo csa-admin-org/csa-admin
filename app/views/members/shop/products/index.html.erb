@@ -34,7 +34,7 @@
       <ul class="shop-tags">
         <% available_tags.each do |product_tag| %>
           <li>
-            <%= render partial: "members/shop/products/tag", object: product_tag %>
+            <%= render "members/shop/products/tag", product_tag: product_tag, filter_params: params %>
           </li>
         <% end %>
       </ul>
@@ -56,7 +56,7 @@
     <% end %>
 
     <div class="shop-products">
-      <%= render partial: "members/shop/products/product", collection: available_products, locals: { order: @order } %>
+      <%= render partial: "members/shop/products/product", collection: available_products, locals: { order: @order, filter_params: params } %>
     </div>
   </section>
 <% else %>

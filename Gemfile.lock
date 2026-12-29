@@ -107,7 +107,7 @@ GEM
   specs:
     action_text-trix (2.1.21)
       railties
-    activeadmin (4.0.0.beta23)
+    activeadmin (4.0.0.beta24)
       arbre (~> 2.0)
       csv
       formtastic (>= 6.0)
@@ -153,8 +153,8 @@ GEM
       async-http (~> 0.42)
       protocol-url (~> 0.2)
     aws-eventstream (1.4.1)
-    aws-partitions (1.1327.0)
-    aws-sdk-core (3.278.1)
+    aws-partitions (1.1328.0)
+    aws-sdk-core (3.278.2)
       aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
       aws-sigv4 (~> 1.9)
@@ -222,12 +222,12 @@ GEM
       bigdecimal
       rexml
     crass (1.0.10)
-    cruise (0.3.1)
-    cruise (0.3.1-aarch64-linux-gnu)
-    cruise (0.3.1-arm64-darwin)
-    cruise (0.3.1-x86_64-linux-gnu)
-    cruise (0.3.1-x86_64-linux-musl)
-    css_parser (3.9.0)
+    cruise (0.5.0)
+    cruise (0.5.0-aarch64-linux-gnu)
+    cruise (0.5.0-arm64-darwin)
+    cruise (0.5.0-x86_64-linux-gnu)
+    cruise (0.5.0-x86_64-linux-musl)
+    css_parser (3.10.0)
       addressable
       base64
       ssrf_filter (~> 1.5)
@@ -375,7 +375,7 @@ GEM
       logger (~> 1.6)
     letter_opener (1.10.0)
       launchy (>= 2.2, < 4)
-    lexxy (1.0.4)
+    lexxy (1.0.6)
       railties (>= 8.0.2)
     lint_roller (1.1.0)
     liquid (5.14.1)
@@ -535,7 +535,7 @@ GEM
       activerecord (>= 8.1)
       activesupport (>= 8.1)
       i18n
-    rbs (4.4.0)
+    rbs (4.4.1)
       logger
       prism (>= 1.6.0)
       tsort
@@ -545,7 +545,7 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    reactionview (0.6.2)
+    reactionview (0.6.3)
       actionview (>= 7.0)
       cruise (>= 0.3.0)
       herb (>= 0.11.3)
@@ -612,7 +612,7 @@ GEM
     rubydex (0.4.4-aarch64-linux)
     rubydex (0.4.4-arm64-darwin)
     rubydex (0.4.4-x86_64-linux)
-    rubyzip (3.9.0)
+    rubyzip (3.10.1)
     securerandom (0.4.1)
     sepa_file_parser (0.13.0)
       bigdecimal
@@ -700,7 +700,7 @@ GEM
     websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
-    zeitwerk (2.8.3)
+    zeitwerk (2.8.4)
 
 PLATFORMS
   aarch64-linux
@@ -805,7 +805,7 @@ CHECKSUMS
   actionpack (8.2.0.alpha)
   actiontext (8.2.0.alpha)
   actionview (8.2.0.alpha)
-  activeadmin (4.0.0.beta23) sha256=bfa37e8dcb2288495260d1a13070f1d43d997096db53b085a2c21c4277f8deab
+  activeadmin (4.0.0.beta24) sha256=06645b19bd7e938bf60c804ea911db4b4b28459617b57c0a6d1a0b0ebb708160
   activejob (8.2.0.alpha)
   activemodel (8.2.0.alpha)
   activerecord (8.2.0.alpha)
@@ -823,8 +823,8 @@ CHECKSUMS
   async-pool (0.12.0) sha256=5580493dc024bd704dab2ed0bf1307100722e49cbb825c7965f8501194f58506
   async-rest (0.20.0) sha256=72b0d467f65269a53a64fc12b828f3d81b4afa201b4eea0b98cddb990e7e95eb
   aws-eventstream (1.4.1) sha256=ceb6a99c61df4bb00344e54aed0351574beca24f87a0d1487d1d2ed80929ce96
-  aws-partitions (1.1327.0) sha256=08760611a3a7a530e3206ce01d2caa2aac4fdeefa0c83363313dde10764d74f9
-  aws-sdk-core (3.278.1) sha256=d402c4cec887983b2ac00b05f315f32a3075ab1fa48635c3951bc81d782d7b8c
+  aws-partitions (1.1328.0) sha256=3d4a53f26380803a3a31a751a3cbab006db814f6e34f550d5283024fa3d0712c
+  aws-sdk-core (3.278.2) sha256=fbccf89af3dc137358d10c4b0d365f9590b3c58f3ccad7072d8e6140b19e73e9
   aws-sdk-kms (1.149.0) sha256=3e245e309b7403b19046f1546f425a24d83ae1f94928e9e49df6d6569fa04661
   aws-sdk-s3 (1.250.0) sha256=013492ff30cf160f759cfeb271d377c9db464fcb04112b9b289efc85dd71abdf
   aws-sigv4 (1.12.1) sha256=6973ff95cb0fd0dc58ba26e90e9510a2219525d07620c8babeb70ef831826c00
@@ -852,12 +852,12 @@ CHECKSUMS
   countries (8.1.0) sha256=4d6b318b8e906f1f769d5c021c13a418d33e917dc96ceb625a91d8e7ab2d192e
   crack (1.0.1) sha256=ff4a10390cd31d66440b7524eb1841874db86201d5b70032028553130b6d4c7e
   crass (1.0.10) sha256=2265b74cc2ed5ebce23a0253fc51041ed37049bd48ad9669d330fd1b036306f1
-  cruise (0.3.1) sha256=356e4f327fab7a9715539598dd94d600fa83f2aebf0773e3208ba156263929a3
-  cruise (0.3.1-aarch64-linux-gnu) sha256=395a032d4442103a92540d00d2e0ec6ac5f6e7c7e8b3f3a959e4b6af37729430
-  cruise (0.3.1-arm64-darwin) sha256=e1558db5de3fe416d5058e8330fae338e696d4434a3375e3e393a5581021bcb4
-  cruise (0.3.1-x86_64-linux-gnu) sha256=9907dc9e00dd30fa21dd94696fd2d4e406e594df33dc1ceea24ab623cab3bdf7
-  cruise (0.3.1-x86_64-linux-musl) sha256=bf4f302cee29fdde8261b1bbd5def6a3faedb1c816929e8d4d33ee12b401f45d
-  css_parser (3.9.0) sha256=497d126b8cecc15a4009fd7c71283b04806cff9c4b68e6641706a968d95c54ee
+  cruise (0.5.0) sha256=c3637a967586f94415b79bd2df208584e22fc8acb8064757bbae5236af6b0085
+  cruise (0.5.0-aarch64-linux-gnu) sha256=dc4aa23be368a631c2b7d628455db6cac560b62e35b38ebc86f8b4d443f2ca32
+  cruise (0.5.0-arm64-darwin) sha256=7ff7e4f6e7bcd4a5938601de9aaa4f110bf3b6fffcf2c1f2db4ff382d18141e9
+  cruise (0.5.0-x86_64-linux-gnu) sha256=c3edcac50d8ee9d386ebb7297ba498c2cfda5d3c290459901f64eaed62c191d1
+  cruise (0.5.0-x86_64-linux-musl) sha256=c26d470bfd0391beac82f7744c9b232d26c97349bffb73ca631152ef9dbbd367
+  css_parser (3.10.0) sha256=03a1a13c34f37db576b910c14d97b93a8d2d615e8428aa4750d6f84b6115d106
   csv (3.4.0) sha256=b5f6653536dc787c8c8b9fe10ca6b8b9d2a8382ff93ee147662b3a085c7a21b2
   date (3.7.1) sha256=43ee12d968755d823e88b146f226e4d82895988d213aeb3bba7b2583b5e9ded7
   date_validator (0.12.0) sha256=68c9834da240347b9c17441c553a183572508617ebfbe8c020020f3192ce3058
@@ -926,7 +926,7 @@ CHECKSUMS
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   launchy (3.1.1) sha256=72b847b5cc961589dde2c395af0108c86ff0119f42d4648d25b5440ebb10059e
   letter_opener (1.10.0) sha256=2ff33f2e3b5c3c26d1959be54b395c086ca6d44826e8bf41a14ff96fdf1bdbb2
-  lexxy (1.0.4) sha256=66f9453cf574095bab1e2020961e586821bf2861df0dac88e1c49b2f0efc939a
+  lexxy (1.0.6) sha256=86ef52ba0247bef58136bc626e8fc53710fb4dee1c9844d3cf9d0a6a2a07a2c4
   lint_roller (1.1.0) sha256=2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87
   liquid (5.14.1) sha256=b75119f149a67a667593587119cd6ec19926a198ef714bd49d859768d505d42c
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
@@ -1001,10 +1001,10 @@ CHECKSUMS
   rainbow (3.1.1) sha256=039491aa3a89f42efa1d6dec2fc4e62ede96eb6acd95e52f1ad581182b79bc6a
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
   ransack (6.1.3) sha256=6bf2bef444a2498c1e919c131e0c957fb0ad924ea8f4cf940c940f025e110d93
-  rbs (4.4.0) sha256=4e33e5fb6735a0a0bae8acc726c34f0cc404c47dd0895ec27c0b317f59b5463a
+  rbs (4.4.1) sha256=8a2a1d5c601d2e20561d3a9925a9eb8cdca6480fde5b6ed022e4c325cf3c539a
   rchardet (1.10.2) sha256=e041cb195f464dc10e49ab130f78c8b5956cd9a4f4f6df84e0c183b87c135f33
   rdoc (8.2.0) sha256=c5dd59a5bec8d5eb2fda9e1de9fa9613576039ee42eaf73d209e2fb6cc67d70c
-  reactionview (0.6.2) sha256=1ce90697043b7889ea7b2cad6bacc5bf09f10818cf5a13b12c91d1df04b9de81
+  reactionview (0.6.3) sha256=23f8bdb365dfeb01809813c2f9890e9687c26f8d97fbe5c383c84501d78de4b2
   regexp_parser (2.14.0) sha256=60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
   reline (0.8.0) sha256=20788797551cb692dfb7a6b7e2b7e4de8560f31ba96c13582b359c5851f59837
   request_store (1.7.0) sha256=e1b75d5346a315f452242a68c937ef8e48b215b9453a77a6c0acdca2934c88cb
@@ -1026,7 +1026,7 @@ CHECKSUMS
   rubydex (0.4.4-aarch64-linux) sha256=3638b08b7d683f264eb3215e86974c0f2458c7d63e4aab0c772d625e9e0392ea
   rubydex (0.4.4-arm64-darwin) sha256=e593b7a2b820e3d91ba3d6b7371916efe7c742b75d44f6eaa39cd04546211c09
   rubydex (0.4.4-x86_64-linux) sha256=6c9144ac21ec4455850bc3b087f0bdce350af9358429675610c9d61fb8bfccfd
-  rubyzip (3.9.0) sha256=e5087dd0f4604ae37a55b09b6f9fdc88b276e7c8fe057137591693da5639bf90
+  rubyzip (3.10.1) sha256=918180eeb9187e367c0fa1953f256b3e6e4a04e8c26651645bb3b3e097df117e
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   sepa_file_parser (0.13.0) sha256=ed05aae14ae5f41c9ae9d11fa0845d591a1e42c176d0ce9b12b049e611b252a8
   sghtmltopdf (0.8.1) sha256=e03be01076426ee2d302fa8877b7b85b2c7fcddff9888a26d2e98f58e48cb808
@@ -1077,7 +1077,7 @@ CHECKSUMS
   websocket-driver (0.9.2) sha256=e209b7fc987347ece48aec8ef724f6281ae8d3c540bf018f2cfb84923339f576
   websocket-extensions (0.3.0) sha256=1492aabd79218294b564e67e9ee6a90abdac1a2981d35a49848bbc39754f0752
   xpath (3.2.0) sha256=6dfda79d91bb3b949b947ecc5919f042ef2f399b904013eb3ef6d20dd3a4082e
-  zeitwerk (2.8.3) sha256=2c85125a8467ce069e20123d1e709a08955c9d29c118c25b46b7b7fafdbb92e5
+  zeitwerk (2.8.4) sha256=f400b6ff8361e23f594b17853d8a122a18a48666c8e7f68213db426b3b2681d2
 
 RUBY ABIS
   4.0

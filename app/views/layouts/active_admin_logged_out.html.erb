@@ -19,7 +19,7 @@
 
     <footer class="admin-guest-footer">
       <% if Tenant.demo? %>
-        <%= render "layouts/demo_locales" %>
+        <%= render "layouts/demo_locales", current_path: request.path %>
       <% elsif Current.org.languages.many? %>
         <div class="admin-locales">
           <ul class="admin-locales-list">

@@ -1,15 +1,17 @@
-<% if params[:tag_id] == tag.id.to_s %>
-  <%= link_to params.merge(tag_id: nil) do %>
+<%# locals: (product_tag:, filter_params:) %>
+
+<% if filter_params[:tag_id] == product_tag.id.to_s %>
+  <%= link_to filter_params.merge(tag_id: nil) do %>
     <span class="shop-tag is-selected">
-      <%= tag.emoji %>
-      <span class="shop-tag-name"><%= tag.name %></span>
+      <%= product_tag.emoji %>
+      <span class="shop-tag-name"><%= product_tag.name %></span>
     </span>
   <% end %>
 <% else %>
-  <%= link_to params.merge(tag_id: tag.id) do %>
+  <%= link_to filter_params.merge(tag_id: product_tag.id) do %>
     <span class="shop-tag">
-      <%= tag.emoji %>
-      <span class="shop-tag-name"><%= tag.name %></span>
+      <%= product_tag.emoji %>
+      <span class="shop-tag-name"><%= product_tag.name %></span>
     </span>
   <% end %>
 <% end %>
