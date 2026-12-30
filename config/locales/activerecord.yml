@@ -1921,6 +1921,48 @@ _:
           _de: Zusatzpreis (Warteliste)
           _it: Prezzo extra (in lista d'attesa)
           _nl: Extra prijs (wachtlijst)
+        waiting_basket_quantity:
+          _en: Quantity (waiting list)
+          _fr: Quantité (en attente)
+          _de: Menge (Warteliste)
+          _it: Quantità (in lista d'attesa)
+          _nl: Hoeveelheid (wachtlijst)
+        waiting_basket_quantity/bag:
+          _en: Bag quantity (waiting list)
+          _fr: Quantité de sacs (en attente)
+          _de: Anzahl Taschen (Warteliste)
+          _it: Quantità di borse (in lista d'attesa)
+          _nl: Tas hoeveelheid (wachtlijst)
+        waiting_basket_quantity/basket:
+          _en: Basket quantity (waiting list)
+          _fr: Quantité de paniers (en attente)
+          _de: Anzahl Körbe (Warteliste)
+          _it: Quantità di ceste (in lista d'attesa)
+          _nl: Mand hoeveelheid (wachtlijst)
+        waiting_basket_quantity/cone:
+          _en: Cone quantity (waiting list)
+          _fr: Quantité de cornets (en attente)
+          _de: Anzahl Tüten (Warteliste)
+          _it: Quantità di coni (in lista d'attesa)
+          _nl: Zak hoeveelheid (wachtlijst)
+        waiting_basket_quantity/crate:
+          _en: Crate quantity (waiting list)
+          _fr: Quantité de cagettes (en attente)
+          _de: Anzahl Kisten (Warteliste)
+          _it: Quantità di cassette (in lista d'attesa)
+          _nl: Krat hoeveelheid (wachtlijst)
+        waiting_basket_quantity/package:
+          _en: Package quantity (waiting list)
+          _fr: Quantité de colis (en attente)
+          _de: Anzahl Pakete (Warteliste)
+          _it: Quantità di pacchi (in lista d'attesa)
+          _nl: Pakket hoeveelheid (wachtlijst)
+        waiting_basket_quantity/share:
+          _en: Share quantity (waiting list)
+          _fr: Quantité de parts (en attente)
+          _de: Anzahl Anteile (Warteliste)
+          _it: Quantità di parti (in lista d'attesa)
+          _nl: Deel hoeveelheid (wachtlijst)
         waiting_basket_size:
           _en: Size (waiting list)
           _fr: Taille (en attente)
@@ -3877,6 +3919,42 @@ _:
           _de: Erläuterung
           _it: Spiegazione
           _nl: Uitleg
+        member_form_basket_quantity/bag:
+          _en: Allow entering a bag quantity
+          _fr: Autoriser la saisie d'une quantité de sacs
+          _de: Eingabe einer Taschenmenge erlauben
+          _it: Consenti l'inserimento di una quantità di borse
+          _nl: Het invoeren van een aantal tassen toestaan
+        member_form_basket_quantity/basket:
+          _en: Allow entering a basket quantity
+          _fr: Autoriser la saisie d'une quantité de paniers
+          _de: Eingabe einer Korbmenge erlauben
+          _it: Consenti l'inserimento di una quantità di ceste
+          _nl: Het invoeren van een aantal manden toestaan
+        member_form_basket_quantity/cone:
+          _en: Allow entering a cone quantity
+          _fr: Autoriser la saisie d'une quantité de cornets
+          _de: Eingabe einer Tütenmenge erlauben
+          _it: Consenti l'inserimento di una quantità di coni
+          _nl: Het invoeren van een aantal zakken toestaan
+        member_form_basket_quantity/crate:
+          _en: Allow entering a crate quantity
+          _fr: Autoriser la saisie d'une quantité de cagettes
+          _de: Eingabe einer Kistenmenge erlauben
+          _it: Consenti l'inserimento di una quantità di cassette
+          _nl: Het invoeren van een aantal kratten toestaan
+        member_form_basket_quantity/package:
+          _en: Allow entering a package quantity
+          _fr: Autoriser la saisie d'une quantité de colis
+          _de: Eingabe einer Paketmenge erlauben
+          _it: Consenti l'inserimento di una quantità di pacchi
+          _nl: Het invoeren van een aantal pakketten toestaan
+        member_form_basket_quantity/share:
+          _en: Allow entering a share quantity
+          _fr: Autoriser la saisie d'une quantité de parts
+          _de: Eingabe einer Anteilsmenge erlauben
+          _it: Consenti l'inserimento di una quantità di parti
+          _nl: Het invoeren van een aantal delen toestaan
         member_form_complement_quantities:
           _en: Allow entering a quantity for each complement
           _fr: Autoriser la saisie d'une quantité pour chaque complément

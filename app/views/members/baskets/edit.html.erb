@@ -11,13 +11,16 @@
     </div>
   <% end %>
 
-  <%= simple_form_for @basket, html: { class: "form-sm" } do |f| %>
+  <%= simple_form_for @basket, html: { class: "form-sm" }, data: { controller: "form-minmax-enforcer" } do |f| %>
     <% if @basket.can_member_update_complements? %>
       <% baskets_basket_complements = baskets_basket_complements(@basket) %>
       <%= f.input BasketComplement.model_name.human(count: 2), wrapper_class: "input quantity_inputs" do %>
         <%= f.simple_fields_for :baskets_basket_complements, baskets_basket_complements do |ff| %>
+          <% existing_quantity = ff.object.persisted? ? ff.object.quantity_in_database.to_i : 0 %>
+          <% max_quantity = [ Organization::MEMBER_FORM_MAX_QUANTITY, existing_quantity ].max %>
+
           <%= ff.input :basket_complement_id, as: :hidden %>
-          <%= ff.input :quantity, as: :numeric, label: basket_complement_label(ff.object.basket_complement, only_price_per_delivery: true), required: false, input_html: { min: 0 }, wrapper_class: "quantity" %>
+          <%= ff.input :quantity, as: :numeric, label: basket_complement_label(ff.object.basket_complement, only_price_per_delivery: true), required: false, input_html: { min: 0, max: max_quantity, step: 1, data: { action: "blur->form-minmax-enforcer#enforce" } }, wrapper_class: "quantity" %>
         <% end %>
       <% end %>
     <% end %>

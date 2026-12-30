@@ -557,4 +557,183 @@ class Members::MembersControllerTest < ActionDispatch::IntegrationTest
       Rails.root.join("test/javascript/form_choices_limiter_controller.test.mjs").to_s)
     assert_equal 0, status.exitstatus, output
   end
+
+  test "new hides waiting_basket_quantity when setting is off and shows it with max 9 when enabled including single basket size" do
+    travel_to "2024-01-01"
+    org(member_form_basket_quantity: false, member_form_complement_quantities: true)
+
+    get new_members_member_path
+    assert_response :success
+    assert_select "input[name='member[waiting_basket_quantity]']", count: 0
+    assert_select "input[name='member[members_basket_complements_attributes][0][quantity]'][min='0'][max='9']"
+
+    org(member_form_basket_quantity: true)
+    BasketSize.where.not(id: small_id).update_all(visible: false)
+
+    get new_members_member_path, params: { basket_quantity: 5 }
+    assert_response :success
+    assert_select "input[name='member[waiting_basket_size_id]'][value='#{small_id}']"
+    assert_select "input[name='member[waiting_basket_quantity]'][min='1'][max='9'][value='1']"
+  end
+
+  test "new live pricing includes waiting_basket_quantity only when setting is enabled" do
+    travel_to "2024-01-01"
+    params = {
+      member: {
+        waiting_basket_size_id: small_id,
+        waiting_basket_quantity: 3,
+        waiting_depot_id: farm_id,
+        waiting_delivery_cycle_id: mondays_id
+      }
+    }
+
+    org(member_form_basket_quantity: false)
+    get new_members_member_path, params: params
+    assert_response :success
+    assert_select "turbo-frame#pricing .pricing-amount", text: /100\.00/
+
+    org(member_form_basket_quantity: true)
+    get new_members_member_path, params: params
+    assert_response :success
+    assert_select "turbo-frame#pricing .pricing-amount", text: /300\.00/
+  end
+
+  test "create ignores waiting_basket_quantity when setting is off and validates 1..9 when enabled" do
+    travel_to "2024-01-01"
+    base_member = {
+      name: "Qty Tester",
+      street: "Nowhere street 2",
+      zip: "2042",
+      city: "Moon City",
+      country_code: "CH",
+      emails: "qty@doe.com",
+      phones: "077 142 42 42",
+      waiting_basket_size_id: small_id,
+      waiting_depot_id: farm_id,
+      waiting_delivery_cycle_id: mondays_id,
+      waiting_billing_year_division: 1,
+      terms_of_service: "1"
+    }
+
+    org(member_form_basket_quantity: false)
+    assert_difference -> { Member.count }, 1 do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: base_member.merge(waiting_basket_quantity: 4)
+      }
+    end
+    assert_nil Member.last.waiting_basket_quantity
+
+    org(member_form_basket_quantity: true)
+    [ 0, 10, "1.5", "" ].each do |invalid_qty|
+      assert_no_difference -> { Member.count } do
+        post members_member_path, params: {
+          "cap-token" => cap_token,
+          member: base_member.merge(emails: "qty2@doe.com", waiting_basket_quantity: invalid_qty)
+        }
+      end
+      assert_response :unprocessable_entity
+      assert_select ".member_waiting_basket_quantity .error"
+      if invalid_qty.present?
+        assert_select "input[name='member[waiting_basket_quantity]'][value='#{invalid_qty}']"
+      end
+    end
+
+    assert_difference -> { Member.count }, 1 do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: base_member.merge(emails: "qty3@doe.com", waiting_basket_quantity: 3)
+      }
+    end
+    assert_equal 3, Member.last.waiting_basket_quantity
+
+    assert_difference -> { Member.count }, 1 do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: base_member.merge(
+          emails: "support-qty@doe.com",
+          waiting_basket_size_id: "0",
+          waiting_basket_quantity: 3)
+      }
+    end
+    assert_nil Member.last.waiting_basket_quantity
+  end
+
+  test "create rejects complement quantity above 9 and preserves error on rerender" do
+    travel_to "2024-01-01"
+    org(member_form_complement_quantities: true)
+
+    assert_no_difference -> { Member.count } do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: {
+          name: "Complement Cap",
+          street: "Nowhere street 2",
+          zip: "2042",
+          city: "Moon City",
+          country_code: "CH",
+          emails: "comp-cap@doe.com",
+          phones: "077 142 42 42",
+          waiting_basket_size_id: small_id,
+          waiting_depot_id: farm_id,
+          waiting_delivery_cycle_id: mondays_id,
+          waiting_billing_year_division: 1,
+          terms_of_service: "1",
+          members_basket_complements_attributes: {
+            "0" => { basket_complement_id: bread_id, quantity: 10 }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".quantity .error", text: /less than or equal to 9/
+    assert_select "input[name='member[members_basket_complements_attributes][0][quantity]'][value='10']"
+
+    assert_no_difference -> { Member.count } do
+      post members_member_path, params: {
+        "cap-token" => cap_token,
+        member: {
+          name: "Complement Fraction",
+          street: "Nowhere street 2",
+          zip: "2042",
+          city: "Moon City",
+          country_code: "CH",
+          emails: "comp-frac@doe.com",
+          phones: "077 142 42 42",
+          waiting_basket_size_id: small_id,
+          waiting_depot_id: farm_id,
+          waiting_delivery_cycle_id: mondays_id,
+          waiting_billing_year_division: 1,
+          terms_of_service: "1",
+          members_basket_complements_attributes: {
+            "0" => { basket_complement_id: bread_id, quantity: "0.5" }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".quantity .error", text: /must be an integer/
+    assert_select "input[name='member[members_basket_complements_attributes][0][quantity]'][value='0.5']"
+  end
+
+  test "authenticated re-registration clamps last membership basket_quantity above 9 to 9" do
+    travel_to "2024-01-01"
+    org(member_form_basket_quantity: true)
+    member = members(:mary)
+    create_membership(
+      member: member,
+      basket_size: basket_sizes(:small),
+      basket_quantity: 12,
+      depot: depots(:farm),
+      delivery_cycle: delivery_cycles(:mondays),
+      started_on: "2023-01-01",
+      ended_on: "2023-12-31")
+    login(member)
+
+    get new_members_member_path
+    assert_response :success
+    assert_select "input[name='member[waiting_basket_quantity]'][value='9']"
+  end
 end

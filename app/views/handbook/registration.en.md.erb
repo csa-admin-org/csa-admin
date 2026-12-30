@@ -55,6 +55,7 @@ You'll notice a word count indicator in the settings editor when text gets long.
 - **Name**: What members see (e.g., "Small", "Family"). A self-explanatory name helps: "Small (1–2 people)" is clearer than just "Small".
 - **Description**: Overrides the auto-generated text (price × deliveries). Useful when the default doesn't quite capture what you need.
 - **Visibility**: Set a <%= BasketSize.model_name.human.downcase %> to invisible if it's only for admins (e.g., a special rate). Invisible sizes won't appear in the form.
+- **Quantity**: The [quantity setting](/settings#registration) lets members choose how many they want during registration and renewal. Disabled by default (quantity 1).
 - **Display order**: Set in [the order mode](/settings#registration): alphabetical, or by price (low to high, or high to low), then alphabetical. "Order priority" on the size is separate. See [Display order settings](#order-settings).
 
 ## <%= BasketComplement.model_name.human(count: 2) %> {#basket-complements}

@@ -24,9 +24,12 @@ class Members::MembershipRenewalsController < Members::BaseController
     when "renew"
       attrs = renewal_params
       candidate = build_renewal_candidate(attrs)
-      unless MembershipRenewal.new(@membership).validate_delivery_cycle(candidate, attrs)
+      renewal = MembershipRenewal.new(@membership)
+      valid_cycle = renewal.validate_delivery_cycle(candidate, attrs)
+      valid_quantity = renewal.validate_basket_quantity(candidate, attrs)
+      valid_complements = renewal.validate_basket_complements(candidate, attrs)
+      unless valid_cycle && valid_quantity && valid_complements
         @membership = candidate
-        set_basket_complements
         return render :new, status: :unprocessable_entity
       end
 
@@ -79,22 +82,32 @@ class Members::MembershipRenewalsController < Members::BaseController
     @membership.delivery_cycle_id = checked[1] if checked
   end
 
-  def set_basket_complements
+  def set_basket_complements(membership = @membership, submitted = nil)
     complement_ids =
       BasketComplement
         .visible
         .member_ordered
         .select { |bc| bc.deliveries_count.positive? }
         .map(&:id)
+    submitted_by_id =
+      if submitted
+        submitted.values.each_with_object({}) { |attrs, h|
+          h[attrs[:basket_complement_id].to_i] = attrs[:quantity]
+        }
+      end
     complement_ids.each do |id|
       quantity =
-        current_member
-          .last_membership
-          .memberships_basket_complements
-          .find { |mbc| mbc.basket_complement_id == id }
-          &.quantity
-      @membership.memberships_basket_complements.build(
-        quantity: quantity || 0,
+        if submitted_by_id
+          submitted_by_id[id] || 0
+        else
+          current_member
+            .last_membership
+            .memberships_basket_complements
+            .find { |mbc| mbc.basket_complement_id == id }
+            &.quantity || 0
+        end
+      membership.memberships_basket_complements.build(
+        quantity: quantity,
         basket_complement_id: id)
     end
   end
@@ -129,8 +142,9 @@ class Members::MembershipRenewalsController < Members::BaseController
         member_cards_attributes: [
           :id, :price_reduction_card_id, :name, :number, :expires_on
         ])
-    permitted[:memberships_basket_complements_attributes]&.select! { |i, attrs|
-      attrs["quantity"].to_i > 0
+    permitted[:memberships_basket_complements_attributes]&.reject! { |_, attrs|
+      raw = attrs["quantity"]
+      raw.blank? || raw.to_s.strip == "0"
     }
     if Current.org.feature?("price_reductions")
       PriceReduction.scope_public_params(permitted, :selected_price_reduction_id)
@@ -146,8 +160,35 @@ class Members::MembershipRenewalsController < Members::BaseController
         :memberships_basket_complements_attributes,
         :member_cards_attributes))
       membership.renewal_decision = "renew"
+      set_basket_complements(membership, attrs[:memberships_basket_complements_attributes])
     end
   end
+
+  def membership_renewal
+    @membership_renewal ||= MembershipRenewal.new(@current_membership)
+  end
+
+  def allow_renewal_basket_quantity?
+    membership_renewal.allow_basket_quantity_update?
+  end
+  helper_method :allow_renewal_basket_quantity?
+
+  def renewal_basket_quantity_min
+    membership_renewal.basket_quantity_min
+  end
+  helper_method :renewal_basket_quantity_min
+
+  def renewal_basket_quantity_max
+    membership_renewal.basket_quantity_max
+  end
+  helper_method :renewal_basket_quantity_max
+
+  def renewal_pricing_params
+    attrs = renewal_params.to_unsafe_h
+    attrs["basket_quantity"] = @current_membership.basket_quantity unless attrs.key?("basket_quantity")
+    attrs.merge("renewal_fiscal_year" => @membership.fy_year + 1)
+  end
+  helper_method :renewal_pricing_params
 
   def renewal_permitted_keys
     keys = %i[
@@ -157,6 +198,7 @@ class Members::MembershipRenewalsController < Members::BaseController
       activity_participations_demanded_annually
       billing_year_division
     ]
+    keys << :basket_quantity if allow_renewal_basket_quantity?
     keys.concat(%i[ depot_id delivery_cycle_id ]) if Current.org.membership_renewal_depot_update?
     keys << :basket_price_extra if Current.org.feature?("basket_price_extra")
     keys << :selected_price_reduction_id if Current.org.feature?("price_reductions")

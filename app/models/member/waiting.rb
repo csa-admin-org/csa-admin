@@ -41,6 +41,17 @@ module Member::Waiting
       if: :public_create_or_new_record?
     validates :waiting_basket_size_id, presence: true,
       if: -> { public_create_or_new_record? && waiting_depot }
+    validates :waiting_basket_quantity,
+      numericality: { only_integer: true, greater_than_or_equal_to: 1 },
+      allow_nil: true
+    validates :waiting_basket_quantity,
+      presence: true,
+      numericality: {
+        only_integer: true,
+        greater_than_or_equal_to: 1,
+        less_than_or_equal_to: Organization::MEMBER_FORM_MAX_QUANTITY
+      },
+      if: -> { public_create && Current.org.member_form_basket_quantity? && waiting_basket_size_id.to_i.positive? }
     validates :waiting_activity_participations_demanded_annually, numericality: true, allow_nil: true
     validates :waiting_activity_participations_demanded_annually,
       numericality: {
@@ -86,12 +97,21 @@ module Member::Waiting
       waiting_alternative_depot_ids.any?
   end
 
+  def waiting_basket_description(public_name: false)
+    return unless waiting_basket_size
+
+    describe(waiting_basket_size, waiting_basket_quantity || 1, public_name: public_name)
+  end
+
   def assign_waiting_from_last_membership
     membership = last_membership
     return unless membership
 
     if BasketSize.visible.exists?(id: membership.basket_size_id)
       self.waiting_basket_size_id = membership.basket_size_id
+      if Current.org.member_form_basket_quantity? && membership.basket_quantity.to_i.positive?
+        self.waiting_basket_quantity = [ membership.basket_quantity, Organization::MEMBER_FORM_MAX_QUANTITY ].min
+      end
     end
     if Depot.visible.exists?(id: membership.depot_id)
       self.waiting_depot_id = membership.depot_id
@@ -123,7 +143,7 @@ module Member::Waiting
 
       members_basket_complements.build(
         basket_complement_id: mbc.basket_complement_id,
-        quantity: mbc.quantity)
+        quantity: [ mbc.quantity, Organization::MEMBER_FORM_MAX_QUANTITY ].min)
     end
   end
 
@@ -278,6 +298,7 @@ module Member::Waiting
     assign_attributes(
       waiting_started_at: nil,
       waiting_basket_size_id: nil,
+      waiting_basket_quantity: nil,
       waiting_depot_id: nil,
       waiting_delivery_cycle_id: nil,
       waiting_basket_price_extra: nil,
@@ -325,6 +346,7 @@ module Member::Waiting
     # Gross before the promotion. A price reduction is applied first.
     pricing = MembershipPricing.new({
       basket_size_id: waiting_basket_size_id,
+      basket_quantity: waiting_basket_quantity,
       depot_id: waiting_depot_id,
       delivery_cycle_id: waiting_delivery_cycle_id,
       basket_price_extra: waiting_basket_price_extra,
@@ -429,6 +451,7 @@ module Member::Waiting
     return if membership_request?
 
     self.waiting_started_at = nil
+    self.waiting_basket_quantity = nil
     self.waiting_billing_year_division = nil
     self.waiting_membership_started_on = nil
     self.waiting_price_reduction_id = nil

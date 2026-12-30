@@ -22,7 +22,7 @@ module API
         permitted = params.permit(
           :name, :street, :zip, :city, :country_code,
           :emails, :phones,
-          :waiting_basket_size_id, :waiting_basket_price_extra,
+          :waiting_basket_size_id, :waiting_basket_quantity, :waiting_basket_price_extra,
           :waiting_activity_participations_demanded_annually,
           :waiting_depot_id, :waiting_delivery_cycle_id,
           :waiting_billing_year_division,
@@ -34,15 +34,29 @@ module API
           members_basket_complements_attributes: [
             :basket_complement_id, :quantity
           ])
+        normalize_waiting_basket_quantity(permitted)
         normalize_members_basket_complements(permitted)
         normalize_waiting_alternative_depots(permitted)
         normalize_desired_shares_number(permitted)
         permitted
       end
 
+      def normalize_waiting_basket_quantity(permitted)
+        unless Current.org.member_form_basket_quantity?
+          permitted.delete(:waiting_basket_quantity)
+          return
+        end
+
+        return if permitted.key?(:waiting_basket_quantity)
+        return unless permitted[:waiting_basket_size_id].to_i.positive?
+
+        permitted[:waiting_basket_quantity] = 1
+      end
+
       def normalize_members_basket_complements(permitted)
-        permitted[:members_basket_complements_attributes]&.select! { |attrs|
-          attrs["quantity"].to_i > 0
+        permitted[:members_basket_complements_attributes]&.reject! { |attrs|
+          raw = attrs["quantity"]
+          raw.blank? || raw.to_s.strip == "0"
         }
       end
 

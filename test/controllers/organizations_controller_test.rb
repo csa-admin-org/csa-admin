@@ -968,4 +968,23 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
     assert_equal original_name, Current.org.reload.name
   end
+
+  test "registration settings edit and update member_form_basket_quantity" do
+    login admins(:super)
+
+    get edit_organization_path(section: "registration")
+    assert_response :success
+    assert_select "input[type=checkbox][name='organization[member_form_basket_quantity]']"
+
+    patch organization_path, params: {
+      section: "registration",
+      organization: { member_form_basket_quantity: "1" }
+    }
+    assert_redirected_to organization_path(anchor: "registration")
+    assert Current.org.reload.member_form_basket_quantity?
+
+    get organization_path
+    assert_response :success
+    assert_select "#registration tr[data-row='member_form_basket_quantity']"
+  end
 end

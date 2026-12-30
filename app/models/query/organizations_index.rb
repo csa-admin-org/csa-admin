@@ -49,6 +49,7 @@ module Query
       local_currency_membership_annual_fee_only
       maps_style
       member_come_from_form_mode
+      member_form_basket_quantity
       member_form_complement_quantities
       member_form_depot_map
       member_form_extra_text_only

@@ -317,9 +317,9 @@ module MembersHelper
 
   def baskets_basket_complements(basket)
     complements = basket.delivery.basket_complements.visible.member_ordered
-    basket_complements = basket.complements
+    existing_ids = basket.baskets_basket_complements.map(&:basket_complement_id)
     complements.each do |complement|
-      unless complement.in?(basket_complements)
+      unless complement.id.in?(existing_ids)
         basket.baskets_basket_complements.build(
           quantity: 0,
           basket_complement: complement)

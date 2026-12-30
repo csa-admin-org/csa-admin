@@ -170,4 +170,47 @@ class API::V1::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_includes json["errors"]["waiting_delivery_cycle_id"],
       "is not available for the selected depot"
   end
+
+  test "ignores waiting_basket_quantity when setting is off and validates 1..9 when enabled" do
+    org(member_form_basket_quantity: false)
+    assert_difference("Member.count") do
+      request(params: valid_params.merge(waiting_basket_quantity: 4))
+    end
+    assert_response :created
+    assert_nil Member.last.waiting_basket_quantity
+
+    org(member_form_basket_quantity: true)
+    assert_no_difference("Member.count") do
+      request(params: valid_params.merge(emails: "api-qty-bad@woo.com", waiting_basket_quantity: 10))
+    end
+    assert_response :unprocessable_entity
+    assert_includes JSON.parse(response.body)["errors"]["waiting_basket_quantity"],
+      "must be less than or equal to 9"
+
+    assert_difference("Member.count") do
+      request(params: valid_params.merge(emails: "api-qty-ok@woo.com", waiting_basket_quantity: 3))
+    end
+    assert_response :created
+    assert_equal 3, Member.last.waiting_basket_quantity
+
+    assert_difference("Member.count") do
+      request(params: valid_params.merge(emails: "api-qty-default@woo.com"))
+    end
+    assert_response :created
+    assert_equal 1, Member.last.waiting_basket_quantity
+  end
+
+  test "rejects complement quantity above 9 or fractional below 1" do
+    [ 10, "0.5" ].each do |invalid_qty|
+      assert_no_difference("Member.count") do
+        request(params: valid_params.merge(
+          emails: "api-comp-bad@woo.com",
+          members_basket_complements_attributes: [
+            { basket_complement_id: bread_id, quantity: invalid_qty }
+          ]))
+      end
+      assert_response :unprocessable_entity
+      assert JSON.parse(response.body)["errors"].keys.any? { |k| k.include?("quantity") }
+    end
+  end
 end

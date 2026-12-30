@@ -10,6 +10,8 @@ class Members::BasketsController < Members::BaseController
   def update
     @basket.member_update!(basket_params)
     redirect_to members_deliveries_path, notice: t("flash.actions.update.notice")
+  rescue ActiveRecord::RecordInvalid
+    render :edit, status: :unprocessable_entity
   end
 
   private
@@ -31,8 +33,9 @@ class Members::BasketsController < Members::BaseController
           baskets_basket_complements_attributes: [
             :id, :basket_complement_id, :quantity
           ])
-    permitted[:baskets_basket_complements_attributes]&.each { |i, attrs|
-      attrs["_destroy"] = true if attrs["quantity"].to_i.zero?
+    permitted[:baskets_basket_complements_attributes]&.each { |_, attrs|
+      raw = attrs["quantity"]
+      attrs["_destroy"] = true if raw.blank? || raw.to_s.strip == "0"
     }
     permitted
   end

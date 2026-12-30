@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_29_082500) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_30_154500) do
   create_table "absences", force: :cascade do |t|
     t.bigint "member_id"
     t.date "started_on"
@@ -748,6 +748,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_082500) do
     t.string "shop_invoice_period"
     t.integer "waiting_price_reduction_id"
     t.integer "waiting_promotion_id"
+    t.integer "waiting_basket_quantity"
     t.index ["anonymized_at"], name: "index_members_on_anonymized_at"
     t.index ["discarded_at"], name: "index_members_on_discarded_at"
     t.index ["shop_delivery_cycle_id"], name: "index_members_on_shop_delivery_cycle_id"
@@ -1080,6 +1081,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_29_082500) do
     t.string "shop_invoice_period"
     t.string "delivery_pdf_member_order_mode", default: "name_asc", null: false
     t.boolean "delivery_basket_counts_include_absences", default: false, null: false
+    t.boolean "member_form_basket_quantity", default: false, null: false
     t.check_constraint "JSON_TYPE(basket_price_extras) = 'array'", name: "organizations_basket_price_extras_is_array"
     t.check_constraint "JSON_TYPE(billing_year_divisions) = 'array'", name: "organizations_billing_year_divisions_is_array"
     t.check_constraint "JSON_TYPE(email_notifications) = 'array'", name: "organizations_email_notifications_is_array"

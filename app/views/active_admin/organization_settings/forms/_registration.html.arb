@@ -26,6 +26,7 @@ context.instance_eval do
         input_html: { rows: 5 })
     end
     f.input :member_form_extra_text_only, as: :boolean
+    f.input :member_form_basket_quantity, as: :boolean
     word_count_wrapper(self, threshold: 120) do
       translated_input(f, :member_form_complements_texts,
         hint: t("formtastic.hints.organization.member_form_complements_text"),

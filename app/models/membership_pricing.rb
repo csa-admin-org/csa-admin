@@ -47,6 +47,8 @@ class MembershipPricing
       && deliveries_counts.one?
       && !Current.org.feature?("basket_price_extra")
       && !@params[:activity_participations_demanded_annually]
+      && !Current.org.member_form_basket_quantity?
+      && basket_quantity == 1
       && quoted_price_reduction.nil?
       && @promotion.nil?
   end
@@ -55,12 +57,23 @@ class MembershipPricing
     @basket_size ||= BasketSize.find_by(id: @params[:basket_size_id])
   end
 
+  def basket_quantity
+    @basket_quantity ||= begin
+      raw = @params[:basket_quantity]
+      if raw.nil? || raw.to_s.strip == ""
+        1
+      else
+        [ raw.to_i, 0 ].max
+      end
+    end
+  end
+
   def baskets_prices
     return [ 0, 0 ] unless basket_size
 
     [
-      deliveries_counts.min * basket_size.price,
-      deliveries_counts.max * basket_size.price
+      deliveries_counts.min * basket_size.price * basket_quantity,
+      deliveries_counts.max * basket_size.price * basket_quantity
     ]
   end
 
@@ -78,7 +91,7 @@ class MembershipPricing
     count = delivery_cycle.billable_deliveries_count_for_basket_size(basket_size)
     return unless count.positive?
 
-    count * Current.org.calculate_basket_price_extra(
+    count * basket_quantity * Current.org.calculate_basket_price_extra(
       extra,
       basket_size.price,
       basket_size.id,
@@ -142,6 +155,7 @@ class MembershipPricing
         ended_on: fy.end_of_year,
         member: Member.new(salary_basket: false),
         basket_size: basket_size,
+        basket_quantity: basket_quantity,
         delivery_cycle: dc,
         memberships_basket_complements_attributes: @params[:memberships_basket_complements_attributes].to_h,
         activity_participations_annual_price_change: nil)
@@ -160,8 +174,8 @@ class MembershipPricing
     return [ 0, 0 ] unless depot
 
     [
-      deliveries_counts.min * depot.price,
-      deliveries_counts.max * depot.price
+      deliveries_counts.min * depot.price * basket_quantity,
+      deliveries_counts.max * depot.price * basket_quantity
     ]
   end
 
@@ -169,8 +183,8 @@ class MembershipPricing
     return [ 0, 0 ] unless delivery_cycle
 
     [
-      deliveries_counts.min * delivery_cycle.price,
-      deliveries_counts.max * delivery_cycle.price
+      deliveries_counts.min * delivery_cycle.price * basket_quantity,
+      deliveries_counts.max * delivery_cycle.price * basket_quantity
     ]
   end
 

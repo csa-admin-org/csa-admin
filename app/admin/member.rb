@@ -131,6 +131,9 @@ ActiveAdmin.register Member do
     column(:waiting_started_at)
     column(:waiting_membership_started_on) { |m| m.fresh_waiting_membership_started_on }
     column(:waiting_basket_size) { |m| m.waiting_basket_size&.name }
+    if Current.org.member_form_basket_quantity?
+      column(:waiting_basket_quantity)
+    end
     if BasketComplement.kept.any?
       column(:waiting_basket_complements) { |m|
         basket_complements_description(
@@ -235,7 +238,7 @@ ActiveAdmin.register Member do
               waiting_membership_price_estimate(self, member)
 
               attributes_table do
-                row(:basket_size) { auto_link member.waiting_basket_size }
+                row(:basket_size) { auto_link member.waiting_basket_size, member.waiting_basket_description }
                 if BasketComplement.kept.any?
                   row(Membership.human_attribute_name(:memberships_basket_complements)) {
                     basket_complements_description(
@@ -860,6 +863,13 @@ ActiveAdmin.register Member do
           label: BasketSize.model_name.human,
           collection: admin_basket_sizes_collection,
           required: false
+        if Current.org.member_form_basket_quantity? || member.waiting_basket_quantity.present? || member.errors[:waiting_basket_quantity].any?
+          f.input :waiting_basket_quantity,
+            as: :number,
+            label: Membership.human_attribute_name(:basket_quantity),
+            required: false,
+            input_html: { min: 1, step: 1, placeholder: 1 }
+        end
         if feature?("basket_price_extra")
           if extra_preview
             div class: "admin-formula" do
@@ -1106,7 +1116,7 @@ ActiveAdmin.register Member do
     :shares_info, :existing_shares_number,
     :desired_shares_number, :required_shares_number,
     :waiting, :waiting_membership_started_on,
-    :waiting_basket_size_id, :waiting_basket_price_extra, :waiting_price_reduction_id,
+    :waiting_basket_size_id, :waiting_basket_quantity, :waiting_basket_price_extra, :waiting_price_reduction_id,
     :waiting_promotion_id,
     :waiting_activity_participations_demanded_annually,
     :waiting_depot_id, :waiting_delivery_cycle_id,

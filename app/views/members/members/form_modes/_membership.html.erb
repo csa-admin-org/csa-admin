@@ -69,6 +69,33 @@
         <% end %>
       <% end %>
 
+      <% if has_visible_basket_sizes && Current.org.member_form_basket_quantity? %>
+        <div
+          class="<%= "disabled" if support_checked %>"
+          data-form-disabler-target="label"
+        >
+          <%= f.input :waiting_basket_quantity,
+            as: :numeric,
+            required: true,
+            disabled: support_checked,
+            label: Member.human_attribute_name(:basket_quantity),
+            label_html: { class: "form-label" },
+            input_html: {
+              min: 1,
+              max: Organization::MEMBER_FORM_MAX_QUANTITY,
+              step: 1,
+              value: (f.object.waiting_basket_quantity_before_type_cast unless support_checked),
+              data: {
+                form_disabler_target: "input",
+                form_activity_target: "basketQuantity",
+                default_value: "1",
+                action: "blur->form-minmax-enforcer#enforce form-activity#updateInput form-pricing#refresh"
+              },
+              class: "form-narrow"
+            } %>
+        </div>
+      <% end %>
+
       <% if Current.org.feature?("annual_fee") && Current.org.annual_fee_member_form? %>
         <%= f.input :annual_fee, as: :numeric, required: true, label_html: { class: "form-label" }, input_html: { min: 0, value: prefer_integer(f.object.annual_fee), data: { default_value: prefer_integer(Current.org.annual_fee), disabled_value: prefer_integer(!Current.org.annual_fee_support_member_only? && Current.org.annual_fee) }, class: "form-narrow" }, hint: t(".annual_fee_hint", currency: currency_symbol) %>
       <% end %>
@@ -90,7 +117,7 @@
               <%= ff.input :basket_complement_id, as: :hidden %>
 
               <% if Current.org.member_form_complement_quantities? %>
-                <%= ff.input :quantity, as: :numeric, label: basket_complement_label(ff.object.basket_complement), required: false, disabled: support_checked, wrapper_html: { class: ("disabled" if support_checked), data: { form_disabler_target: "label" } }, input_html: { min: 0, data: { form_disabler_target: "input", default_value: "0", action: "blur->form-minmax-enforcer#enforce form-activity#updateInput form-pricing#refresh", activity: ff.object.basket_complement.activity_participations_demanded_annually } }, wrapper_class: "quantity" %>
+                <%= ff.input :quantity, as: :numeric, label: basket_complement_label(ff.object.basket_complement), required: false, disabled: support_checked, wrapper_html: { class: ("disabled" if support_checked), data: { form_disabler_target: "label" } }, input_html: { min: 0, max: Organization::MEMBER_FORM_MAX_QUANTITY, step: 1, data: { form_disabler_target: "input", default_value: "0", action: "blur->form-minmax-enforcer#enforce form-activity#updateInput form-pricing#refresh", activity: ff.object.basket_complement.activity_participations_demanded_annually } }, wrapper_class: "quantity" %>
               <% else %>
                 <%= ff.input :quantity, as: :boolean, label: basket_complement_label(ff.object.basket_complement), required: false, disabled: support_checked, wrapper_html: { class: ("disabled" if support_checked), data: { form_disabler_target: "label" } }, input_html: { data: { form_disabler_target: "input", action: "form-activity#updateInput form-pricing#refresh", activity: ff.object.basket_complement.activity_participations_demanded_annually } }, wrapper_class: "check_boxes" %>
               <% end %>

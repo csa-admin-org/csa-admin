@@ -62,7 +62,7 @@ module Member::Auditing
       :shop_depot_id, :shop_delivery_cycle_id, :salary_basket, \
       :trial_baskets_count, \
       :waiting_started_at, :waiting_membership_started_on, \
-      :waiting_basket_size_id, :waiting_depot_id, :waiting_delivery_cycle_id, \
+      :waiting_basket_size_id, :waiting_basket_quantity, :waiting_depot_id, :waiting_delivery_cycle_id, \
       :waiting_basket_price_extra, :waiting_activity_participations_demanded_annually, \
       :waiting_billing_year_division
   end

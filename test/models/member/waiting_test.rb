@@ -822,6 +822,130 @@ class Member::WaitingTest < ActiveSupport::TestCase
     assert member.errors.of_kind?(:waiting_price_reduction, :card_required)
   end
 
+  test "validates waiting_basket_quantity bounds for public and admin writes" do
+    org(member_form_basket_quantity: true)
+    base = {
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:mondays),
+      waiting_billing_year_division: 1
+    }
+
+    member = build_member(**base, public_create: true, waiting_basket_quantity: 3)
+    assert member.valid?
+
+    [ nil, "", 0, -1, 10, "1.5" ].each do |invalid|
+      member = build_member(**base, public_create: true, waiting_basket_quantity: invalid)
+      assert_not member.valid?, "expected #{invalid.inspect} to be invalid on public_create"
+      assert member.errors[:waiting_basket_quantity].any?
+    end
+
+    support = build_member(public_create: true, waiting_basket_size_id: 0, waiting_basket_quantity: nil)
+    assert support.valid?
+
+    admin_member = build_member(**base, waiting_basket_quantity: 12, waiting_membership_started_on: Date.current)
+    assert admin_member.valid?
+
+    admin_invalid = build_member(**base, waiting_basket_quantity: 0, waiting_membership_started_on: Date.current)
+    assert_not admin_invalid.valid?
+    assert admin_invalid.errors[:waiting_basket_quantity].any?
+  end
+
+  test "create_membership_from_waiting_request! copies waiting_basket_quantity and clears it" do
+    travel_to "2024-05-01"
+    member = members(:aria)
+    member.update!(waiting_basket_quantity: 3)
+
+    assert_equal "3x Medium", member.waiting_basket_description
+
+    preview = member.waiting_membership_preview
+    membership = member.create_membership_from_waiting_request!.reload
+
+    assert_equal 3, membership.basket_quantity
+    assert_equal [ 3 ], membership.baskets.pluck(:quantity).uniq
+    assert_equal membership.price, preview.price
+    assert_nil member.reload.waiting_basket_quantity
+  end
+
+  test "waiting_price_reduction_gross multiplies by waiting_basket_quantity" do
+    travel_to "2024-05-01"
+    org(features: Current.org.features | [ "price_reductions" ])
+    member = members(:aria)
+    member.update!(waiting_basket_quantity: 1)
+    single_gross = member.send(:waiting_price_reduction_gross)
+
+    member.update!(waiting_basket_quantity: 3)
+    triple_gross = member.send(:waiting_price_reduction_gross)
+
+    assert_equal single_gross * 3, triple_gross
+
+    reduction = PriceReduction.create!(
+      names: { "en" => "Capped" },
+      percentage: 10,
+      cap_amount: (single_gross * 0.2).round(2))
+    member.update!(waiting_price_reduction: reduction)
+
+    assert_equal :cap, member.waiting_price_reduction_skip_reason
+  end
+
+  test "assign_waiting_from_last_membership respects member_form_basket_quantity and caps prefilled complement quantities" do
+    travel_to "2024-01-01"
+    member = members(:mary)
+    create_membership(
+      member: member,
+      basket_size: basket_sizes(:small),
+      basket_quantity: 3,
+      depot: depots(:farm),
+      delivery_cycle: delivery_cycles(:mondays),
+      started_on: "2023-01-01",
+      ended_on: "2023-12-31",
+      memberships_basket_complements_attributes: {
+        "0" => { basket_complement_id: bread_id, quantity: 12 }
+      })
+
+    member.reload.assign_waiting_from_last_membership
+    assert_nil member.waiting_basket_quantity
+    assert_equal 9, member.members_basket_complements.first.quantity
+
+    org(member_form_basket_quantity: true)
+    member = members(:mary).reload
+    member.assign_waiting_from_last_membership
+    assert_equal 3, member.waiting_basket_quantity
+
+    member.last_membership.update!(basket_quantity: 12)
+    member = members(:mary).reload
+    member.assign_waiting_from_last_membership
+    assert_equal 9, member.waiting_basket_quantity
+  end
+
+  test "existing members_basket_complement above 9 stays valid on admin saves and membership creation" do
+    travel_to "2024-05-01"
+    member = members(:aria)
+    complement = member.members_basket_complements.create!(
+      basket_complement_id: bread_id,
+      quantity: 12)
+
+    assert_equal 12, complement.quantity
+    assert member.update(note: "Admin update")
+
+    membership = member.create_membership_from_waiting_request!
+    assert_equal 12, membership.memberships_basket_complements.find_by!(basket_complement_id: bread_id).quantity
+  end
+
+  test "public members_basket_complement rejects quantities above 9" do
+    member = build_member(
+      public_create: true,
+      waiting_basket_size: basket_sizes(:small),
+      waiting_depot: depots(:farm),
+      waiting_delivery_cycle: delivery_cycles(:mondays),
+      members_basket_complements_attributes: {
+        "0" => { basket_complement_id: bread_id, quantity: 10 }
+      })
+
+    assert_not member.valid?
+    assert member.members_basket_complements.first.errors[:quantity].any?
+  end
+
   private
 
   def culture_card

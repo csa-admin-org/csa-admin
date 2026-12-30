@@ -117,10 +117,12 @@ class MemberRegistration
   end
 
   def prepare_support_only_registration!
+    @member.waiting_basket_quantity = nil
     @member.waiting_price_reduction_id = nil
   end
 
   def prepare_support_only_reregistration!
+    @member.waiting_basket_quantity = nil
     @member.waiting_depot_id = nil
     @member.waiting_delivery_cycle_id = nil
     @member.waiting_basket_price_extra = nil

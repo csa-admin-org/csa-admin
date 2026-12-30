@@ -18,7 +18,8 @@ class BasketsBasketComplement < ApplicationRecord
 
   validates :basket_complement_id, uniqueness: { scope: :basket_id }
   validates :price, numericality: { greater_than_or_equal_to: 0 }, presence: true
-  validates :quantity, numericality: { greater_than_or_equal_to: 0 }, presence: true
+  validates :quantity, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, presence: true
+  validate :quantity_within_member_limit, if: -> { basket&.member_updating && !marked_for_destruction? }
   validate :basket_delivery_must_be_in_complement_deliveries
 
   before_validation do
@@ -78,6 +79,16 @@ class BasketsBasketComplement < ApplicationRecord
   end
 
   private
+
+  def quantity_within_member_limit
+    return if quantity.nil? || errors[:quantity].any?
+
+    previous = persisted? ? quantity_in_database.to_i : 0
+    max = [ Organization::MEMBER_FORM_MAX_QUANTITY, previous ].max
+    if quantity > max
+      errors.add(:quantity, :less_than_or_equal_to, count: max)
+    end
+  end
 
   def basket_delivery_must_be_in_complement_deliveries
     unless basket.delivery_id.in?(basket_complement.current_and_future_delivery_ids)

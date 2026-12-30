@@ -613,6 +613,75 @@ class MembershipPricingTest < ActiveSupport::TestCase
     assert_equal [ 90 ], quoted.prices
   end
 
+  test "member creation form with waiting_basket_quantity multiplies basket, extra, depot, cycle, and activity prices but not complements" do
+    org(
+      member_form_basket_quantity: true,
+      activity_participations_form_min: 0,
+      activity_participations_form_max: 20,
+      activity_price: 50)
+    basket_sizes(:small).update!(activity_participations_demanded_annually: 2)
+    delivery_cycles(:thursdays).update!(price: 5)
+
+    # 10 deliveries: small(10) + extra(2) + bakery(4) + cycle(5) = 21/delivery -> * 3 = 630
+    # complement bread(4 * 10 = 40) is NOT multiplied by basket quantity
+    # default activities = 3 * 2 = 6; demanded 4 -> -(4 - 6) * 50 = +100
+    quoted = pricing(
+      waiting_basket_size_id: small_id,
+      waiting_basket_quantity: 3,
+      waiting_basket_price_extra: "2",
+      waiting_depot_id: bakery_id,
+      waiting_delivery_cycle_id: thursdays_id,
+      waiting_activity_participations_demanded_annually: 4,
+      members_basket_complements_attributes: {
+        "0" => { basket_complement_id: bread_id, quantity: 1 }
+      })
+
+    assert_equal [ 630 + 40 + 100 ], quoted.prices
+    assert quoted.present?
+  end
+
+  test "member creation form pricing is present when member_form_basket_quantity is enabled even with simple pricing" do
+    org(
+      member_form_basket_quantity: true,
+      features: Current.org.features - [ :basket_price_extra ])
+    Depot.update_all(price: 0)
+    BasketComplement.update_all(price: 0)
+    DeliveryCycle.update_all(price: 0)
+    depots(:farm).update!(delivery_cycles: [ delivery_cycles(:mondays) ])
+    depots(:bakery).update!(visible: false)
+    depots(:home).update!(visible: false)
+
+    quoted = pricing(
+      waiting_basket_size_id: small_id,
+      waiting_basket_quantity: 1,
+      waiting_depot_id: farm_id,
+      waiting_delivery_cycle_id: mondays_id)
+
+    assert quoted.present?
+    assert_equal [ 100 ], quoted.prices
+
+    org(member_form_basket_quantity: false)
+    simple = pricing(
+      waiting_basket_size_id: small_id,
+      waiting_depot_id: farm_id,
+      waiting_delivery_cycle_id: mondays_id)
+    assert_not simple.present?
+  end
+
+  test "membership renewal pricing with basket_quantity 0 charges only complements" do
+    quoted = pricing(
+      basket_size_id: small_id,
+      basket_quantity: 0,
+      depot_id: bakery_id,
+      delivery_cycle_id: thursdays_id,
+      memberships_basket_complements_attributes: {
+        "0" => { basket_complement_id: bread_id, quantity: 2 }
+      })
+
+    assert_equal [ 80 ], quoted.prices
+    assert quoted.present?
+  end
+
   def stub_cycle_deliveries_count(cycle, count)
     cycle.update_column(:deliveries_counts, { "2024" => count, "2025" => 0 })
     cycle.reload

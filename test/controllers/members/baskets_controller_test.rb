@@ -121,4 +121,94 @@ class Members::BasketsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "update not allowed", error.message
     assert_equal bakery_id, basket.reload.depot_id
   end
+
+  test "edit and update cap complement quantities at 9 while allowing existing quantities above 9 to be kept or lowered" do
+    basket = memberships(:jane).baskets.first
+    bread_bbc = basket.baskets_basket_complements.find_by!(basket_complement_id: bread_id)
+    login(members(:jane))
+
+    get edit_members_basket_path(basket)
+    assert_response :success
+    assert_select "input[name='basket[baskets_basket_complements_attributes][0][quantity]'][min='0'][max='9']"
+
+    patch members_basket_path(basket), params: {
+      basket: {
+        depot_id: basket.depot_id,
+        baskets_basket_complements_attributes: {
+          "0" => { id: bread_bbc.id, basket_complement_id: bread_id, quantity: 10 }
+        }
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select ".quantity .error", text: /less than or equal to 9/
+    assert_equal 1, bread_bbc.reload.quantity
+
+    # Existing quantity above 9 (set by admin) stays allowed and editable downward, not upward
+    bread_bbc.update!(quantity: 12)
+
+    get edit_members_basket_path(basket)
+    assert_response :success
+    assert_select "input[name='basket[baskets_basket_complements_attributes][0][quantity]'][min='0'][max='12'][value='12']"
+
+    patch members_basket_path(basket), params: {
+      basket: {
+        depot_id: basket.depot_id,
+        baskets_basket_complements_attributes: {
+          "0" => { id: bread_bbc.id, basket_complement_id: bread_id, quantity: 13 }
+        }
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select ".quantity .error", text: /less than or equal to 12/
+    assert_equal 12, bread_bbc.reload.quantity
+
+    patch members_basket_path(basket), params: {
+      basket: {
+        depot_id: home_id,
+        baskets_basket_complements_attributes: {
+          "0" => { id: bread_bbc.id, basket_complement_id: bread_id, quantity: 12 }
+        }
+      }
+    }
+    assert_redirected_to members_deliveries_path
+    assert_equal home_id, basket.reload.depot_id
+    assert_equal 12, bread_bbc.reload.quantity
+  end
+
+  test "update rejects fractional 0.5 complement without destroying it and handles mixed zero + over-cap 422" do
+    basket = memberships(:jane).baskets.first
+    bread_bbc = basket.baskets_basket_complements.find_by!(basket_complement_id: bread_id)
+    login(members(:jane))
+
+    # "0.5" is rejected as non-integer and does not destroy the existing complement
+    patch members_basket_path(basket), params: {
+      basket: {
+        depot_id: basket.depot_id,
+        baskets_basket_complements_attributes: {
+          "0" => { id: bread_bbc.id, basket_complement_id: bread_id, quantity: "0.5" }
+        }
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select ".quantity .error", text: /must be an integer/
+    assert_select "input[name='basket[baskets_basket_complements_attributes][0][quantity]'][value='0.5']"
+    assert_equal 1, bread_bbc.reload.quantity
+
+    # Zeroing one complement while another exceeds the cap renders 422 cleanly without persisting either change
+    patch members_basket_path(basket), params: {
+      basket: {
+        depot_id: basket.depot_id,
+        baskets_basket_complements_attributes: {
+          "0" => { id: bread_bbc.id, basket_complement_id: bread_id, quantity: "0" },
+          "1" => { basket_complement_id: eggs_id, quantity: "10" }
+        }
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select ".quantity .error", text: /less than or equal to 9/
+    assert_select "input[name='basket[baskets_basket_complements_attributes][0][quantity]']", count: 1
+    assert_select "input[name='basket[baskets_basket_complements_attributes][1][quantity]'][value='10']", count: 1
+    assert_equal 1, bread_bbc.reload.quantity
+    assert_nil basket.reload.baskets_basket_complements.find_by(basket_complement_id: eggs_id)
+  end
 end

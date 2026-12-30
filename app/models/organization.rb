@@ -26,6 +26,7 @@ class Organization < ApplicationRecord
   RESTRICTED_FEATURES = %i[]
   LANGUAGES = %w[fr de it nl en]
   MEMBER_FORM_MODES = %w[membership shop]
+  MEMBER_FORM_MAX_QUANTITY = 9
   INPUT_FORM_MODES = %w[hidden visible required]
   MEMBERS_SUBDOMAINS = %w[membres mitglieder soci members]
 

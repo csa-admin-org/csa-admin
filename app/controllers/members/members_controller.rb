@@ -24,6 +24,9 @@ class Members::MembersController < Members::BaseController
       if params[:basket_size_id]
         @member.waiting_basket_size_id = params[:basket_size_id]
       end
+      if Current.org.member_form_basket_quantity? && !@member.waiting_basket_size_id&.zero?
+        @member.waiting_basket_quantity ||= 1
+      end
       if params[:different_billing_info] == "true"
         @member.different_billing_info = true
       end
@@ -99,9 +102,13 @@ class Members::MembersController < Members::BaseController
     quantities = members_basket_complements.to_a.index_by(&:basket_complement_id)
     members_basket_complements.target.replace([])
     complements.each do |complement|
-      quantity = params.dig(:basket_complements, complement.id.to_s)
-      quantity ||= quantities[complement.id]&.quantity || 0
-      members_basket_complements.build(quantity: quantity, basket_complement: complement)
+      if (param_qty = params.dig(:basket_complements, complement.id.to_s))
+        members_basket_complements.build(quantity: param_qty, basket_complement: complement)
+      elsif (existing = quantities[complement.id])
+        members_basket_complements.target << existing
+      else
+        members_basket_complements.build(quantity: 0, basket_complement: complement)
+      end
     end
   end
 
@@ -111,7 +118,7 @@ class Members::MembersController < Members::BaseController
       .permit(
         :name, :street, :zip, :city, :country_code,
         :emails, :phones,
-        :waiting_basket_size_id, :waiting_basket_price_extra,
+        :waiting_basket_size_id, :waiting_basket_quantity, :waiting_basket_price_extra,
         :waiting_activity_participations_demanded_annually,
         :waiting_depot_id, :waiting_delivery_cycle_id,
         :waiting_billing_year_division,
@@ -129,8 +136,9 @@ class Members::MembersController < Members::BaseController
         member_cards_attributes: [
           :id, :price_reduction_card_id, :name, :number, :expires_on
         ])
-    permitted[:members_basket_complements_attributes]&.select! { |i, attrs|
-      attrs["quantity"].to_i > 0
+    permitted[:members_basket_complements_attributes]&.reject! { |_, attrs|
+      raw = attrs["quantity"]
+      raw.blank? || raw.to_s.strip == "0"
     }
     permitted[:waiting_alternative_depot_ids]&.map!(&:presence)&.compact!
     if Current.org.feature?("price_reductions")
@@ -139,6 +147,7 @@ class Members::MembersController < Members::BaseController
       permitted.delete(:waiting_price_reduction_id)
       permitted.delete(:member_cards_attributes)
     end
+    permitted.delete(:waiting_basket_quantity) unless Current.org.member_form_basket_quantity?
     permitted.delete(:shop_depot_id) unless Current.org.member_form_mode == "shop"
     permitted.delete(:annual_fee) unless Current.org.feature?("annual_fee")
     permitted.delete(:desired_shares_number) unless Current.org.feature?("shares")

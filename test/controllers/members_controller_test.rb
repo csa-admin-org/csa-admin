@@ -935,6 +935,49 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes Member.waiting, member
   end
 
+  test "admin show, edit, activity preview, and activation handle waiting_basket_quantity" do
+    travel_to "2024-05-01"
+    org(member_form_basket_quantity: true, features: Current.org.features | [ :activity ])
+    member = members(:aria)
+    member.update!(waiting_basket_quantity: 3)
+    login admins(:super)
+
+    get member_path(member)
+    assert_response :success
+    assert_select "tr[data-row='basket_size']", text: /3x Medium/
+    assert_select "details.waiting-price-estimate .waiting-price-estimate-amount",
+      text: /#{Regexp.escape(member.waiting_membership_preview.price.to_i.to_s)}/
+
+    get edit_member_path(member)
+    assert_response :success
+    assert_select "input#member_waiting_basket_quantity[value='3']"
+
+    get activity_participations_preview_members_path, params: {
+      member: {
+        waiting_basket_size_id: basket_sizes(:medium).id,
+        waiting_basket_quantity: 3,
+        waiting_depot_id: depots(:farm).id,
+        waiting_delivery_cycle_id: delivery_cycles(:mondays).id
+      }
+    }
+    assert_response :success
+    expected_default = basket_sizes(:medium).activity_participations_demanded_annually * 3
+    assert_select "[data-default-annually='#{expected_default}']"
+
+    patch member_path(member), params: {
+      member: { waiting_basket_quantity: 12 }
+    }
+    assert_redirected_to member_path(member)
+    assert_equal 12, member.reload.waiting_basket_quantity
+
+    assert_difference "Membership.count", 1 do
+      post create_membership_member_path(member)
+    end
+    membership = member.reload.current_or_future_membership
+    assert_equal 12, membership.basket_quantity
+    assert_nil member.waiting_basket_quantity
+  end
+
   private
 
   def past_same_year_membership!(member, started_on: Date.new(2024, 4, 1), ended_on: Date.new(2024, 4, 28))

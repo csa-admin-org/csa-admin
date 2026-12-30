@@ -33,7 +33,8 @@ class MembershipRenewal
       new_membership.delivery_cycle = fallback_cycle
     end
 
-    if membership.basket_size_id != new_membership.basket_size_id
+    if membership.basket_size_id != new_membership.basket_size_id ||
+        membership.basket_quantity != new_membership.basket_quantity
       new_membership.baskets_annual_price_change = nil
     end
 
@@ -78,11 +79,88 @@ class MembershipRenewal
     end
   end
 
+  def allow_basket_quantity_update?
+    Current.org.member_form_basket_quantity? || membership.basket_quantity.to_i > 1
+  end
+
+  def basket_quantity_min
+    membership.basket_quantity.to_i.zero? ? 0 : 1
+  end
+
+  def basket_quantity_max
+    [ Organization::MEMBER_FORM_MAX_QUANTITY, membership.basket_quantity.to_i ].max
+  end
+
   def validate_delivery_cycle(record, attrs = {})
     return true if valid_delivery_cycle?(attrs)
 
     record.errors.add(:delivery_cycle_id, :not_available_for_depot)
     false
+  end
+
+  def validate_basket_quantity(record, attrs = {})
+    return true unless allow_basket_quantity_update?
+    return true unless attrs.key?(:basket_quantity)
+
+    raw_qty = attrs[:basket_quantity]
+    if raw_qty.blank?
+      record.errors.add(:basket_quantity, :blank)
+      return false
+    end
+
+    qty = begin
+      Integer(raw_qty.to_s, 10)
+    rescue ArgumentError
+      nil
+    end
+    if qty.nil?
+      record.errors.add(:basket_quantity, :not_an_integer)
+      false
+    elsif qty < basket_quantity_min
+      record.errors.add(:basket_quantity, :greater_than_or_equal_to, count: basket_quantity_min)
+      false
+    elsif qty > basket_quantity_max
+      record.errors.add(:basket_quantity, :less_than_or_equal_to, count: basket_quantity_max)
+      false
+    else
+      true
+    end
+  end
+
+  def validate_basket_complements(record, attrs = {})
+    complements_attrs = attrs[:memberships_basket_complements_attributes]
+    return true if complements_attrs.blank?
+
+    existing_by_id = membership.memberships_basket_complements.index_by(&:basket_complement_id)
+    valid = true
+    complements_attrs.each_value do |comp_attrs|
+      complement_id = comp_attrs[:basket_complement_id].to_i
+      raw_qty = comp_attrs[:quantity]
+      mbc = record.memberships_basket_complements.find { |c| c.basket_complement_id == complement_id }
+      existing_qty = existing_by_id[complement_id]&.quantity.to_i
+      max = [ Organization::MEMBER_FORM_MAX_QUANTITY, existing_qty ].max
+
+      qty = begin
+        Integer(raw_qty.to_s, 10)
+      rescue ArgumentError
+        nil
+      end
+      if qty.nil?
+        mbc ? mbc.errors.add(:quantity, :not_an_integer) : record.errors.add(:base, :invalid)
+        valid = false
+      elsif qty < 0
+        mbc ? mbc.errors.add(:quantity, :greater_than_or_equal_to, count: 0) : record.errors.add(:base, :invalid)
+        valid = false
+      elsif qty > max
+        if mbc
+          mbc.errors.add(:quantity, :less_than_or_equal_to, count: max)
+        else
+          record.errors.add(:base, :invalid)
+        end
+        valid = false
+      end
+    end
+    valid
   end
 
   private
@@ -144,6 +222,7 @@ class MembershipRenewal
       activity_participations_demanded_annually
       billing_year_division
     ]
+    keys << :basket_quantity if allow_basket_quantity_update?
     keys << :basket_price_extra if Current.org.feature?("basket_price_extra")
     keys
   end

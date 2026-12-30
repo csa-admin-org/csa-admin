@@ -477,7 +477,7 @@ module MembershipsHelper
     membership.member = Member.new(
       salary_basket: ActiveRecord::Type::Boolean.new.cast(attrs[:salary_basket]))
     membership.basket_size_id = attrs[:waiting_basket_size_id]
-    membership.basket_quantity = 1
+    membership.basket_quantity = attrs[:waiting_basket_quantity].presence || 1
     membership.depot_id = attrs[:waiting_depot_id]
     membership.delivery_cycle_id = attrs[:waiting_delivery_cycle_id]
     activity_participations_assign_complements(
@@ -493,7 +493,7 @@ module MembershipsHelper
     membership = Membership.new
     membership.member = member
     membership.basket_size_id = member.waiting_basket_size_id
-    membership.basket_quantity = 1
+    membership.basket_quantity = member.waiting_basket_quantity || 1
     membership.depot_id = member.waiting_depot_id
     membership.delivery_cycle_id = member.waiting_delivery_cycle_id
     member.members_basket_complements.reject(&:marked_for_destruction?).each do |mbc|

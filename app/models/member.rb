@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Member < ApplicationRecord
+  include HasDescription
   include HasState
   include HasName
   include HasEmails

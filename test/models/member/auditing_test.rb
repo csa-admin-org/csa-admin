@@ -56,6 +56,7 @@ class Member::AuditingTest < ActiveSupport::TestCase
       waiting_started_at: Time.zone.parse("2024-04-01"),
       waiting_membership_started_on: start_on,
       waiting_basket_size_id: basket_sizes(:medium).id,
+      waiting_basket_quantity: 3,
       waiting_depot_id: depots(:farm).id,
       waiting_delivery_cycle_id: delivery_cycles(:mondays).id,
       waiting_basket_price_extra: 2,
@@ -73,6 +74,7 @@ class Member::AuditingTest < ActiveSupport::TestCase
 
     audit = member.audits.last
     assert_equal [ basket_sizes(:medium).id, nil ], audit.audited_changes["waiting_basket_size_id"]
+    assert_equal [ 3, nil ], audit.audited_changes["waiting_basket_quantity"]
     assert_equal [ depots(:farm).id, nil ], audit.audited_changes["waiting_depot_id"]
     assert_equal [ delivery_cycles(:mondays).id, nil ], audit.audited_changes["waiting_delivery_cycle_id"]
     assert_equal [ start_on, nil ], audit.audited_changes["waiting_membership_started_on"].map { |v| v&.to_date }

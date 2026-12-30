@@ -3,7 +3,7 @@ import { debounce } from "throttle-debounce"
 import { syncPreviewTriggerName } from "admin/preview_trigger_name"
 
 const PREVIEW_PARAM =
-  /\[(member_id|basket_size_id|waiting_basket_size_id|basket_quantity|depot_id|waiting_depot_id|delivery_cycle_id|waiting_delivery_cycle_id|started_on|ended_on|waiting_membership_started_on|activity_participations_demanded_annually|force_activity_participations_demanded_annually|waiting_activity_participations_demanded_annually|salary_basket)\]$|\[(memberships_basket_complements_attributes|members_basket_complements_attributes)\]/
+  /\[(member_id|basket_size_id|waiting_basket_size_id|basket_quantity|waiting_basket_quantity|depot_id|waiting_depot_id|delivery_cycle_id|waiting_delivery_cycle_id|started_on|ended_on|waiting_membership_started_on|activity_participations_demanded_annually|force_activity_participations_demanded_annually|waiting_activity_participations_demanded_annually|salary_basket)\]$|\[(memberships_basket_complements_attributes|members_basket_complements_attributes)\]/
 
 export default class extends Controller {
   static get targets() {

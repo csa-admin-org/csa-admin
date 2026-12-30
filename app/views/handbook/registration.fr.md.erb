@@ -55,6 +55,7 @@ Les [<%= BasketSize.model_name.human(count: 2).downcase %>](/basket_sizes) sont 
 - **Nom**: Ce que les membres voient (ex. " Petit ", " Familial "). Un nom explicite aide: " Petit (1–2 personnes) " est plus clair que simplement " Petit ".
 - **Description**: Remplace le texte auto-généré (prix × livraisons). Utile quand le texte par défaut ne correspond pas tout à fait à vos besoins.
 - **Visibilité**: Rendez une <%= BasketSize.model_name.human.downcase %> invisible si elle est réservée aux admins (ex. tarif spécial). Les tailles invisibles n'apparaîtront pas dans le formulaire.
+- **Quantité**: Le [réglage de quantité](/settings#registration) permet aux membres de choisir combien en commander lors de l'inscription et du renouvellement. Désactivé par défaut (quantité 1).
 - **Ordre d'affichage**: Réglé dans [le mode d'ordre](/settings#registration): alphabétique, ou par prix (croissant ou décroissant), puis alphabétique. "Priorité d'ordre" sur la taille est un champ à part. Voir [Réglages d'ordre d'affichage](#order-settings).
 
 ## <%= BasketComplement.model_name.human(count: 2) %> {#basket-complements}

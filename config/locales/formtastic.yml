@@ -2445,6 +2445,12 @@ _:
           _de: Dieser optionale Text wird vor dem Eingabefeld für die Teilnahmen im Anmelde-/Verlängerungsformular eingefügt, wenn die Min/Max Anzahl der Teilnahmen vom Mitglied geändert werden kann.
           _it: Questo testo opzionale è inserito prima del campo di inserimento delle partecipazioni nel modulo di registrazione/rinnovo se il numero min/max di partecipazioni può essere modificato dal socio.
           _nl: Deze optionele tekst wordt ingevoegd voor het invoerveld van de deelnames in het registratie-/vernieuwingsformulier als het min/max aantal deelnames door het lid kan worden gewijzigd.
+        member_form_basket_quantity:
+          _en: If disabled, the quantity is always 1.
+          _fr: Si désactivé, la quantité est toujours de 1.
+          _de: Wenn deaktiviert, ist die Menge immer 1.
+          _it: Se disattivato, la quantità è sempre 1.
+          _nl: Indien uitgeschakeld, is de hoeveelheid altijd 1.
         member_form_complement_quantities:
           _en: If disabled, only checkboxes are displayed (quantity 0 or 1).
           _fr: Si désactivé, seules des cases à cocher sont affichées (quantité 0 ou 1).

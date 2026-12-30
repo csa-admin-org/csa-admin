@@ -24,7 +24,7 @@ class Basket < ApplicationRecord
 
   accepts_nested_attributes_for :baskets_basket_complements, allow_destroy: true
 
-  attr_accessor :skip_add_complements
+  attr_accessor :skip_add_complements, :member_updating
 
   before_validation :set_prices
   before_save :set_quantity_to_zero_when_basket_size_not_delivered
@@ -204,10 +204,13 @@ class Basket < ApplicationRecord
   def apply_member_update!(params)
     assign_member_depot!(params) if params.key?(:depot_id)
 
+    self.member_updating = true
     transaction do
       update!(params)
       sync_basket_override!
     end
+  ensure
+    self.member_updating = false
   end
 
   def assign_member_depot!(params)

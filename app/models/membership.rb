@@ -219,6 +219,9 @@ class Membership < ApplicationRecord
   def populate_from_waiting_member!(member)
     self.member_id ||= member.id
     self.basket_size_id ||= member.waiting_basket_size_id
+    if member.waiting_basket_quantity.present?
+      self.basket_quantity = member.waiting_basket_quantity
+    end
     if Current.org.feature?("basket_price_extra") && member.waiting_basket_price_extra
       self.basket_price_extra = member.waiting_basket_price_extra
     end

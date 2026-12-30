@@ -30,9 +30,28 @@
         <% when "renew" %>
           <div
             class="form-fields-loose"
-            data-controller="form-choices-limiter form-activity"
+            data-controller="form-choices-limiter form-activity form-minmax-enforcer"
+            data-form-activity-basket-quantity-value="<%= @current_membership.basket_quantity %>"
           >
             <%= f.input :basket_size_id, as: :radio_buttons, collection: basket_sizes_collection(membership: @current_membership, no_basket_option: false, data: { action: "form-choices-limiter#limitChoices form-activity#updateInput form-pricing#refresh" }), required: true, label: BasketSize.model_name.human, label_html: { class: "form-label" } %>
+
+            <% if allow_renewal_basket_quantity? %>
+              <%= f.input :basket_quantity,
+                as: :numeric,
+                required: true,
+                label: Member.human_attribute_name(:basket_quantity),
+                label_html: { class: "form-label" },
+                input_html: {
+                  min: renewal_basket_quantity_min,
+                  max: renewal_basket_quantity_max,
+                  step: 1,
+                  data: {
+                    form_activity_target: "basketQuantity",
+                    action: "blur->form-minmax-enforcer#enforce form-activity#updateInput form-pricing#refresh"
+                  },
+                  class: "form-narrow"
+                } %>
+            <% end %>
 
             <% if @membership.memberships_basket_complements.any? %>
               <%= f.input BasketComplement.model_name.human(count: 2), wrapper_class: "input quantity_inputs", label_html: { class: "form-label" } do %>
@@ -43,8 +62,11 @@
                 <% end %>
 
                 <%= f.simple_fields_for :memberships_basket_complements, data: { form_disabler_target: "label" } do |ff| %>
+                  <% existing_quantity = @current_membership.memberships_basket_complements.find { |mbc| mbc.basket_complement_id == ff.object.basket_complement_id }&.quantity.to_i %>
+                  <% max_quantity = [ Organization::MEMBER_FORM_MAX_QUANTITY, existing_quantity ].max %>
+
                   <%= ff.input :basket_complement_id, as: :hidden %>
-                  <%= ff.input :quantity, as: :numeric, label: basket_complement_label(ff.object.basket_complement), required: false, input_html: { min: 0, data: { action: "form-activity#updateInput form-pricing#refresh", activity: ff.object.basket_complement.activity_participations_demanded_annually } }, wrapper_class: "quantity" %>
+                  <%= ff.input :quantity, as: :numeric, label: basket_complement_label(ff.object.basket_complement), required: false, input_html: { min: 0, max: max_quantity, step: 1, data: { action: "blur->form-minmax-enforcer#enforce form-activity#updateInput form-pricing#refresh", activity: ff.object.basket_complement.activity_participations_demanded_annually } }, wrapper_class: "quantity" %>
                 <% end %>
               <% end %>
             <% end %>
@@ -165,7 +187,7 @@
     <% if @membership.renewal_decision == "renew" %>
       <%= turbo_frame_tag "pricing" do %>
         <% if params[:membership].present? %>
-          <%= render partial: "members/members/pricing", locals: { params: renewal_params.to_unsafe_h.merge(renewal_fiscal_year: @membership.fy_year + 1) } %>
+          <%= render partial: "members/members/pricing", locals: { params: renewal_pricing_params } %>
         <% end %>
       <% end %>
     <% end %>

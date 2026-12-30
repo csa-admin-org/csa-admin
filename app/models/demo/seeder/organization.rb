@@ -89,6 +89,7 @@ module Demo::Seeder::Organization
   def registration_reset_attributes
     {
       member_form_extra_text_only: false,
+      member_form_basket_quantity: false,
       member_form_complement_quantities: false,
       basket_sizes_member_order_mode: "price_desc",
       basket_complements_member_order_mode: "deliveries_count_desc",

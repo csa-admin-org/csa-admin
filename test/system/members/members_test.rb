@@ -299,6 +299,37 @@ class Members::MembersTest < ApplicationSystemTestCase
     assert_equal [ 3, 2 ], member.members_basket_complements.map(&:quantity)
   end
 
+  test "creates a new member with basket quantity when only one basket size is visible" do
+    org(member_form_basket_quantity: true)
+    BasketSize.where.not(id: small_id).update_all(visible: false)
+
+    visit "/new"
+
+    fill_in "Name and surname", with: "Sam Doe"
+    fill_in "Address", with: "Farm Road 1"
+    fill_in "ZIP", with: "2042"
+    fill_in "City", with: "Greenville"
+    fill_in "Email(s)", with: "sam@doe.com"
+    fill_in "Phone(s)", with: "077 142 42 42"
+
+    choose "Small basket"
+    fill_in "Basket quantity", with: "3"
+    choose "Base price"
+    choose "Our farm"
+    choose "Mondays"
+    choose "Annual"
+    check "I have read and agree to the rules."
+    fill_in_cap
+
+    click_button "Submit"
+
+    assert_text "Thank you for your registration!"
+
+    member = Member.last
+    assert_equal small_id, member.waiting_basket_size_id
+    assert_equal 3, member.waiting_basket_quantity
+  end
+
   test "keeps custom complement quantities after an invalid registration" do
     org(member_form_complement_quantities: true)
 
