@@ -119,6 +119,10 @@ class Membership < ApplicationRecord
     end
   end
 
+  def self.default_started_on(delivery)
+    [ Date.current, delivery.fy_range.min ].max if delivery
+  end
+
   def self.used_delivery_cycle_ids_for(year)
     during_year(year).distinct.pluck(:delivery_cycle_id)
   end
@@ -242,18 +246,14 @@ class Membership < ApplicationRecord
   end
 
   # Sets sensible started_on/ended_on for a brand-new membership based on the
-  # next upcoming delivery and the current fiscal year boundaries. When a
-  # delivery cycle is provided, its next delivery is used before the global one.
+  # next upcoming delivery and the fiscal year containing it. When a delivery
+  # cycle is provided, its next delivery is used before the global one.
   def populate_default_period_from_next_delivery!(delivery_cycle: self.delivery_cycle, fallback: true)
     next_delivery = delivery_cycle&.next_delivery
     next_delivery ||= Delivery.next if fallback
     return unless next_delivery
 
-    self.started_on ||= [
-      Date.current,
-      next_delivery.fy_range.min,
-      next_delivery.date.beginning_of_week
-    ].max
+    self.started_on ||= self.class.default_started_on(next_delivery)
     self.ended_on ||= next_delivery.fy_range.max
     self
   end

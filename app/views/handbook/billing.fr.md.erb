@@ -80,9 +80,12 @@ Le montant de la facture est calculé ainsi: **montant total de l'abonnement ÷ 
 
 ### Quand la première facture est-elle envoyée? {#first-invoice-timing}
 
-Par défaut, la première facture est envoyée le jour de facturation suivant la **première livraison de <%= Basket.model_name.human.downcase %>**. Avec des [<%= Basket.model_name.human(count: 2).downcase %> à l'essai](#trial-baskets), cette date est la dernière livraison à l'essai, pas la première. Aucune facture n'est générée avant cette livraison.
+La facturation récurrente attend la **date de début de l'abonnement**, sauf si aucun jour de facturation ne tombe entre cette date et la fin de l'année fiscale (la facture est alors créée immédiatement). Pour facturer un abonnement futur plus tôt, utilisez [Tout facturer à l'avance](#future_billing).
 
-Ce comportement peut être modifié dans [les paramètres](/settings#billing) en désactivant "Facturer les abonnements seulement après leur première livraison". Lorsque désactivé, la facturation commence dès la **date de début de l'abonnement**, même avant toute livraison. Avec un essai encore en cours, elle attend alors la première livraison non à l'essai.
+Un abonnement commence souvent bien avant sa première livraison, par exemple le premier jour de l'année fiscale ou le jour où un nouveau membre est validé. Le réglage "Facturer les abonnements seulement après leur première livraison" dans [les paramètres](/settings#billing) détermine quand la première facture part:
+
+- **Activé (par défaut)**: la première facture est envoyée le premier jour de facturation à partir de la **première livraison**, ou de la **dernière livraison à l'essai** lorsque des [<%= Basket.model_name.human(count: 2).downcase %> à l'essai](#trial-baskets) s'appliquent. Aucune facture n'est générée avant cette livraison, même si l'abonnement a commencé plus tôt.
+- **Désactivé**: la facturation commence dès le premier jour de facturation à partir de la **date de début de l'abonnement**, même si la première livraison est des mois plus tard. Tant qu'un essai est en cours, la facturation attend la première livraison non à l'essai.
 
 ### Quand la facturation se termine-t-elle? {#billing-end}
 

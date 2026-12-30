@@ -766,13 +766,6 @@ module MembershipsHelper
   end
 
   def waiting_preview_start_on(delivery_cycle)
-    next_delivery = delivery_cycle&.next_delivery
-    return unless next_delivery
-
-    [
-      Date.current,
-      next_delivery.fy_range.min,
-      next_delivery.date.beginning_of_week
-    ].max
+    Membership.default_started_on(delivery_cycle&.next_delivery)
   end
 end

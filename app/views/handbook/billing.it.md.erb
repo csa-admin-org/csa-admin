@@ -80,9 +80,12 @@ L'importo della fattura è calcolato così: **importo totale dell'abbonamento ÷
 
 ### Quando viene inviata la prima fattura? {#first-invoice-timing}
 
-Per impostazione predefinita, la prima fattura viene inviata il giorno di fatturazione successivo alla **prima consegna della <%= Basket.model_name.human.downcase %>**. Con le [<%= Basket.model_name.human(count: 2).downcase %> di prova](#trial-baskets), quella data è l'ultima consegna di prova, non la prima <%= Basket.model_name.human.downcase %>. Nessuna fattura viene generata prima di quella consegna.
+La fatturazione ricorrente attende la **data di inizio dell'abbonamento**, a meno che nessun giorno di fatturazione cada tra quella data e la fine dell'anno fiscale (in tal caso la fattura viene creata subito). Per fatturare prima un abbonamento futuro, usa [Fatturare tutto in anticipo](#future_billing).
 
-Questo comportamento può essere modificato nelle [impostazioni](/settings#billing) disattivando "Fatturare gli abbonamenti solo dopo la loro prima consegna". Quando disattivato, la fatturazione inizia dalla **data di inizio dell'abbonamento**, anche prima di qualsiasi consegna. Se la prova è ancora in corso, aspetta allora la prima consegna non di prova.
+Un abbonamento inizia spesso molto prima della sua prima consegna, ad esempio il primo giorno dell'anno fiscale o il giorno in cui un nuovo socio viene confermato. L'impostazione "Fatturare gli abbonamenti solo dopo la loro prima consegna" nelle [impostazioni](/settings#billing) stabilisce quando viene inviata la prima fattura:
+
+- **Attivata (predefinita)**: la prima fattura viene inviata il primo giorno di fatturazione a partire dalla **prima consegna**, oppure dall'**ultima consegna di prova** quando si applicano [<%= Basket.model_name.human(count: 2).downcase %> di prova](#trial-baskets). Non viene generata alcuna fattura prima di quella consegna, anche se l'abbonamento è iniziato prima.
+- **Disattivata**: la fatturazione inizia il primo giorno di fatturazione a partire dalla **data di inizio dell'abbonamento**, anche quando la prima consegna è ancora lontana. Finché è in corso una prova, la fatturazione attende invece la prima consegna non di prova.
 
 ### Quando termina la fatturazione? {#billing-end}
 

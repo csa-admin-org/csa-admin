@@ -164,13 +164,7 @@ module Member::Waiting
   end
 
   def waiting_delivery_cycle_next_start_on
-    return unless (delivery = waiting_delivery_cycle&.next_delivery)
-
-    [
-      Date.current,
-      delivery.fy_range.min,
-      delivery.date.beginning_of_week
-    ].max
+    Membership.default_started_on(waiting_delivery_cycle&.next_delivery)
   end
 
   def waiting_membership_start_on

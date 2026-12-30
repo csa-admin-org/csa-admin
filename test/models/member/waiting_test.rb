@@ -399,7 +399,28 @@ class Member::WaitingTest < ActiveSupport::TestCase
 
     assert member.stale_waiting_membership_started_on?
     assert_nil member.fresh_waiting_membership_started_on
-    assert_equal Date.new(2024, 5, 6), member.waiting_membership_start_on
+    assert_equal Date.new(2024, 5, 1), member.waiting_membership_start_on
+  end
+
+  test "waiting_membership_start_on uses fiscal year start when next delivery is in a future fiscal year" do
+    travel_to "2024-12-30"
+    Current.reset
+    member = members(:aria)
+
+    assert_equal Date.new(2025, 1, 1), member.waiting_membership_start_on
+
+    membership = member.create_membership_from_waiting_request!
+    assert_equal Date.new(2025, 1, 1), membership.started_on
+    assert_equal Date.new(2025, 12, 31), membership.ended_on
+  end
+
+  test "waiting_membership_start_on keeps explicit fresh start date precedence in future fiscal year" do
+    travel_to "2024-12-30"
+    Current.reset
+    member = members(:aria)
+    member.update!(waiting_membership_started_on: Date.new(2025, 4, 1))
+
+    assert_equal Date.new(2025, 4, 1), member.waiting_membership_start_on
   end
 
   test "same-year membership blocks activation and direct validation" do
@@ -457,13 +478,15 @@ class Member::WaitingTest < ActiveSupport::TestCase
     assert_not member.membership_request?
   end
 
-  test "create_membership_from_waiting_request! uses selected delivery cycle next delivery week" do
+  test "create_membership_from_waiting_request! starts on today when next delivery is in the current fiscal year" do
     travel_to "2024-05-01"
     member = members(:aria)
 
     membership = member.create_membership_from_waiting_request!
 
-    assert_equal Date.new(2024, 5, 6), membership.started_on
+    assert_equal Date.new(2024, 5, 1), membership.started_on
+    assert_equal Date.new(2024, 5, 6), membership.first_delivery.date
+    assert_equal 5, membership.baskets_count
     assert member.reload.active?
   end
 
@@ -529,7 +552,8 @@ class Member::WaitingTest < ActiveSupport::TestCase
   end
 
   test "a waiting reduction with an expired card fails the admin form" do
-    travel_to "2024-05-01"
+    travel_to "2024-12-30"
+    Current.reset
     org(features: Current.org.features | [ "price_reductions" ])
     member = members(:aria)
     reduction = PriceReduction.create!(

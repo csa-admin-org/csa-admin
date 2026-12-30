@@ -1225,13 +1225,62 @@ class MembershipTest < ActiveSupport::TestCase
   end
 
   test "populate_default_period_from_next_delivery! uses selected delivery cycle" do
-    travel_to "2024-04-02"
+    travel_to "2024-06-05"
+
+    # Global next delivery is thursday_10 (2024-06-06, FY 2024), while mondays'
+    # next delivery is already in FY 2025 (2025-04-07).
+    membership = Membership.new(delivery_cycle: delivery_cycles(:mondays))
+    membership.populate_default_period_from_next_delivery!
+
+    assert_equal Date.new(2025, 1, 1), membership.started_on
+    assert_equal Date.new(2025, 12, 31), membership.ended_on
+  end
+
+  test "populate_default_period_from_next_delivery! uses fiscal year start when next delivery is in a future fiscal year" do
+    travel_to "2024-12-30"
+    Current.reset
 
     membership = Membership.new(delivery_cycle: delivery_cycles(:mondays))
     membership.populate_default_period_from_next_delivery!
 
-    assert_equal Date.new(2024, 4, 8), membership.started_on
+    assert_equal Date.new(2025, 1, 1), membership.started_on
+    assert_equal Date.new(2025, 12, 31), membership.ended_on
+  end
+
+  test "populate_default_period_from_next_delivery! uses today before first delivery of the current fiscal year" do
+    travel_to "2024-02-15"
+
+    membership = Membership.new(delivery_cycle: delivery_cycles(:mondays))
+    membership.populate_default_period_from_next_delivery!
+
+    assert_equal Date.new(2024, 2, 15), membership.started_on
     assert_equal Date.new(2024, 12, 31), membership.ended_on
+  end
+
+  test "populate_default_period_from_next_delivery! respects non-January fiscal year start month" do
+    org(fiscal_year_start_month: 4)
+    travel_to "2025-03-15"
+    Current.reset
+
+    # Next Monday delivery is 2025-04-07 (week starting 2025-04-07), inside FY 2025-26 starting 2025-04-01.
+    membership = Membership.new(delivery_cycle: delivery_cycles(:mondays))
+    membership.populate_default_period_from_next_delivery!
+
+    assert_equal Date.new(2025, 4, 1), membership.started_on
+    assert_equal Date.new(2026, 3, 31), membership.ended_on
+
+    travel_to "2024-05-01"
+    Current.reset
+
+    membership = Membership.new(delivery_cycle: delivery_cycles(:mondays))
+    membership.populate_default_period_from_next_delivery!
+
+    assert_equal Date.new(2024, 5, 1), membership.started_on
+    assert_equal Date.new(2025, 3, 31), membership.ended_on
+  end
+
+  test "default_started_on returns nil when delivery is nil" do
+    assert_nil Membership.default_started_on(nil)
   end
 
   test "empty membership is invalid instead of raising" do

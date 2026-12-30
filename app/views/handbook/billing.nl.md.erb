@@ -80,9 +80,12 @@ Het factuurbedrag wordt berekend als: **totaal lidmaatschapsbedrag ÷ aantal res
 
 ### Wanneer wordt de eerste factuur verstuurd? {#first-invoice-timing}
 
-Standaard wordt de eerste factuur verstuurd op de factureringsdag die volgt op de **eerste levering van een <%= Basket.model_name.human.downcase %>**. Met [<%= Basket.model_name.human(count: 2).downcase %> op proef](#trial-baskets) is dat de laatste proeflevering, niet de eerste <%= Basket.model_name.human.downcase %>. Er wordt geen factuur aangemaakt vóór die levering.
+Terugkerende facturering wacht op de **startdatum van het lidmaatschap**, tenzij er geen factureringsdag valt tussen die datum en het einde van het boekjaar (dan wordt meteen gefactureerd). Gebruik [Alles vooraf factureren](#future_billing) om een toekomstig lidmaatschap eerder te factureren.
 
-Dit gedrag kan worden gewijzigd in [de instellingen](/settings#billing) door "Lidmaatschappen alleen factureren na hun eerste levering" uit te schakelen. Wanneer uitgeschakeld, begint de facturering vanaf de **startdatum van het lidmaatschap**, zelfs vóór enige levering. Als de proef nog loopt, wacht het systeem tot de eerste levering zonder proef.
+Een lidmaatschap start vaak ruim vóór de eerste levering, bijvoorbeeld op de eerste dag van het boekjaar of op de dag dat een nieuw lid wordt gevalideerd. De instelling "Lidmaatschappen alleen factureren na hun eerste levering" in [de instellingen](/settings#billing) bepaalt wanneer de eerste factuur wordt verstuurd:
+
+- **Ingeschakeld (standaard)**: de eerste factuur wordt verstuurd op de eerste factureringsdag op of na de **eerste levering**, of de **laatste proeflevering** bij [<%= Basket.model_name.human(count: 2).downcase %> op proef](#trial-baskets). Vóór die levering wordt er geen factuur aangemaakt, ook al is het lidmaatschap eerder gestart.
+- **Uitgeschakeld**: de facturering begint op de eerste factureringsdag op of na de **startdatum van het lidmaatschap**, zelfs wanneer de eerste levering nog maanden weg is. Zolang een proef loopt, wacht de facturering in plaats daarvan op de eerste levering zonder proef.
 
 ### Wanneer eindigt de facturering? {#billing-end}
 

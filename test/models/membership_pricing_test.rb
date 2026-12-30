@@ -536,7 +536,9 @@ class MembershipPricingTest < ActiveSupport::TestCase
     assert_equal full.map { |price| price * 0.9 }, quoted
   end
 
-  test "a card expired before the next delivery is not subtracted" do
+  test "a card expired before the default start date is not subtracted" do
+    travel_to "2024-12-30"
+    Current.reset
     org(features: Current.org.features | [ "price_reductions" ])
     card = price_reduction_card
     reduction = PriceReduction.create!(
@@ -547,9 +549,9 @@ class MembershipPricingTest < ActiveSupport::TestCase
     full = pricing(
       basket_size_id: small_id,
       delivery_cycle_id: mondays_id).prices
-    start = DeliveryCycle.find(mondays_id).next_delivery.date
+    start = Membership.default_started_on(DeliveryCycle.find(mondays_id).next_delivery)
 
-    quoted = pricing(
+    expired_quote = pricing(
       basket_size_id: small_id,
       delivery_cycle_id: mondays_id,
       price_reduction_id: reduction.id,
@@ -558,8 +560,18 @@ class MembershipPricingTest < ActiveSupport::TestCase
         "expires_on" => (start - 1.day).to_s
       } ]).prices
 
-    assert_equal full, quoted
-    assert start > Date.current
+    valid_quote = pricing(
+      basket_size_id: small_id,
+      delivery_cycle_id: mondays_id,
+      price_reduction_id: reduction.id,
+      member_cards_attributes: [ {
+        "price_reduction_card_id" => card.id.to_s,
+        "expires_on" => start.to_s
+      } ]).prices
+
+    assert_equal Date.new(2025, 1, 1), start
+    assert_equal full, expired_quote
+    assert_equal full.map { |price| price * 0.9 }, valid_quote
   end
 
   test "a fiscal year cap uses the next delivery year, not the last scheduled delivery" do

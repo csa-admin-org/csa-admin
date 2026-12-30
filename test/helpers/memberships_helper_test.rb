@@ -62,4 +62,27 @@ class MembershipsHelperTest < ActionView::TestCase
     assert_equal [ memberships(:jane).id ], all.ids
     assert_equal memberships(:jane).price, all.sum(:price)
   end
+
+  test "activity_participations_preview_from_waiting uses default start date and keeps explicit precedence" do
+    travel_to "2024-02-15"
+
+    membership = activity_participations_preview_from_waiting(
+      waiting_delivery_cycle_id: delivery_cycles(:mondays).id)
+    assert_equal Date.new(2024, 2, 15), membership.started_on
+    assert_equal Date.new(2024, 12, 31), membership.ended_on
+
+    explicit = activity_participations_preview_from_waiting(
+      waiting_delivery_cycle_id: delivery_cycles(:mondays).id,
+      waiting_membership_started_on: "2024-04-01")
+    assert_equal Date.new(2024, 4, 1), explicit.started_on
+    assert_equal Date.new(2024, 12, 31), explicit.ended_on
+
+    travel_to "2024-12-30"
+    Current.reset
+
+    future_fy = activity_participations_preview_from_waiting(
+      waiting_delivery_cycle_id: delivery_cycles(:mondays).id)
+    assert_equal Date.new(2025, 1, 1), future_fy.started_on
+    assert_equal Date.new(2025, 12, 31), future_fy.ended_on
+  end
 end

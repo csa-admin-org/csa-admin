@@ -80,9 +80,12 @@ The invoice amount is calculated as: **total membership amount ÷ number of rema
 
 ### When is the first invoice sent? {#first-invoice-timing}
 
-By default, the first invoice is sent on the billing day following the **first <%= Basket.model_name.human.downcase %> delivery**. With [trial <%= Basket.model_name.human(count: 2).downcase %>](#trial-baskets), that date is the last trial delivery, not the first <%= Basket.model_name.human.downcase %>. No invoice is generated before that delivery.
+Recurring billing waits for the **membership start date**, unless no billing day falls between that date and the end of the fiscal year (then it bills immediately). To bill a future membership earlier, use [Invoice all in advance](#future_billing).
 
-This behavior can be changed in [the settings](/settings#billing) by disabling "Bill memberships only after their first delivery". When disabled, billing starts from the **membership start date**, even before any delivery. With a trial still running, it then waits for the first non-trial delivery.
+A membership often starts well before its first delivery, for example on the first day of the fiscal year or on the day a new member is validated. The setting "Bill memberships only after their first delivery" in [the settings](/settings#billing) controls when the first invoice goes out:
+
+- **Enabled (default)**: the first invoice is sent on the first billing day on or after the **first delivery**, or the **last trial delivery** when [trial <%= Basket.model_name.human(count: 2).downcase %>](#trial-baskets) apply. Nothing is billed before that delivery, even if the membership started earlier.
+- **Disabled**: billing starts on the first billing day on or after the **membership start date**, even when the first delivery is months away. While a trial is still running, billing waits for the first non-trial delivery instead.
 
 ### When does billing end? {#billing-end}
 

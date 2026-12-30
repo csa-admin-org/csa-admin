@@ -224,8 +224,8 @@ class MembershipPricing
     @depot ||= Depot.find_by(id: @params[:depot_id])
   end
 
-  # Registration starts on the next delivery of the chosen cycle. Renewal quotes
-  # the following membership year, passed in by the renewal form.
+  # Registration targets the fiscal year of the chosen cycle's next delivery.
+  # Renewal quotes the following membership year, passed in by the renewal form.
   def quoted_fiscal_year
     @quoted_fiscal_year ||=
       if (year = @params[:renewal_fiscal_year].presence)
@@ -285,12 +285,12 @@ class MembershipPricing
     false
   end
 
-  # Registration quotes the next delivery. Renewal quotes the following year.
+  # Registration quotes the default start date. Renewal quotes the following year.
   def quoted_on
     if @params[:renewal_fiscal_year].present?
       quoted_fiscal_year.beginning_of_year
     else
-      (delivery_cycle&.next_delivery || Delivery.next)&.date || Date.current
+      Membership.default_started_on(delivery_cycle&.next_delivery || Delivery.next) || Date.current
     end
   end
 

@@ -125,7 +125,25 @@ class Member::StateTransitionsTest < ActiveSupport::TestCase
 
     membership = member.reload.memberships.order(:id).last
     assert member.active?
-    assert_equal Date.new(2024, 5, 6), membership.started_on
+    assert_equal Date.new(2024, 5, 1), membership.started_on
+  end
+
+  test "validate! creates membership starting on next fiscal year start when waiting list is disabled" do
+    travel_to "2024-12-30"
+    Current.reset
+    org(features: Current.org.features - [ :waiting_list ])
+    admin = admins(:super)
+    member = members(:aria)
+    member.update!(state: "pending", validated_at: nil)
+
+    assert_difference "Membership.count", 1 do
+      member.validate!(admin)
+    end
+
+    membership = member.reload.memberships.order(:id).last
+    assert member.active?
+    assert_equal Date.new(2025, 1, 1), membership.started_on
+    assert_equal Date.new(2025, 12, 31), membership.ended_on
   end
 
   test "validate! rolls back direct creation when membership request is incomplete" do

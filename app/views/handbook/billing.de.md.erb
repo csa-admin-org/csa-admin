@@ -80,9 +80,12 @@ Der Rechnungsbetrag wird berechnet als: **Gesamtbetrag des Abonnements ÷ Anzahl
 
 ### Wann wird die erste Rechnung versendet? {#first-invoice-timing}
 
-Standardmässig wird die erste Rechnung am Abrechnungstag nach der **ersten Lieferung einer <%= Basket.model_name.human %>** versendet. Bei [<%= Basket.model_name.human(count: 2) %> zur Probe](#trial-baskets) ist dieses Datum die letzte Probelieferung, nicht die erste <%= Basket.model_name.human %>. Vor dieser Lieferung wird keine Rechnung erstellt.
+Die wiederkehrende Abrechnung wartet auf das **Startdatum des Abonnements**, ausser wenn zwischen diesem Datum und dem Ende des Geschäftsjahres kein Abrechnungstag liegt (dann wird sofort abgerechnet). Um ein zukünftiges Abonnement früher abzurechnen, verwende [Alle in Zukunft abrechnen](#future_billing).
 
-Dieses Verhalten kann in [den Einstellungen](/settings#billing) geändert werden, indem "Abonnements erst nach ihrer ersten Lieferung in Rechnung stellen" deaktiviert wird. Dann beginnt die Abrechnung ab dem **Startdatum des Abonnements**, auch vor der ersten Lieferung. Läuft die Probe noch, wartet die Abrechnung auf die erste Lieferung ohne Probe.
+Ein Abonnement beginnt oft deutlich vor seiner ersten Lieferung, zum Beispiel am ersten Tag des Geschäftsjahres oder am Tag, an dem ein neues Mitglied bestätigt wird. Die Einstellung "Abonnements erst nach ihrer ersten Lieferung in Rechnung stellen" in [den Einstellungen](/settings#billing) bestimmt, wann die erste Rechnung versendet wird:
+
+- **Aktiviert (Standard)**: die erste Rechnung wird am ersten Abrechnungstag ab der **ersten Lieferung** versendet, oder ab der **letzten Probelieferung**, wenn [<%= Basket.model_name.human(count: 2) %> zur Probe](#trial-baskets) gelten. Vor dieser Lieferung wird keine Rechnung erstellt, auch wenn das Abonnement früher begonnen hat.
+- **Deaktiviert**: die Abrechnung beginnt am ersten Abrechnungstag ab dem **Startdatum des Abonnements**, auch wenn die erste Lieferung noch Monate entfernt ist. Solange eine Probe läuft, wartet die Abrechnung stattdessen auf die erste Lieferung ohne Probe.
 
 ### Wann endet die Abrechnung? {#billing-end}
 
