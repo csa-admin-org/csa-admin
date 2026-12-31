@@ -407,4 +407,17 @@ class AbilityTest < ActiveSupport::TestCase
     assert_not ability.can?(:deliver_missing_email, expired)
     assert_not ability.can?(:deliver_missing_email, session_delivery)
   end
+
+  test "deliver_missing_member requires allowed sent newsletter" do
+    admins(:external).permission.update!(rights: { newsletter: :write })
+    ability = Ability.new(admins(:external))
+
+    recent = Newsletter.new(sent_at: 1.day.ago)
+    expired = Newsletter.new(sent_at: 2.weeks.ago)
+    draft = Newsletter.new(sent_at: nil)
+
+    assert ability.can?(:deliver_missing_member, recent)
+    assert_not ability.can?(:deliver_missing_member, expired)
+    assert_not ability.can?(:deliver_missing_member, draft)
+  end
 end

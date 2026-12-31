@@ -3973,6 +3973,13 @@ _:
             _it: prova
             _nl: Proef
       newsletter:
+        flash:
+          deliver_missing_member_alert:
+            _en: This member can no longer receive this newsletter.
+            _fr: Ce membre ne peut plus recevoir cette newsletter.
+            _de: Dieses Mitglied kann diesen Newsletter nicht mehr erhalten.
+            _it: Questo socio non può più ricevere questa newsletter.
+            _nl: Dit lid kan deze nieuwsbrief niet meer ontvangen.
         new_model:
           _en: New %{model}
           _fr: Nouvelle %{model}

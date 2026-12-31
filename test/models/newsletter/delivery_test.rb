@@ -296,7 +296,170 @@ class NewsletterDeliveryTest < ActiveSupport::TestCase
     assert_empty newsletter.reload.deliveries_with_missing_emails
   end
 
+  test "deliveries_with_missing_emails excludes broadcast-suppressed emails" do
+    travel_to "2024-01-01"
+    newsletter = create_active_newsletter
+    perform_enqueued_jobs { newsletter.send! }
+
+    suppress_email("john@unsub.com", stream_id: "broadcast", reason: "ManualSuppression", origin: "Customer")
+    members(:john).update!(emails: "john@doe.com, john@unsub.com")
+
+    assert_empty newsletter.reload.deliveries_with_missing_emails
+  end
+
+  test "missing_delivery_members lists new audience members and delivers to them" do
+    travel_to "2024-01-01"
+    newsletter = create_newsletter(
+      audience: "member_state::inactive",
+      template: newsletter_templates(:simple),
+      blocks_attributes: {
+        "0" => { block_id: "main", content_en: "Hello {{ member.name }}" }
+      })
+    perform_enqueued_jobs { newsletter.send! }
+
+    assert_empty newsletter.reload.missing_delivery_members
+    assert_not newsletter.show_missing_delivery_emails?
+
+    travel_to "2024-01-06"
+    late_member = create_inactive_member(name: "Alice Late", emails: "alice@new.com, alice2@new.com")
+
+    assert newsletter.show_missing_delivery_emails?
+    assert_equal [ [ late_member, %w[alice2@new.com alice@new.com] ] ],
+      newsletter.missing_delivery_members
+
+    assert_difference -> { newsletter.mail_deliveries.count }, 1 do
+      assert_difference -> { ActionMailer::Base.deliveries.count }, 2 do
+        perform_enqueued_jobs { newsletter.deliver_missing_member!(late_member) }
+      end
+    end
+
+    mails = ActionMailer::Base.deliveries.last(2)
+    assert_equal %w[alice2@new.com alice@new.com], mails.flat_map(&:to).sort
+    assert_includes mails.last.html_part.body.to_s, "Hello Alice Late"
+    assert_empty newsletter.reload.missing_delivery_members
+    assert_not newsletter.show_missing_delivery_emails?
+
+    # Duplicate send is rejected
+    assert_no_difference -> { newsletter.mail_deliveries.count } do
+      error = assert_raises(Newsletter::Delivery::NotEligibleError) do
+        newsletter.deliver_missing_member!(late_member)
+      end
+      assert_equal "Member already has a delivery", error.message
+    end
+  end
+
+  test "missing_delivery_members respects exclusions when listing and sending" do
+    travel_to "2024-01-01"
+    newsletter = create_newsletter(
+      audience: "member_state::inactive",
+      template: newsletter_templates(:simple),
+      blocks_attributes: {
+        "0" => { block_id: "main", content_en: "Hello {{ member.name }}" }
+      })
+    perform_enqueued_jobs { newsletter.send! }
+
+    no_email_member = create_inactive_member(name: "No Email", emails: "")
+    unsub_member = create_inactive_member(name: "Unsub", emails: "unsub@doe.com")
+    suppress_email("unsub@doe.com", stream_id: "broadcast", reason: "ManualSuppression", origin: "Customer")
+    outbound_suppressed = create_inactive_member(name: "Bounced", emails: "bounced@doe.com")
+    suppress_email("bounced@doe.com", stream_id: "outbound")
+    discarded_member = create_inactive_member(name: "Discarded", emails: "discarded@doe.com")
+    discarded_member.discard!
+    mixed_member = create_inactive_member(name: "Mixed", emails: "good@doe.com, mixed-unsub@doe.com")
+    suppress_email("mixed-unsub@doe.com", stream_id: "broadcast", reason: "ManualSuppression", origin: "Customer")
+
+    assert_equal [ [ mixed_member, %w[good@doe.com] ] ], newsletter.reload.missing_delivery_members
+
+    {
+      no_email_member => "Member has no deliverable emails",
+      unsub_member => "Member has no deliverable emails",
+      outbound_suppressed => "Member has no deliverable emails",
+      discarded_member => "Member not in audience",
+      members(:john) => "Member not in audience"
+    }.each do |ineligible, expected_message|
+      assert_no_difference -> { newsletter.mail_deliveries.count } do
+        error = assert_raises(Newsletter::Delivery::NotEligibleError) do
+          newsletter.deliver_missing_member!(ineligible)
+        end
+        assert_equal expected_message, error.message
+      end
+    end
+
+    assert_difference -> { ActionMailer::Base.deliveries.count }, 1 do
+      perform_enqueued_jobs { newsletter.deliver_missing_member!(mixed_member) }
+    end
+
+    assert_equal %w[good@doe.com], ActionMailer::Base.deliveries.last.to
+    assert_empty newsletter.reload.deliveries_with_missing_emails
+    assert_empty newsletter.missing_delivery_members
+  end
+
+  test "missing_delivery_members works with saved segments and tolerates deleted segment" do
+    travel_to "2024-01-01"
+    segment = Newsletter::Segment.create!(
+      title_en: "Lausanne inactive",
+      member_state: "inactive",
+      city: "Lausanne")
+    existing = create_inactive_member(city: "Lausanne", emails: "first@lausanne.ch")
+    newsletter = create_newsletter(
+      audience: "segment_id::#{segment.id}",
+      template: newsletter_templates(:simple),
+      blocks_attributes: {
+        "0" => { block_id: "main", content_en: "Hello {{ member.name }}" }
+      })
+    perform_enqueued_jobs { newsletter.send! }
+
+    assert_equal [ existing.id ], newsletter.mail_deliveries.pluck(:member_id)
+
+    late = create_inactive_member(city: "Lausanne", emails: "late@lausanne.ch")
+    other_city = create_inactive_member(city: "Geneva", emails: "other@geneva.ch")
+
+    assert_equal [ [ late, %w[late@lausanne.ch] ] ], newsletter.reload.missing_delivery_members
+    error = assert_raises(Newsletter::Delivery::NotEligibleError) { newsletter.deliver_missing_member!(other_city) }
+    assert_equal "Member not in audience", error.message
+
+    assert_difference -> { ActionMailer::Base.deliveries.count }, 1 do
+      perform_enqueued_jobs { newsletter.deliver_missing_member!(late) }
+    end
+    assert_equal %w[late@lausanne.ch], ActionMailer::Base.deliveries.last.to
+
+    # Deleted saved segment safely returns empty and rejects sends
+    another = create_inactive_member(city: "Lausanne", emails: "after-delete@lausanne.ch")
+    segment.destroy!
+    assert_empty newsletter.reload.missing_delivery_members
+    error = assert_raises(Newsletter::Delivery::NotEligibleError) { newsletter.deliver_missing_member!(another) }
+    assert_equal "Member not in audience", error.message
+  end
+
+  test "missing_delivery_members returns empty for draft and expired newsletters" do
+    travel_to "2024-01-01"
+    draft = create_newsletter(
+      audience: "member_state::inactive",
+      template: newsletter_templates(:simple),
+      blocks_attributes: {
+        "0" => { block_id: "main", content_en: "Hello {{ member.name }}" }
+      })
+    late = create_inactive_member(emails: "late@doe.com")
+
+    assert_empty draft.missing_delivery_members
+    error = assert_raises(Newsletter::Delivery::NotEligibleError) { draft.deliver_missing_member!(late) }
+    assert_equal "Missing delivery emails not allowed", error.message
+
+    perform_enqueued_jobs { draft.send! }
+    late_after = create_inactive_member(emails: "late2@doe.com")
+
+    travel_to "2024-01-09"
+    assert_not draft.reload.missing_delivery_emails_allowed?
+    assert_empty draft.missing_delivery_members
+    error = assert_raises(Newsletter::Delivery::NotEligibleError) { draft.deliver_missing_member!(late_after) }
+    assert_equal "Missing delivery emails not allowed", error.message
+  end
+
   private
+
+  def create_inactive_member(**attrs)
+    create_member(**attrs).tap(&:deactivate!)
+  end
 
   def create_active_newsletter
     create_newsletter(

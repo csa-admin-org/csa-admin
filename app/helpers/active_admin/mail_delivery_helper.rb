@@ -16,9 +16,10 @@ module ActiveAdmin::MailDeliveryHelper
     end
   end
 
-  def missing_delivery_emails_grid(arbre, mailable)
+  def missing_delivery_emails_grid(arbre, mailable,
+                                   deliveries: mailable.deliveries_with_missing_emails)
     arbre.div(class: "mail-recipient-list") do
-      mailable.deliveries_with_missing_emails.each do |delivery|
+      deliveries.each do |delivery|
         delivery.missing_emails.each do |email|
           arbre.div(class: "mail-recipient is-start") do
             arbre.h4(class: "mail-recipient-title") { auto_link delivery, email }
@@ -26,6 +27,7 @@ module ActiveAdmin::MailDeliveryHelper
           end
         end
       end
+      yield if block_given?
     end
   end
 end

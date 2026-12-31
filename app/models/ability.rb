@@ -195,6 +195,7 @@ class Ability
       can :unschedule, Newsletter
       can :send_email, Newsletter, can_send_email?: true
       can :withdraw_publication, Newsletter, can_withdraw_publication?: true
+      can :deliver_missing_member, Newsletter, missing_delivery_emails_allowed?: true
       can :deliver_missing_email, MailDelivery, missing_emails_allowed?: true, session?: false
     end
 

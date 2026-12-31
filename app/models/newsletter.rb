@@ -224,7 +224,8 @@ class Newsletter < ApplicationRecord
   end
 
   def show_missing_delivery_emails?
-    missing_delivery_emails_allowed? && deliveries_with_missing_emails.any?
+    missing_delivery_emails_allowed? &&
+      (deliveries_with_missing_emails.any? || missing_delivery_members.any?)
   end
 
   private

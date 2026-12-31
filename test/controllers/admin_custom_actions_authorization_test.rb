@@ -88,6 +88,7 @@ class AdminCustomActionsAuthorizationTest < ActionDispatch::IntegrationTest
       [ :put, unschedule_newsletter_path(newsletter) ],
       [ :post, send_email_newsletter_path(newsletter) ],
       [ :post, withdraw_publication_newsletter_path(newsletter) ],
+      [ :post, deliver_missing_member_newsletter_path(newsletter) ],
       [ :post, deliver_missing_email_mail_delivery_path(mail_delivery), { email: "john@doe.com" } ],
       # BiddingRound
       [ :post, open_bidding_round_path(bidding_round) ],
@@ -202,6 +203,22 @@ class AdminCustomActionsAuthorizationTest < ActionDispatch::IntegrationTest
       member: members(:john),
       state: :delivered)
     post deliver_missing_email_mail_delivery_path(session_delivery), params: { email: "john@doe.com" }
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+  end
+
+  test "deliver_missing_member denies draft and expired newsletters before looking up member" do
+    admins(:external).permission.update!(rights: { newsletter: :write })
+    login admins(:external)
+
+    draft = newsletters(:simple)
+    post deliver_missing_member_newsletter_path(draft)
+    assert_redirected_to root_path
+    assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
+
+    expired = newsletters(:sent)
+    expired.update_column(:sent_at, 2.weeks.ago)
+    post deliver_missing_member_newsletter_path(expired), params: { member_id: 0 }
     assert_redirected_to root_path
     assert_equal I18n.t("active_admin.access_denied.message"), flash[:alert]
   end

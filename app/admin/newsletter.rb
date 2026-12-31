@@ -154,10 +154,30 @@ ActiveAdmin.register Newsletter do
 
         if newsletter.sent?
           panel t(".missing_deliveries"), icon: "triangle-alert" do
-            if newsletter.show_missing_delivery_emails?
-              missing_delivery_emails_grid(self, newsletter)
-            elsif newsletter.missing_delivery_emails_allowed?
-              para t(".missing_deliveries_no_emails"), class: "missing-data"
+            if newsletter.missing_delivery_emails_allowed?
+              deliveries = newsletter.deliveries_with_missing_emails
+              missing_members = newsletter.missing_delivery_members
+              if deliveries.any? || missing_members.any?
+                missing_delivery_emails_grid(self, newsletter, deliveries: deliveries) do
+                  missing_members.each do |member, emails|
+                    div(class: "mail-recipient is-start") do
+                      h4(class: "mail-recipient-title") { emails.join(", ") }
+                      span(class: "text-sm is-muted") { "(#{auto_link(member)})".html_safe }
+                      if authorized?(:deliver_missing_member, newsletter)
+                        div do
+                          panel_button t(".send_email"),
+                            deliver_missing_member_newsletter_path(newsletter),
+                            params: { member_id: member.id },
+                            form: { class: "form-inline" },
+                            data: { confirm: t(".confirm") }
+                        end
+                      end
+                    end
+                  end
+                end
+              else
+                para t(".missing_deliveries_no_emails"), class: "missing-data"
+              end
             else
               para t(".missing_deliveries_no_more_allowed"), class: "missing-data"
             end
@@ -331,6 +351,15 @@ ActiveAdmin.register Newsletter do
   member_action :withdraw_publication, method: :post do
     resource.withdraw_publication!
     redirect_to resource_path, notice: t(".flash.notice")
+  end
+
+  member_action :deliver_missing_member, method: :post do
+    newsletter = resource
+    member = Member.find(params.require(:member_id))
+    newsletter.deliver_missing_member!(member)
+    redirect_to resource_path, notice: t("active_admin.resources.mail_delivery.flash.notice")
+  rescue Newsletter::Delivery::NotEligibleError
+    redirect_to resource_path, alert: t("active_admin.resources.newsletter.flash.deliver_missing_member_alert")
   end
 
   order_by(:sent_at) do |clause|
