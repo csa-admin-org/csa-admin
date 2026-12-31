@@ -272,7 +272,7 @@ class Newsletter::TemplateTest < ActiveSupport::TestCase
       perform_enqueued_jobs { newsletter.send! }
     end
 
-    email = ActionMailer::Base.deliveries.first
+    email = ActionMailer::Base.deliveries.find { |mail| mail.to == %w[john@doe.com] }
     assert_equal "Texte simple test", email.subject
     mail_body = email.parts.map(&:body).join
     assert_includes mail_body, "Hello John Doe"
@@ -296,7 +296,7 @@ class Newsletter::TemplateTest < ActiveSupport::TestCase
       perform_enqueued_jobs { newsletter.send! }
     end
 
-    email = ActionMailer::Base.deliveries.last
+    email = ActionMailer::Base.deliveries.find { |mail| mail.to == %w[jane@doe.com] }
     assert_equal "Next delivery test", email.subject
     mail_body = email.parts.map(&:body).join
     assert_includes mail_body, "Intro Jane Doe!"

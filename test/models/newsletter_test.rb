@@ -96,7 +96,7 @@ class NewsletterTest < ActiveSupport::TestCase
     create_newsletter(scheduled_at: "2025-04-04")
 
     travel_to "2025-04-03"
-    assert_equal [ n1.id, n2.id ], Newsletter.schedulable.pluck(:id)
+    assert_equal [ n1.id, n2.id ].sort, Newsletter.schedulable.pluck(:id).sort
   end
 
   test "reuse generated preview YAML until it is replaced" do
@@ -208,7 +208,7 @@ class NewsletterTest < ActiveSupport::TestCase
     suppression = suppress_email("jojo@old.com", stream_id: "broadcast")
 
     assert_equal 2, newsletter.audience_segment.members.count
-    assert_equal %w[john@doe.com jane@doe.com], newsletter.audience_segment.emails
+    assert_equal %w[jane@doe.com john@doe.com], newsletter.audience_segment.emails.sort
     assert_equal %w[jojo@old.com], newsletter.audience_segment.suppressed_emails
 
     assert_empty newsletter[:template_contents]

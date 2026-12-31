@@ -203,7 +203,8 @@ class MailTemplate::DeliveryTest < ActiveSupport::TestCase
       participants_count: 2)
     group = ActivityParticipationGroup.group([ p1, p2 ]).first
     activity_template = mail_templates(:activity_participation_validated)
-    assert_equal [ p1, p2 ], activity_template.mailable(activity_participation_ids: group.ids)
+    assert_equal [ p1, p2 ].sort_by(&:id),
+      activity_template.mailable(activity_participation_ids: group.ids).sort_by(&:id)
     assert_equal members(:john), activity_template.member(activity_participation_ids: group.ids)
 
     invoice = invoices(:bob_membership)

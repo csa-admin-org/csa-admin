@@ -11,7 +11,7 @@ class Membership::CSVExportTest < ActiveSupport::TestCase
       absences_included: 3)
     memberships(:jane).baskets.update_all(price_extra: 2, calculated_price_extra: 2)
 
-    expected = Membership.where(id: [ memberships(:jane).id, memberships(:john).id ]).map { |membership|
+    expected = Membership.where(id: [ memberships(:jane).id, memberships(:john).id ]).order(:id).map { |membership|
       [
         membership.id,
         membership.absences_included_used,

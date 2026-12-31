@@ -241,7 +241,7 @@ module PDF
       if entity.basket_complements_price.positive?
         basket_complements = (
           entity.basket_complements + entity.subscribed_basket_complements
-        ).uniq
+        ).uniq.sort_by(&:public_name)
         basket_complements.each do |basket_complement|
           entries << {
             description: membership_basket_complement_description(basket_complement),

@@ -13,7 +13,7 @@ module Member::Waiting
       join_table: "members_waiting_alternative_depots",
       optional: true
     has_many :members_basket_complements, dependent: :destroy
-    has_many :waiting_basket_complements,
+    has_many :waiting_basket_complements, -> { reorder_by_name },
       source: :basket_complement,
       through: :members_basket_complements
 

@@ -60,7 +60,7 @@ class Members::MembershipRenewalsTest < ApplicationSystemTestCase
     assert_equal medium_id, renewed_membership.basket_size_id
     assert_equal home_id, renewed_membership.depot_id
     assert_equal delivery_cycles(:all), renewed_membership.delivery_cycle
-    assert_equal [ eggs_id, bread_id ], renewed_membership.subscribed_basket_complement_ids
+    assert_equal [ bread_id, eggs_id ], renewed_membership.subscribed_basket_complement_ids
   end
 
   test "re-registration closes leftover open renewal and shows request received" do

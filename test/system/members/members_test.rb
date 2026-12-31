@@ -55,7 +55,7 @@ class Members::MembersTest < ApplicationSystemTestCase
     assert_equal 1, member.waiting_basket_price_extra
     assert_equal bakery_id, member.waiting_depot_id
     assert_equal [ home_id ], member.waiting_alternative_depot_ids
-    assert_equal [ eggs_id, bread_id ], member.waiting_basket_complement_ids
+    assert_equal [ bread_id, eggs_id ], member.waiting_basket_complement_ids
     assert_equal [ 1, 1 ], member.members_basket_complements.map(&:quantity)
     assert_equal thursdays_id, member.waiting_delivery_cycle_id
     assert_equal 4, member.waiting_billing_year_division

@@ -27,7 +27,7 @@ class Membership < ApplicationRecord
   has_many :deliveries, through: :baskets
   has_many :basket_complements, -> { reorder_by_name }, source: :complements, through: :baskets
   has_many :memberships_basket_complements, dependent: :destroy, validate: true
-  has_many :subscribed_basket_complements,
+  has_many :subscribed_basket_complements, -> { reorder_by_name },
     source: :basket_complement,
     through: :memberships_basket_complements
   has_many :invoices, as: :entity

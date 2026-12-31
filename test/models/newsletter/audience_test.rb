@@ -33,16 +33,16 @@ class Newsletter::AudienceTest < ActiveSupport::TestCase
     inactive = members(:mary)
 
     segment = segment_for("member_state::all")
-    assert_equal [ inactive, support, active1, active2, waiting ], segment.members
+    assert_equal [ waiting, active2, active1, support, inactive ], segment.members.sort_by(&:name)
 
     segment = segment_for("member_state::not_inactive")
-    assert_equal [ support, active1, active2, waiting ], segment.members
+    assert_equal [ waiting, active2, active1, support ], segment.members.sort_by(&:name)
 
     segment = segment_for("member_state::waiting")
     assert_equal [ waiting ], segment.members
 
     segment = segment_for("member_state::active")
-    assert_equal [ active1, active2 ], segment.members
+    assert_equal [ active2, active1 ], segment.members.sort_by(&:name)
 
     segment = segment_for("member_state::support")
     assert_equal [ support ], segment.members
@@ -135,7 +135,7 @@ class Newsletter::AudienceTest < ActiveSupport::TestCase
     assert_equal 2, memberships(:jane).activity_participations_missing
 
     segment = segment_for("activity_state::demanded")
-    assert_equal [ members(:john), members(:jane) ], segment.members
+    assert_equal [ members(:jane), members(:john) ], segment.members.sort_by(&:name)
 
     segment = segment_for("activity_state::missing")
     assert_equal [ members(:jane) ], segment.members
@@ -147,7 +147,7 @@ class Newsletter::AudienceTest < ActiveSupport::TestCase
     segment = segment_for("basket_size_id::#{medium_id}")
     assert_equal [ members(:john) ], segment.members
     segment = segment_for("basket_size_id::#{large_id}")
-    assert_equal [ members(:anna), members(:jane) ], segment.members
+    assert_equal [ members(:anna), members(:jane) ], segment.members.sort_by(&:name)
 
     segment = segment_for("basket_complement_id::#{bread_id}")
     assert_equal [ members(:jane) ], segment.members
@@ -157,7 +157,7 @@ class Newsletter::AudienceTest < ActiveSupport::TestCase
     segment = segment_for("depot_id::#{farm_id}")
     assert_equal [ members(:john) ], segment.members
     segment = segment_for("depot_id::#{bakery_id}")
-    assert_equal [ members(:anna), members(:jane) ], segment.members
+    assert_equal [ members(:anna), members(:jane) ], segment.members.sort_by(&:name)
   end
 
   test "delivery ignore absent or empty baskets" do
@@ -191,7 +191,7 @@ class Newsletter::AudienceTest < ActiveSupport::TestCase
     segment = segment_for("bidding_round_pledge_presence::true")
     assert_equal [ members(:jane) ], segment.members
     segment = segment_for("bidding_round_pledge_presence::false")
-    assert_equal [ members(:anna), members(:john), members(:bob) ], segment.members
+    assert_equal [ members(:anna), members(:bob), members(:john) ], segment.members.sort_by(&:name)
 
     bidding_rounds(:open_2024).fail!
     segment = segment_for("bidding_round_pledge_presence::true")

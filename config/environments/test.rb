@@ -40,6 +40,7 @@ Rails.application.configure do
   config.active_storage.service = :tmp_disk
   config.active_storage.analyze = :lazily
   config.active_record.encryption.encrypt_fixtures = true
+  config.active_record.shuffle_unordered_selects = true
 
   # Tell Action Mailer not to deliver emails to the real world.
   # The :test delivery method accumulates sent emails in the

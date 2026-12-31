@@ -51,14 +51,15 @@ class NewsletterDeliveryTest < ActiveSupport::TestCase
       end
     end
 
-    delivery = MailDelivery.for_mailable(newsletter).order(:id).last
+    delivery = MailDelivery.for_mailable(newsletter).find_by!(member: members(:jane))
     assert_equal "Subject Jane Doe", delivery.subject
     assert_includes delivery.content, "Hello Jane Doe,"
     assert_includes delivery.content, "Block Jane Doe"
 
-    assert_equal [ %w[ john@doe.com ], %w[ jane@doe.com ] ], ActionMailer::Base.deliveries.map(&:to)
+    assert_equal [ %w[ jane@doe.com ], %w[ john@doe.com ] ],
+      ActionMailer::Base.deliveries.map(&:to).sort
 
-    email = ActionMailer::Base.deliveries.last
+    email = ActionMailer::Base.deliveries.find { |mail| mail.to == %w[ jane@doe.com ] }
     assert_equal [ "info@acme.test" ], email.from
     assert_equal "Subject Jane Doe", email.subject
     mail_body = email.parts.map(&:body).join
