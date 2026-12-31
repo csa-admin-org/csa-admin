@@ -5,6 +5,9 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # Kamal injects KAMAL_VERSION into booted web and job containers.
+  config.revision = ENV["REVISION"].presence || ENV["KAMAL_VERSION"].presence
+
   # Code is not reloaded between requests.
   config.enable_reloading = false
 

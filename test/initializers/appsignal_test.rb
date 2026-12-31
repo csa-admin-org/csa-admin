@@ -25,4 +25,53 @@ class AppsignalTest < ActiveSupport::TestCase
     assert_includes keys, "From"
     assert_includes keys, "HtmlBody"
   end
+
+  test "sets revision from Rails.app.revision in production" do
+    with_env("APP_REVISION" => nil, "KAMAL_VERSION" => nil) do
+      Rails.app.stub(:revision, "abc123def456") do
+        config = load_appsignal_config(env: "production")
+
+        assert_equal "abc123def456", config[:revision]
+      end
+    end
+  end
+
+  test "leaves revision nil in production when Rails.app.revision is absent" do
+    with_env("APP_REVISION" => nil, "KAMAL_VERSION" => nil) do
+      Rails.app.stub(:revision, nil) do
+        config = load_appsignal_config(env: "production")
+
+        assert_nil config[:revision]
+      end
+    end
+  end
+
+  test "does not read Rails.app.revision outside production" do
+    with_env("APP_REVISION" => nil, "KAMAL_VERSION" => nil) do
+      %w[development test].each do |env|
+        Rails.app.stub(:revision, -> { flunk "Rails.app.revision should not be called in #{env}" }) do
+          config = load_appsignal_config(env: env)
+
+          refute config[:active]
+          assert_nil config[:revision]
+        end
+      end
+    end
+  end
+
+  private
+
+  def load_appsignal_config(env:)
+    config = Appsignal::Config.new(Rails.root, env, load_yaml_file: false)
+    dsl = Appsignal::Config::ConfigDSL.new(config)
+
+    with_rails_env(env) do
+      Appsignal.stub(:configure, ->(&block) { block.call(dsl) }) do
+        load Rails.root.join("config/appsignal.rb")
+      end
+    end
+
+    config.merge_dsl_options(dsl.dsl_options)
+    config
+  end
 end
