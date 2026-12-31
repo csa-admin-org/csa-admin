@@ -37,6 +37,7 @@ module CSAAdmin
     # 8.2's :json refuses Marshal. Action Text stores attachment SGIDs in the
     # HTML body, signed with whatever serializer was current when the text was
     # saved. Those still include Marshal. New messages stay JSON.
+    # Tracked by config/initializers/message_serializer_fallback.rb.
     config.active_support.message_serializer = :json_allow_marshal
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
