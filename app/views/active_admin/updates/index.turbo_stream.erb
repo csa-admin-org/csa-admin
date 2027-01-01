@@ -1,0 +1,13 @@
+<%= turbo_stream.append "updates" do %>
+  <% updates.each do |update| %>
+    <%= render "active_admin/updates/update", update: update, unread: unread_names.include?(update.name) %>
+  <% end %>
+<% end %>
+
+<% if next_offset %>
+  <%= turbo_stream.replace "updates-show-more" do %>
+    <%= render "active_admin/updates/show_more", next_offset: next_offset %>
+  <% end %>
+<% else %>
+  <%= turbo_stream.remove "updates-show-more" %>
+<% end %>

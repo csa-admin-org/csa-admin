@@ -27,6 +27,11 @@
     margin-top: 2.5rem;
   }
 
+  .updates-footer {
+    margin-top: 2.5rem;
+    text-align: center;
+  }
+
   .update-date {
     display: block;
     margin-bottom: 0.75rem;

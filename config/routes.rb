@@ -79,6 +79,7 @@ Rails.application.routes.draw do
     get "handbook/search" => "handbook_search#show", as: :handbook_search
     get "handbook/:id" => "handbook#index", as: :handbook_page
     get "analytics/:id" => "analytics#index", as: :analytics_page
+    get "updates/:year" => "updates#index", as: :updates_year, constraints: { year: /\d{4}/ }
 
     get "support", to: redirect("/support_tickets/new", status: 302), as: :support
 

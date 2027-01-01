@@ -1087,12 +1087,36 @@ _:
           _de: Gesamt %{number}
           _it: Totale %{number}
           _nl: Totaal %{number}
+        updates_all:
+          _en: All updates
+          _fr: Toutes les mises à jour
+          _de: Alle Aktualisierungen
+          _it: Tutti gli aggiornamenti
+          _nl: Alle updates
         updates_explanation_html:
           _en: Here is a list of the latest updates to CSA Admin. Feel free to <a href="/support">contact me</a> with any questions or comments, thank you!
           _fr: Voici une liste des dernières mises à jour de CSA Admin. N'hésitez pas à <a href="/support">me contacter</a> si vous avez des questions ou des remarques, merci!
           _de: Hier ist eine Liste der neuesten Aktualisierungen von CSA Admin. Bei Fragen oder Kommentaren gerne <a href="/support">Kontakt aufnehmen</a>, danke!
           _it: Ecco una lista degli ultimi aggiornamenti di CSA Admin. Per domande o osservazioni, <a href="/support">contattatemi</a>, grazie!
           _nl: Hier is een lijst met de nieuwste updates van CSA Admin. Bij vragen of opmerkingen, gerust <a href="/support">contact opnemen</a>, bedankt!
+        updates_show_more:
+          _en: Show more
+          _fr: Afficher plus
+          _de: Mehr anzeigen
+          _it: Mostra altro
+          _nl: Meer tonen
+        updates_year_explanation_html:
+          _en: Here is the list of CSA Admin updates from %{year}. Feel free to <a href="/support">contact me</a> with any questions or comments, thank you!
+          _fr: Voici la liste des mises à jour de CSA Admin de %{year}. N'hésitez pas à <a href="/support">me contacter</a> si vous avez des questions ou des remarques, merci!
+          _de: Hier ist die Liste der Aktualisierungen von CSA Admin aus dem Jahr %{year}. Bei Fragen oder Kommentaren gerne <a href="/support">Kontakt aufnehmen</a>, danke!
+          _it: Ecco la lista degli aggiornamenti di CSA Admin del %{year}. Per domande o osservazioni, <a href="/support">contattatemi</a>, grazie!
+          _nl: Hier is de lijst met updates van CSA Admin uit %{year}. Bij vragen of opmerkingen, gerust <a href="/support">contact opnemen</a>, bedankt!
+        updates_year_title:
+          _en: Updates %{year}
+          _fr: Mises à jour %{year}
+          _de: Aktualisierungen %{year}
+          _it: Aggiornamenti %{year}
+          _nl: Updates %{year}
       onboarding:
         create_basket_sizes/bag:
           _en: Create your bag sizes

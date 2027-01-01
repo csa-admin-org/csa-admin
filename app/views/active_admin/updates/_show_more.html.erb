@@ -1,0 +1,10 @@
+<%# locals: (next_offset:) %>
+
+<div id="updates-show-more" class="updates-footer">
+  <%= link_to updates_path(offset: next_offset),
+    class: "btn btn-sm",
+    data: { turbo_stream: true, turbo_prefetch: false } do %>
+    <%= icon "plus", class: "icon-3-5", aria_hidden: true %>
+    <span><%= t("active_admin.page.index.updates_show_more") %></span>
+  <% end %>
+</div>

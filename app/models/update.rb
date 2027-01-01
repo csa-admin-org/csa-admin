@@ -6,10 +6,27 @@ require "nokogiri"
 class Update
   include Comparable
 
+  PER_PAGE = 10
   Metadata = Data.define(:path, :name, :date)
 
   def self.all
     metadata.map { |update| new(update.path) }
+  end
+
+  def self.for_year(year)
+    year =
+      case year
+      when Integer then year
+      when String then Integer(year, 10)
+      else return []
+      end
+    metadata.select { |update| update.date.year == year }.map { |update| new(update.path) }
+  rescue ArgumentError
+    []
+  end
+
+  def self.years
+    metadata.map { |update| update.date.year }.uniq
   end
 
   def self.unread_count(admin)
@@ -17,6 +34,10 @@ class Update
     return updates.size unless admin.latest_update_read?
 
     updates.index { |update| update.name == admin.latest_update_read } || 1
+  end
+
+  def self.unread_names(admin)
+    metadata.first(unread_count(admin)).to_set(&:name)
   end
 
   def self.mark_as_read!(admin)
@@ -40,7 +61,7 @@ class Update
   end
 
   def name
-    @name ||= filename.sub(/\A_\d{8}_/, "").sub(/\.#{I18n.locale}\z/, "")
+    @name ||= filename.sub(/\A_\d{8}_/, "").sub(/\.[a-z]{2}\z/, "")
   end
 
   def date
@@ -62,9 +83,9 @@ class Update
           filename = File.basename(filepath, ".md.erb")
           Metadata.new(
             path: filepath,
-            name: filename.sub(/\A_\d{8}_/, "").sub(/\.#{I18n.locale}\z/, ""),
+            name: filename.sub(/\A_\d{8}_/, "").sub(/\.[a-z]{2}\z/, ""),
             date: Date.parse(filename[/\d+/]))
-        }.sort_by(&:date).reverse.freeze
+        }.sort_by { |update| [ update.date, update.name ] }.reverse.freeze
       end
     end
   end

@@ -1,0 +1,14 @@
+<%# locals: (update:, unread: false) %>
+
+<div class="update" id="<%= update.name %>">
+  <time
+    datetime="<%= update.date.iso8601 %>"
+    class="<%= class_names("update-date", "is-unread": unread) %>"
+  >
+    <%= l(update.date) %>
+  </time>
+
+  <div class="markdown">
+    <%= update.body(binding) %>
+  </div>
+</div>

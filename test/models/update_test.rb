@@ -42,4 +42,35 @@ class UpdateTest < ActiveSupport::TestCase
     assert_not_includes body, "<h1"
     assert_includes body, "<h2"
   end
+
+  test "years returns distinct published years newest first" do
+    years = Update.years
+
+    assert_equal years.uniq, years
+    assert_equal years.sort.reverse, years
+    assert_includes years, 2026
+    assert_includes years, 2025
+    assert_includes years, 2024
+  end
+
+  test "for_year returns updates for that calendar year newest first" do
+    expected_2026 = Update.all.select { |u| u.date.year == 2026 }
+    updates_2026 = Update.for_year(2026)
+
+    assert_not_empty updates_2026
+    assert_equal expected_2026.map(&:name), updates_2026.map(&:name)
+    assert_equal updates_2026.map { |u| [ u.date, u.name ] }.sort.reverse,
+      updates_2026.map { |u| [ u.date, u.name ] }
+    assert_equal updates_2026.map(&:name), Update.for_year("2026").map(&:name)
+    assert_empty Update.for_year(1999)
+    assert_empty Update.for_year("invalid")
+    assert_empty Update.for_year(nil)
+  end
+
+  test "unread_names returns the names of unread updates" do
+    updates = Update.all
+    admin = Admin.new(latest_update_read: updates[2].name)
+
+    assert_equal Set[updates[0].name, updates[1].name], Update.unread_names(admin)
+  end
 end
