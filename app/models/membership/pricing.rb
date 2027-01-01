@@ -51,6 +51,7 @@ module Membership::Pricing
     else
       rounded_price(
         baskets
+          .unscope(:joins, :order)
           .billable
           .sum("quantity * basket_size_price"))
     end
@@ -59,6 +60,7 @@ module Membership::Pricing
   def basket_size_total_price(basket_size_id)
     rounded_price(
       baskets
+        .unscope(:joins, :order)
         .billable
         .where(basket_size_id: basket_size_id)
         .sum("quantity * basket_size_price"))
@@ -75,6 +77,7 @@ module Membership::Pricing
     else
       rounded_price(
         baskets
+          .unscope(:joins, :order)
           .billable
           .sum("quantity * calculated_price_extra"))
     end
@@ -91,7 +94,9 @@ module Membership::Pricing
         .values
         .sum { |complements| rounded_price(complements.sum { |c| c.quantity * c.price }) }
     else
-      baskets.billable
+      baskets
+        .unscope(:joins, :order)
+        .billable
         .joins(:baskets_basket_complements)
         .group("baskets_basket_complements.basket_complement_id")
         .sum("baskets_basket_complements.quantity * baskets_basket_complements.price")
@@ -103,6 +108,7 @@ module Membership::Pricing
   def basket_complement_total_price(basket_complement)
     rounded_price(
       baskets
+        .unscope(:joins, :order)
         .billable
         .joins(:baskets_basket_complements)
         .where(baskets_basket_complements: { basket_complement: basket_complement })
@@ -117,13 +123,20 @@ module Membership::Pricing
         .values
         .sum { |group| rounded_price(group.sum { |basket| basket.quantity * basket.depot_price }) }
     else
-      baskets.pluck(:depot_id).uniq.sum { |id| depot_total_price(id) }
+      baskets
+        .unscope(:joins, :order)
+        .billable
+        .group(:depot_id)
+        .sum("quantity * depot_price")
+        .values
+        .sum { |total| rounded_price(total) }
     end
   end
 
   def depot_total_price(depot_id)
     rounded_price(
       baskets
+        .unscope(:joins, :order)
         .billable
         .where(depot_id: depot_id)
         .sum("quantity * depot_price"))
@@ -139,6 +152,7 @@ module Membership::Pricing
     else
       rounded_price(
         baskets
+          .unscope(:joins, :order)
           .billable
           .sum("baskets.quantity * baskets.delivery_cycle_price"))
     end
@@ -163,14 +177,29 @@ module Membership::Pricing
   end
 
   def price_before_reduction
-    basket_sizes_price +
-      baskets_price_extra +
-      baskets_annual_price_change +
-      basket_complements_price +
-      basket_complements_annual_price_change +
-      depots_price +
-      deliveries_price +
-      activity_participations_annual_price_change
+    if !association(:baskets).loaded? && !defined?(@csv_baskets_price_extra)
+      sizes, extras, deliveries = baskets.unscope(:joins, :order).billable.pick(
+        Arel.sql("COALESCE(SUM(quantity * basket_size_price), 0)"),
+        Arel.sql("COALESCE(SUM(quantity * calculated_price_extra), 0)"),
+        Arel.sql("COALESCE(SUM(quantity * delivery_cycle_price), 0)"))
+      rounded_price(sizes.to_d) +
+        rounded_price(extras.to_d) +
+        baskets_annual_price_change +
+        basket_complements_price +
+        basket_complements_annual_price_change +
+        depots_price +
+        rounded_price(deliveries.to_d) +
+        activity_participations_annual_price_change
+    else
+      basket_sizes_price +
+        baskets_price_extra +
+        baskets_annual_price_change +
+        basket_complements_price +
+        basket_complements_annual_price_change +
+        depots_price +
+        deliveries_price +
+        activity_participations_annual_price_change
+    end
   end
 
   def computed_membership_price
@@ -307,11 +336,7 @@ module Membership::Pricing
     end
 
     association(:baskets).target = deliveries.map do |delivery|
-      Basket.new(basket_attributes_for(delivery).merge(membership: self)).tap do |basket|
-        basket.basket_size = basket_size
-        basket.depot = (basket.depot_id == depot_id ? depot : alternate_depot)
-        basket.prepare_for_preview!
-      end
+      Basket.new(basket_attributes_for(delivery).merge(membership: self)).tap(&:prepare_for_preview!)
     end
     association(:baskets).loaded!
   end

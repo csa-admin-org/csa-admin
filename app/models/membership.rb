@@ -269,11 +269,18 @@ class Membership < ApplicationRecord
   def update_baskets_counts!
     return if destroyed?
 
+    today = self.class.connection.quote(Date.current)
+    baskets_count, past_baskets_count = baskets.billable.filled.unscope(:order).pick(
+      Arel.sql("COUNT(DISTINCT baskets.id)"),
+      Arel.sql("COUNT(DISTINCT CASE WHEN deliveries.date < #{today} THEN baskets.id END)"))
+    trial_baskets_count = baskets.unscope(:joins, :order).trial.count
+    remaining_trial_baskets_count = trial_baskets_count.positive? ? baskets.coming.trial.count : 0
+
     update_columns(
-      baskets_count: baskets.countable.count,
-      past_baskets_count: baskets.countable.past.count,
-      remaining_trial_baskets_count: baskets.coming.trial.count,
-      trial_baskets_count: baskets.trial.count)
+      baskets_count: baskets_count.to_i,
+      past_baskets_count: past_baskets_count.to_i,
+      remaining_trial_baskets_count: remaining_trial_baskets_count,
+      trial_baskets_count: trial_baskets_count)
   end
 
   def create_basket!(delivery)
@@ -285,13 +292,13 @@ class Membership < ApplicationRecord
   def create_shift_receptacle!(delivery)
     did, dprice = depot_for(delivery)
     baskets.create!(
-      delivery_id: delivery.id,
+      delivery: delivery,
       delivery_cycle_price: delivery_cycle_price,
-      basket_size_id: basket_size_id,
+      basket_size: basket_size,
       basket_size_price: basket_price_for(delivery),
       price_extra: basket_price_extra,
       quantity: 0,
-      depot_id: did,
+      depot: depot_record_for(did),
       depot_price: dprice,
       skip_add_complements: true)
   end
@@ -427,11 +434,11 @@ class Membership < ApplicationRecord
     {
       delivery: delivery,
       delivery_cycle_price: delivery_cycle_price,
-      basket_size_id: basket_size_id,
+      basket_size: basket_size,
       basket_size_price: basket_price_for(delivery),
       price_extra: basket_price_extra,
       quantity: basket_quantity,
-      depot_id: did,
+      depot: depot_record_for(did),
       depot_price: dprice
     }
   end
@@ -460,6 +467,14 @@ class Membership < ApplicationRecord
       [ alternate_depot_id, alternate_depot_price ]
     else
       [ depot_id, depot_price ]
+    end
+  end
+
+  def depot_record_for(did)
+    if did == depot_id
+      depot
+    elsif did == alternate_depot_id
+      alternate_depot
     end
   end
 
@@ -493,8 +508,8 @@ class Membership < ApplicationRecord
     update_absent_baskets!
     update_not_billable_baskets!
     member.reload
-    member.update_trial_baskets!
-    update_baskets_counts!
+    updated_membership_ids = member.update_trial_baskets!(current_membership: self)
+    update_baskets_counts! unless updated_membership_ids&.include?(id)
     member.review_active_state!
     update_price_and_invoices_amount! unless destroyed?
   end

@@ -22,9 +22,13 @@ module Invoice::Processing
     return unless processing?
 
     Billing::PaymentsRedistributor.redistribute!(member_id)
-    handle_shares_change!
-    reload
-    Billing::PaymentsRedistributor.redistribute!(member_id)
+    if share_type?
+      handle_shares_change!
+      reload
+      Billing::PaymentsRedistributor.redistribute!(member_id)
+    else
+      reload
+    end
     attach_pdf
     transaction do
       update!(state: Invoice::OPEN_STATE)

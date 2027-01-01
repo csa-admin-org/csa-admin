@@ -4,6 +4,7 @@ require "test_helper"
 
 class PaymentTest < ActiveSupport::TestCase
   test "ensure invoice currency matches" do
+    travel_to "2024-04-01"
     org(
       features: [ "local_currency" ],
       local_currency_code: "RAD",
@@ -15,7 +16,7 @@ class PaymentTest < ActiveSupport::TestCase
     payment = Payment.new(
       invoice: invoice,
       amount: 42,
-      date: Date.today)
+      date: Date.current)
 
     assert_equal invoice.currency_code, payment.currency_code
     assert payment.valid?

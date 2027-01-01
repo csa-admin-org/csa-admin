@@ -226,8 +226,17 @@ class Basket < ApplicationRecord
   def add_complements
     return if skip_add_complements
 
-    complement_ids =
-      delivery.basket_complement_ids & membership.subscribed_basket_complement_ids
+    subscribed_ids =
+      if membership.association(:memberships_basket_complements).loaded?
+        membership.memberships_basket_complements.reject(&:marked_for_destruction?).map(&:basket_complement_id)
+      else
+        membership.subscribed_basket_complement_ids
+      end
+    return if subscribed_ids.empty?
+
+    complement_ids = delivery.basket_complement_ids & subscribed_ids
+    return if complement_ids.empty?
+
     membership
       .memberships_basket_complements
       .includes(:delivery_cycle)

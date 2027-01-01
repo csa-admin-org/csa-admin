@@ -7,8 +7,7 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
   QPDF_AVAILABLE = system("which qpdf", out: File::NULL, err: File::NULL)
 
   test "stamps a single-page Swiss QR invoice as a byte-identical prefix incremental update" do
-    invoice = invoices(:annual_fee)
-    orig = render_invoice(invoice, locale: :en)
+    orig = annual_fee_pdf_bytes
     stamped = stamp_bytes(orig, locale: :en)
 
     assert_equal orig, stamped.byteslice(0, orig.bytesize)
@@ -37,8 +36,7 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
   end
 
   test "stamps all five locales and handles both sRGB and non-sRGB stamp PNGs" do
-    invoice = invoices(:annual_fee)
-    orig = render_invoice(invoice, locale: :en)
+    orig = annual_fee_pdf_bytes
     orig_doc = Pdfrb.parse(orig)
     orig_pages = pdf_pages_from_doc(orig_doc)
 
@@ -64,7 +62,7 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
   end
 
   test "re-stamping an already-stamped PDF follows /Prev and appends a second stamp" do
-    orig = render_invoice(invoices(:annual_fee), locale: :en)
+    orig = annual_fee_pdf_bytes
     once = stamp_bytes(orig, locale: :en)
     twice = stamp_bytes(once, locale: :en)
 
@@ -110,6 +108,18 @@ class PDF::IncrementalUpdateTest < ActiveSupport::TestCase
   end
 
   private
+
+  def self.annual_fee_pdf_bytes
+    @annual_fee_pdf_bytes ||= nil
+  end
+
+  def self.annual_fee_pdf_bytes=(bytes)
+    @annual_fee_pdf_bytes = bytes.freeze
+  end
+
+  def annual_fee_pdf_bytes
+    self.class.annual_fee_pdf_bytes ||= render_invoice(invoices(:annual_fee), locale: :en)
+  end
 
   def render_invoice(invoice, locale:)
     I18n.with_locale(locale) { PDF::Invoice.new(invoice).render }

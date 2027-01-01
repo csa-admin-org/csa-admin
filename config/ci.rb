@@ -45,7 +45,8 @@ CI.run do
     step "Tests: Rails", "bin/rails", "test:all"
     group "Tests: Checks", parallel: 2 do
       step "Tests: Herb", "env", "-u", "TENANT", "RAILS_ENV=test", "bin/rails", "herb:check"
-      step "Tests: Seeds", "env", "-u", "TENANT", "RAILS_ENV=test", "bin/rails", "db:seed:replant"
+      step "Tests: Seeds", "sh", "-c",
+        "env -u TENANT RAILS_ENV=test bin/rails db:seed:replant && env -u TENANT RAILS_ENV=test bin/rails db:truncate_all"
     end
   end
 

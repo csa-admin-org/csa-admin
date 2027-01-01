@@ -27,6 +27,10 @@ require "test_prof" if ENV.keys.any? { it.match?(TEST_PROF_ENV_PATTERN) }
 Minitest.load_plugins
 Minitest::Test.make_my_diffs_pretty!
 
+ActiveSupport::Testing::Parallelization.before_fork_hook do
+  Rails.application.eager_load! unless Rails.configuration.eager_load
+end
+
 module ActiveSupport
   class TestCase
     include ActiveJob::TestHelper

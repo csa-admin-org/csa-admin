@@ -9,7 +9,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
   end
 
   test "GET late opened renewal is allowed before the new FY has past deliveries" do
-    memberships(:jane).touch(:renewal_opened_at)
+    memberships(:jane).update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
     travel_to "2025-01-05"
     Current.reset
@@ -20,7 +20,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
   end
 
   test "POST late opened renewal creates the next membership before deliveries start" do
-    memberships(:jane).touch(:renewal_opened_at)
+    memberships(:jane).update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
     travel_to "2025-01-05"
     Current.reset
@@ -39,7 +39,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
   end
 
   test "GET past-year opened renewal redirects after the new FY has past deliveries" do
-    memberships(:jane).touch(:renewal_opened_at)
+    memberships(:jane).update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
     travel_to "2025-04-11"
     Current.reset
@@ -50,7 +50,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
   end
 
   test "POST past-year opened renewal redirects and creates nothing after deliveries started" do
-    memberships(:jane).touch(:renewal_opened_at)
+    memberships(:jane).update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
     travel_to "2025-04-11"
     Current.reset
@@ -71,7 +71,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     empty_cycle = create_delivery_cycle_without_renewal_year_deliveries
     membership = memberships(:jane)
     membership.update!(delivery_cycle: empty_cycle)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get members_renew_membership_path
@@ -90,7 +90,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     empty_cycle = create_delivery_cycle_without_renewal_year_deliveries
     membership = memberships(:jane)
     membership.update!(delivery_cycle: empty_cycle)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get members_renew_membership_path
@@ -142,7 +142,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     depots(:bakery).update!(delivery_cycles: [ delivery_cycles(:thursdays), delivery_cycles(:all) ])
     Current.reset
     membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     assert_no_difference -> { Membership.count } do
@@ -170,7 +170,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
       depots: [ depots(:home) ])
     membership = memberships(:jane)
     membership.update!(delivery_cycle: admin_cycle)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     assert_not_includes membership.depot.delivery_cycle_ids, admin_cycle.id
@@ -197,7 +197,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     assert_not DeliveryCycle.visible?
 
     membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     assert_difference -> { Membership.count }, 1 do
@@ -218,7 +218,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
   test "POST renewal ignores depot and delivery cycle params when depot updates are disabled" do
     org(membership_renewal_depot_update: false)
     membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     assert_difference -> { Membership.count }, 1 do
@@ -239,7 +239,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
 
   test "GET and POST renewal cap complement quantities at 9 while preserving carried-over quantities above 9" do
     membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get new_members_membership_renewal_path(decision: "renew")
@@ -307,7 +307,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
   test "renewal hides and ignores basket_quantity when setting is off and current quantity is 1" do
     org(member_form_basket_quantity: false)
     membership = memberships(:jane)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get new_members_membership_renewal_path(decision: "renew")
@@ -360,7 +360,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
       baskets_annual_price_change: -10,
       depot: depots(:farm),
       delivery_cycle: delivery_cycles(:mondays))
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get new_members_membership_renewal_path(decision: "renew")
@@ -428,7 +428,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     org(member_form_basket_quantity: false)
     membership = memberships(:jane)
     membership.update!(basket_quantity: 12)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get new_members_membership_renewal_path(decision: "renew")
@@ -468,7 +468,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     org(member_form_basket_quantity: true)
     membership = memberships(:jane)
     membership.update!(basket_quantity: 0)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get new_members_membership_renewal_path(decision: "renew")
@@ -514,7 +514,7 @@ class Members::MembershipRenewalsControllerTest < ActionDispatch::IntegrationTes
     org(member_form_basket_quantity: false)
     membership = memberships(:jane)
     membership.update!(basket_quantity: 0)
-    membership.touch(:renewal_opened_at)
+    membership.update_column(:renewal_opened_at, Time.current)
     login(members(:jane))
 
     get new_members_membership_renewal_path(decision: "renew")

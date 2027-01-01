@@ -122,6 +122,7 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "excludes drafts scheduled withdrawn and limits to ten" do
+    base_time = Time.zone.parse("2024-05-01 12:00:00")
     create_newsletter(
       template: @template,
       subject: "Draft only",
@@ -134,12 +135,28 @@ class Members::NewsletterFeedsControllerTest < ActionDispatch::IntegrationTest
       blocks_attributes: { "0" => { block_id: "main", content_en: "<p>Later</p>" } })
     assert scheduled.scheduled?
 
-    withdrawn = create_published!(subject: "Withdrawn issue", at: 1.hour.ago)
+    withdrawn = create_published!(subject: "Withdrawn issue", at: base_time - 1.hour)
     withdrawn.withdraw_publication!
 
-    11.times do |i|
-      create_published!(subject: "Issue #{i}", at: Time.current + i.minutes)
+    10.times do |i|
+      published_at = base_time + i.minutes
+      newsletter = build_newsletter(template: @template, subject: "Issue #{i}", sent_at: published_at)
+      newsletter.save!(validate: false)
+      Newsletter::Publication.create!(
+        newsletter: newsletter,
+        template: @template,
+        published_at: published_at,
+        atom_id: Newsletter::Publication.build_atom_id(newsletter, published_at),
+        content_digest: "digest-#{i}",
+        payload: {
+          "en" => {
+            "title" => "Issue #{i}",
+            "summary" => "Body #{i}",
+            "sections" => [ { "id" => "main", "title" => "News", "html" => "<p>Body #{i}</p>" } ]
+          }
+        })
     end
+    create_published!(subject: "Issue 10", at: base_time + 10.minutes)
 
     get members_newsletter_feed_path(template_id: @template.id)
 

@@ -38,9 +38,7 @@ class RepoHygieneTest < ActiveSupport::TestCase
 
     violations = []
 
-    tracked_files.each do |relative_path|
-      next if relative_path == "config/tenant.yml"
-
+    candidate_tracked_files(hosts + long_slugs, include_short_context: short_slugs.any?).each do |relative_path|
       full_path = Rails.root.join(relative_path)
       next unless full_path.file?
 
@@ -89,6 +87,26 @@ class RepoHygieneTest < ActiveSupport::TestCase
   end
 
   private
+
+  def candidate_tracked_files(fixed_terms, include_short_context:)
+    candidates = []
+    if fixed_terms.any?
+      stdout, status = Open3.capture2(
+        "git", "-C", Rails.root.to_s, "grep", "-I", "-l", "-F", "-f", "-", "--", ".", ":!config/tenant.yml",
+        stdin_data: fixed_terms.join("\n"))
+      raise "git grep failed" unless [ 0, 1 ].include?(status.exitstatus)
+      candidates.concat(stdout.lines.map(&:chomp))
+    end
+    if include_short_context
+      stdout, status = Open3.capture2(
+        "git", "-C", Rails.root.to_s, "grep", "-I", "-l", "-E",
+        "TENANT=|--tenant[[:space:]]+|/[^/]+/(sql|explain|schema|models|blobs)",
+        "--", ".", ":!config/tenant.yml")
+      raise "git grep failed" unless [ 0, 1 ].include?(status.exitstatus)
+      candidates.concat(stdout.lines.map(&:chomp))
+    end
+    candidates.uniq
+  end
 
   def tracked_files
     @tracked_files ||= begin

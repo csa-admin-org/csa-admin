@@ -279,7 +279,7 @@ class Demo::SeederTest < ActiveSupport::TestCase
           bidding_round_basket_size_price_min_percentage: 50,
           bidding_round_basket_size_price_max_percentage: 50)
 
-        seeder = compact_seeder
+        seeder = compact_seeder(full_configurations: true)
         seeder.send(:seed_reference_data!)
         seeder.send(:seed_members!)
         seeder.send(:seed_mail_deliveries!)
@@ -811,24 +811,15 @@ class Demo::SeederTest < ActiveSupport::TestCase
     end
   end
 
-  def compact_seeder
+  def compact_seeder(full_configurations: false)
     seeder = Demo::Seeder.new
     seeder.define_singleton_method(:create_deliveries_for_year!) do |fiscal_year|
-      date = fiscal_year.beginning_of_year
-      date += (2 - date.wday) % 7
-      deliveries = []
-
-      while date <= fiscal_year.end_of_year
-        if fiscal_year.fy_month(date).between?(4, 12)
-          delivery = Delivery.new(date: date, shop_open: false)
-          delivery.save!(validate: date >= Date.current)
-          deliveries << delivery
-        end
-        date += 3.weeks
+      super(fiscal_year, step: 5.weeks)
+    end
+    unless full_configurations
+      seeder.define_singleton_method(:create_default_configurations!) do
+        MailTemplate.find_or_create_by!(title: "membership_renewal")
       end
-
-      attach_complements_to_deliveries!(deliveries)
-      deliveries
     end
     seeder
   end

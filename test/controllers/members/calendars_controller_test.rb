@@ -97,6 +97,31 @@ class Members::CalendarsControllerTest < ActionDispatch::IntegrationTest
     assert_not queries.any? { |sql| sql.include?('SELECT "activities".*') }
   end
 
+  test "advances last modified when an absence changes a basket without price_extra" do
+    travel_to "2024-01-01 12:00:00"
+    member = members(:john)
+    Basket.unscoped.joins(:membership)
+      .where(memberships: { member_id: member.id })
+      .update_all(updated_at: Time.current)
+    ActivityParticipation.where(member: member).update_all(updated_at: Time.current)
+
+    token = member.generate_token_for(:calendar)
+    request token: token
+    last_modified = response.headers.fetch("Last-Modified")
+
+    travel_to "2024-01-02 12:00:00"
+    create_absence(
+      member: member,
+      started_on: "2024-04-01",
+      ended_on: "2024-04-02")
+
+    request token: token, headers: { "If-Modified-Since" => last_modified }
+
+    assert_response :success
+    assert_not_equal last_modified, response.headers["Last-Modified"]
+    assert_includes response.body.split("\r\n"), "SUMMARY:Basket Acme (absent)"
+  end
+
   test "uses the response last modified time in the ICS body" do
     travel_to "2024-01-01"
 

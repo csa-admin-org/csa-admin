@@ -61,12 +61,13 @@ class InvoiceTest < ActiveSupport::TestCase
   end
 
   test "do not update currency code on update" do
+    travel_to "2024-04-01"
     org(local_currency_code: "RAD", features: [ "local_currency" ])
     invoice = invoices(:annual_fee)
     invoice.member.update!(use_local_currency: true)
 
     assert_no_changes -> { invoice.reload.currency_code } do
-      invoice.update!(sent_at: Time.now)
+      invoice.update!(sent_at: Time.current)
     end
   end
 

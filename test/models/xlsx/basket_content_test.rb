@@ -533,8 +533,8 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       depot: baseline_extra_depot,
       basket_size: basket_sizes(:medium),
       delivery_cycle: delivery_cycles(:all),
-      started_on: "2024-01-01",
-      ended_on: "2024-12-31")
+      started_on: delivery.date,
+      ended_on: delivery.date + 1.day)
     baseline_membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 2)
 
     basket_content_products(:carrots).update!(producer: producers(:farm))
@@ -559,8 +559,8 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
         depot: depot,
         basket_size: basket_sizes(:medium),
         delivery_cycle: delivery_cycles(:all),
-        started_on: "2024-01-01",
-        ended_on: "2024-12-31")
+        started_on: delivery.date,
+        ended_on: delivery.date + 1.day)
       membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 2)
     end
 
@@ -605,8 +605,8 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       depot: unpaid_depot,
       basket_size: unpaid_size,
       delivery_cycle: delivery_cycles(:all),
-      started_on: "2024-01-01",
-      ended_on: "2024-12-31")
+      started_on: delivery.date,
+      ended_on: delivery.date + 1.day)
     unpaid_membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 1)
 
     member_zero = create_member(name: "Zero Member")
@@ -615,8 +615,8 @@ class XLSX::BasketContentTest < ActiveSupport::TestCase
       depot: zero_depot,
       basket_size: basket_sizes(:medium),
       delivery_cycle: delivery_cycles(:all),
-      started_on: "2024-01-01",
-      ended_on: "2024-12-31")
+      started_on: delivery.date,
+      ended_on: delivery.date + 1.day)
     zero_membership.baskets.find_by!(delivery: delivery).update_column(:quantity, 0)
 
     create_basket_content(

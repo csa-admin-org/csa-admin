@@ -324,16 +324,18 @@ class Basket::ShiftingTest < ActiveSupport::TestCase
     template = baskets(:jane_10)
     last_date = template.delivery.date
 
-    count.times do |i|
-      delivery = Delivery.create!(date: last_date + (i + 1).weeks)
-      membership.baskets.create!(
-        delivery: delivery,
-        basket_size: template.basket_size,
-        basket_size_price: template.basket_size_price,
-        depot: template.depot,
-        depot_price: template.depot_price,
-        delivery_cycle_price: template.delivery_cycle_price,
-        quantity: template.quantity)
+    ActiveRecord::Base.no_touching do
+      count.times do |i|
+        delivery = Delivery.create!(date: last_date + (i + 1).weeks)
+        membership.baskets.create!(
+          delivery: delivery,
+          basket_size: template.basket_size,
+          basket_size_price: template.basket_size_price,
+          depot: template.depot,
+          depot_price: template.depot_price,
+          delivery_cycle_price: template.delivery_cycle_price,
+          quantity: template.quantity)
+      end
     end
   end
 

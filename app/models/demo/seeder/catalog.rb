@@ -109,34 +109,43 @@ module Demo::Seeder::Catalog
     @biweekly_cycle&.reload
   end
 
-  def create_deliveries_for_year!(fiscal_year)
-    date = fiscal_year.beginning_of_year
-    date += (2 - date.wday) % 7
-    deliveries = []
+  def create_deliveries_for_year!(fiscal_year, step: 1.week)
+    dates = delivery_dates_for_year(fiscal_year, step: step)
+    return [] if dates.empty?
 
-    while date <= fiscal_year.end_of_year
-      if fiscal_year.fy_month(date).between?(4, 12)
-        delivery = Delivery.new(date: date, shop_open: false)
-        delivery.save!(validate: date >= Date.current)
-        deliveries << delivery
-      end
-      date += 1.week
-    end
-
+    now = Time.current
+    Delivery.insert_all!(dates.each_with_index.map { |date, index|
+      { date: date, number: index + 1, shop_open: false, created_at: now, updated_at: now }
+    })
+    deliveries = Delivery.during_year(fiscal_year).to_a
     attach_complements_to_deliveries!(deliveries)
     deliveries
   end
 
-  def attach_complements_to_deliveries!(deliveries)
-    deliveries.each_with_index do |delivery, i|
-      complement_ids = []
-      complement_ids << @bread.id if i.even?
-      complement_ids << @eggs.id if (i % 3).zero?
-      next if complement_ids.empty?
+  def delivery_dates_for_year(fiscal_year, step: 1.week)
+    date = fiscal_year.beginning_of_year
+    date += (2 - date.wday) % 7
+    dates = []
 
-      delivery.basket_complement_ids = complement_ids
-      delivery.save!(validate: delivery.date >= Date.current)
+    while date <= fiscal_year.end_of_year
+      dates << date if fiscal_year.fy_month(date).between?(4, 12)
+      date += step
     end
+
+    dates
+  end
+
+  def attach_complements_to_deliveries!(deliveries)
+    pairs = []
+    deliveries.each_with_index do |delivery, i|
+      pairs << [ delivery.id, @bread.id ] if i.even?
+      pairs << [ delivery.id, @eggs.id ] if (i % 3).zero?
+    end
+    return if pairs.empty?
+
+    values = pairs.map { |delivery_id, complement_id| "(#{delivery_id.to_i}, #{complement_id.to_i})" }.join(", ")
+    Delivery.connection.execute(
+      "INSERT INTO basket_complements_deliveries (delivery_id, basket_complement_id) VALUES #{values}")
   end
 
   def create_basket_content_products!

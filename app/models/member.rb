@@ -187,7 +187,7 @@ class Member < ApplicationRecord
     ]
   end
 
-  def update_trial_baskets!
+  def update_trial_baskets!(current_membership: nil)
     return unless Current.org.trial_baskets? || trial_baskets_count_previously_changed?
 
     # Only consider past continuous memberships
@@ -196,11 +196,18 @@ class Member < ApplicationRecord
       min_date = membership.started_on
     end
 
-    recent_baskets = self.baskets.where(deliveries: { date: min_date.. }).includes(:membership)
+    recent_baskets = self.baskets.where(deliveries: { date: min_date.. })
     transaction do
-      recent_baskets.trial.update_all(state: "normal")
-      recent_baskets.normal.where("baskets.quantity > 0").limit(trial_baskets_count).update_all(state: "trial")
-      recent_baskets.map(&:membership).uniq.each(&:update_baskets_counts!)
+      now = Time.current
+      recent_baskets.trial.update_all(state: "normal", updated_at: now)
+      if trial_baskets_count.positive?
+        recent_baskets.normal.where("baskets.quantity > 0").limit(trial_baskets_count).update_all(state: "trial", updated_at: now)
+      end
+      membership_ids = recent_baskets.unscope(:order).distinct.pluck(:membership_id)
+      other_ids = current_membership ? membership_ids - [ current_membership.id ] : membership_ids
+      memberships.where(id: other_ids).each(&:update_baskets_counts!) if other_ids.any?
+      current_membership.update_baskets_counts! if current_membership && membership_ids.include?(current_membership.id)
+      membership_ids
     end
   end
 

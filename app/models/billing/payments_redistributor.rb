@@ -55,7 +55,7 @@ module Billing
       targeted_amounts.each do |invoice_id, amount|
         invoice = invoices_by_id[invoice_id]
         paid_amount = [ amount, invoice.missing_amount ].min
-        invoice.increment!(:paid_amount, paid_amount)
+        invoice.increment!(:paid_amount, paid_amount) unless paid_amount.zero?
         @remaining_amount += amount - paid_amount
       end
     end
@@ -67,6 +67,8 @@ module Billing
       target_invoices = scope == :closed ? invoices.select(&:closed?) : invoices
       target_invoices.each do |invoice|
         paid_amount = [ @remaining_amount, invoice.missing_amount ].min
+        next if paid_amount.zero?
+
         invoice.increment!(:paid_amount, paid_amount)
         @remaining_amount -= paid_amount
       end

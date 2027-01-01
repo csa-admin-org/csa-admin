@@ -58,12 +58,16 @@ module Membership::Absence
     return if destroyed?
 
     transaction do
+      now = Time.current
+
       # Reset absent and forced states
-      baskets.absent_or_forced.update_all(state: "normal", absence_id: nil)
+      baskets.unscope(:joins, :order).absent_or_forced.update_all(state: "normal", absence_id: nil, updated_at: now)
 
       # 1. Apply forced deliveries (highest priority)
       forced_delivery_ids = forced_deliveries.pluck(:delivery_id)
-      baskets.where(delivery_id: forced_delivery_ids).update_all(state: "forced")
+      if forced_delivery_ids.any?
+        baskets.unscope(:joins, :order).where(delivery_id: forced_delivery_ids).update_all(state: "forced", updated_at: now)
+      end
 
       # 2. Apply definitive absences (second priority)
       # Note: Definitive absences can override trial state but not forced state
@@ -71,16 +75,16 @@ module Membership::Absence
         baskets
           .not_forced
           .between(absence.date_range)
-          .update_all(state: "absent", absence_id: absence.id)
+          .update_all(state: "absent", absence_id: absence.id, updated_at: now)
       end
 
       # 3. Apply provisional absences (lowest priority)
-      remaining = absences_included - baskets_counting_as_absences_included.absent_or_forced.count
+      remaining = absences_included - baskets_counting_as_absences_included.unscope(:joins, :order).absent_or_forced.count
       if remaining.positive?
         provisional_absence_candidates
           .reorder("deliveries.date DESC")
           .limit(remaining)
-          .update_all(state: "absent")
+          .update_all(state: "absent", updated_at: now)
       end
     end
   end
@@ -92,15 +96,19 @@ module Membership::Absence
     return if destroyed?
 
     transaction do
-      baskets.not_billable.update_all(billable: true)
+      now = Time.current
+      baskets.unscope(:joins, :order).not_billable.update_all(billable: true, updated_at: now)
       absent_baskets =
         if Current.org.absences_billed?
           baskets_counting_as_absences_included.absent.limit(absences_included)
         else
-          baskets.absent
+          baskets.unscope(:joins, :order).absent
         end
-      absent_baskets.update_all(billable: false)
-      baskets.includes(Basket.price_extra_includes)
+      absent_baskets.update_all(billable: false, updated_at: now)
+      baskets
+        .unscope(:joins, :order)
+        .where("price_extra != 0 OR calculated_price_extra != 0")
+        .includes(Basket.price_extra_includes)
         .find_each(&:write_calculated_price_extra!)
     end
   end

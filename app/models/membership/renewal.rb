@@ -94,7 +94,8 @@ module Membership::Renewal
 
     MailTemplate.deliver(:membership_renewal,
       membership: self)
-    touch(:renewal_opened_at)
+    now = Time.current
+    update_columns(renewal_opened_at: now, updated_at: now)
   end
 
   def can_open_renewal?

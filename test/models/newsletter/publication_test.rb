@@ -282,14 +282,18 @@ class Newsletter::PublicationTest < ActiveSupport::TestCase
   end
 
   test "feed limits to ten newest active publications" do
+    base_time = Time.zone.parse("2024-05-01 12:00:00")
     11.times do |i|
-      newsletter = create_newsletter(
+      published_at = base_time + i.minutes
+      newsletter = build_newsletter(template: @template, subject: "Issue #{i}", sent_at: published_at)
+      newsletter.save!(validate: false)
+      Newsletter::Publication.create!(
+        newsletter: newsletter,
         template: @template,
-        subject: "Issue #{i}",
-        blocks_attributes: {
-          "0" => { block_id: "main", content_en: "<p>Body #{i}</p>" }
-        })
-      travel_to(Time.current + i.minutes) { newsletter.send! }
+        published_at: published_at,
+        atom_id: Newsletter::Publication.build_atom_id(newsletter, published_at),
+        content_digest: "digest-#{i}",
+        payload: { "en" => { "title" => "Issue #{i}", "summary" => "Body #{i}", "sections" => [] } })
     end
 
     feed = Newsletter::Publication.for_feed(@template)
