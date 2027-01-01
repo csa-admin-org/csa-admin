@@ -8,6 +8,7 @@ Appsignal.configure do |config|
 
   config.ignore_errors = [
     "ActiveRecord::RecordNotFound",
+    "ActiveJob::DeserializationError::RecordNotFound",
     "ActionController::InvalidAuthenticityToken",
     "ActionController::InvalidCrossOriginRequest",
     "ActionController::BadRequest",

@@ -26,6 +26,13 @@ class AppsignalTest < ActiveSupport::TestCase
     assert_includes keys, "HtmlBody"
   end
 
+  test "ignores missing-record job deserialization errors without ignoring transient ones" do
+    ignored = Appsignal.config[:ignore_errors]
+
+    assert_includes ignored, "ActiveJob::DeserializationError::RecordNotFound"
+    assert_not_includes ignored, "ActiveJob::DeserializationError"
+  end
+
   test "sets revision from Rails.app.revision in production" do
     with_env("APP_REVISION" => nil, "KAMAL_VERSION" => nil) do
       Rails.app.stub(:revision, "abc123def456") do
