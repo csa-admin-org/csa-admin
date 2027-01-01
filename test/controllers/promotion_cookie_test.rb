@@ -28,11 +28,14 @@ class PromotionCookieTest < ActionDispatch::IntegrationTest
   end
 
   test "the banner shows the end date and the commitment" do
-    @code.update!(ends_on: Date.new(2026, 12, 31), commitment_required: true)
+    travel_to "2026-06-01" do
+      ends_on = Date.new(2026, 12, 31)
+      @code.update!(ends_on: ends_on, commitment_required: true)
 
-    get new_members_member_path, params: { ref: "SUMMER" }
+      get new_members_member_path, params: { ref: "SUMMER" }
 
-    assert_select ".promotion-banner-note", text: "Expires #{I18n.l(Date.new(2026, 12, 31), format: :short)}. Commitment beyond the trial required."
+      assert_select ".promotion-banner-note", text: "Expires #{I18n.l(ends_on, format: :short)}. Commitment beyond the trial required."
+    end
   end
 
   test "a code that is no longer valid shows the banner once and clears the cookie" do

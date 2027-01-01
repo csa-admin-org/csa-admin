@@ -782,6 +782,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "activity edit selects matching preset, hides custom editor, and shows live simulation" do
+    travel_to "2024-06-01"
+    Current.reset
     org(
       features: Current.org.features | [ :activity ],
       activity_participations_demanded_logic: Organization.activity_participations_demanded_logic_presets["pro_rata_max_deliveries"])
@@ -809,25 +811,28 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "activity_participations_demanded_preview simulates logic and reports syntax errors" do
-    login admins(:super)
+    travel_to "2024-06-01" do
+      Current.reset
+      login admins(:super)
 
-    post activity_participations_demanded_preview_organization_path, params: {
-      organization: {
-        activity_participations_demanded_logic: Organization.activity_participations_demanded_logic_presets["full_year"]
+      post activity_participations_demanded_preview_organization_path, params: {
+        organization: {
+          activity_participations_demanded_logic: Organization.activity_participations_demanded_logic_presets["full_year"]
+        }
       }
-    }
 
-    assert_response :success
-    assert_select ".liquid-sim-table tbody tr", minimum: 4
+      assert_response :success
+      assert_select ".liquid-sim-table tbody tr", minimum: 4
 
-    post activity_participations_demanded_preview_organization_path, params: {
-      organization: {
-        activity_participations_demanded_logic: "{% if member.salary_basket %}0"
+      post activity_participations_demanded_preview_organization_path, params: {
+        organization: {
+          activity_participations_demanded_logic: "{% if member.salary_basket %}0"
+        }
       }
-    }
 
-    assert_response :success
-    assert_select ".liquid-preview-error"
+      assert_response :success
+      assert_select ".liquid-preview-error"
+    end
 
     travel_to "2030-01-01" do
       Current.reset
@@ -846,6 +851,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "absence edit shows default description, simulation table, and collapses advanced liquid unless custom" do
+    travel_to "2024-06-01"
+    Current.reset
     org(
       features: Current.org.features | [ :absence ],
       absences_included_logic: Organization.absences_included_logic_default)
@@ -867,6 +874,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "absences_included_preview simulates logic and handles blank or invalid liquid" do
+    travel_to "2024-06-01"
+    Current.reset
     login admins(:super)
 
     post absences_included_preview_organization_path, params: {
