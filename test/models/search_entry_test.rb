@@ -351,17 +351,16 @@ class SearchEntryTest < ActiveSupport::TestCase
   end
 
   test "rebuild! excludes memberships that ended before the past fiscal year" do
+    travel_to "2025-06-01"
+    Current.reset
     SearchEntry.delete_all
 
     SearchEntry.rebuild!
 
-    membership_entries = SearchEntry.where(searchable_type: "Membership")
-    memberships = Membership.where(id: membership_entries.map(&:searchable_id)).index_by(&:id)
-    membership_entries.each do |entry|
-      membership = memberships.fetch(entry.searchable_id)
-      assert membership.ended_on >= Membership.search_min_date,
-        "Membership #{membership.id} (ended_on: #{membership.ended_on}) should not be indexed"
-    end
+    indexed_ids = SearchEntry.where(searchable_type: "Membership").pluck(:searchable_id).map(&:to_i)
+    assert_not_includes indexed_ids, memberships(:john_past).id
+    assert_includes indexed_ids, memberships(:john).id
+    assert_includes indexed_ids, memberships(:john_future).id
   end
 
   test "rebuild! always indexes dateless models" do
@@ -444,11 +443,13 @@ class SearchableDateFilteringTest < ActiveSupport::TestCase
   end
 
   test "search_reindex_scope filters by ended_on for Membership" do
+    travel_to "2025-06-01"
+    Current.reset
+
     scope = Membership.search_reindex_scope
-    scope.each do |membership|
-      assert membership.ended_on >= Membership.search_min_date,
-        "Membership #{membership.id} should not be in reindex scope"
-    end
+    assert_not_includes scope, memberships(:john_past)
+    assert_includes scope, memberships(:john)
+    assert_includes scope, memberships(:john_future)
   end
 
   test "search_reindex_scope returns all records for dateless models" do
@@ -457,12 +458,15 @@ class SearchableDateFilteringTest < ActiveSupport::TestCase
   end
 
   test "activity participation search_reindex_scope uses activity date join" do
+    travel_to "2025-06-01"
+    Current.reset
+
+    old_activity = create_activity(date: "2023-07-01")
+    old_participation = ActivityParticipation.create!(member: members(:john), activity: old_activity)
+
     scope = ActivityParticipation.search_reindex_scope
-    assert_operator scope.count, :>=, 0, "Scope should be queryable"
-    scope.each do |ap|
-      assert ap.activity.date >= ActivityParticipation.search_min_date,
-        "ActivityParticipation #{ap.id} should not be in reindex scope"
-    end
+    assert_includes scope, activity_participations(:john_harvest)
+    assert_not_includes scope, old_participation
   end
 end
 
