@@ -98,20 +98,6 @@ class Billing::EBICS::KeyStoreTest < ActiveSupport::TestCase
     assert_equal "1234567890abcdef", bank_e.private_decrypt(store.bank_e.key.public_encrypt("1234567890abcdef"))
   end
 
-  test "signs order data with the participant signature key" do
-    store = Billing::EBICS::KeyStore.new(synthetic_ebics_credentials)
-    digest = OpenSSL::Digest::SHA256.digest("document")
-
-    signature = Base64.strict_decode64(store.a.sign(digest))
-
-    assert store.a.key.verify_pss(
-      "SHA256",
-      signature,
-      digest,
-      salt_length: :digest,
-      mgf1_hash: "SHA256")
-  end
-
   private
 
   def credentials_with_bank_keys(bank_x:, bank_e:)

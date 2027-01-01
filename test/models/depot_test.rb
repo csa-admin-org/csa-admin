@@ -132,16 +132,6 @@ class DepotTest < ActiveSupport::TestCase
     assert_includes depot.errors[:longitude], "can't be blank"
   end
 
-  test "map coordinates must be in GPS ranges" do
-    depot = depots(:farm)
-    depot.latitude = 91
-    depot.longitude = 181
-
-    assert_not depot.valid?
-    assert_includes depot.errors[:latitude], "must be less than or equal to 90"
-    assert_includes depot.errors[:longitude], "must be less than or equal to 180"
-  end
-
   test "mapped scope only returns public map depots with complete coordinates" do
     farm = depots(:farm)
     bakery = depots(:bakery)

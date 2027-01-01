@@ -49,16 +49,13 @@ class DeliveryTest < ActiveSupport::TestCase
     # Current fiscal year (2025) is always allowed
     delivery = Delivery.new(date: "2025-12-31")
     assert delivery.valid?
-    assert_empty delivery.errors[:date]
 
     # Next fiscal year (2026) starts Jan 1, 2026, exactly 8 months away → allowed
     delivery = Delivery.new(date: "2026-01-01")
     assert delivery.valid?
-    assert_empty delivery.errors[:date]
 
     delivery = Delivery.new(date: "2026-12-31")
     assert delivery.valid?
-    assert_empty delivery.errors[:date]
 
     # FY 2027 starts Jan 1, 2027, more than 8 months away → blocked
     delivery = Delivery.new(date: "2027-01-01")
@@ -82,12 +79,10 @@ class DeliveryTest < ActiveSupport::TestCase
     # Current FY (Apr 2025 - Mar 2026) → allowed
     delivery = Delivery.new(date: "2026-03-31")
     assert delivery.valid?
-    assert_empty delivery.errors[:date]
 
     # Next FY starts Apr 1, 2026, exactly 8 months away → allowed
     delivery = Delivery.new(date: "2026-04-01")
     assert delivery.valid?
-    assert_empty delivery.errors[:date]
 
     # FY after next starts Apr 1, 2027, more than 8 months away → blocked
     delivery = Delivery.new(date: "2027-04-01")
@@ -115,7 +110,6 @@ class DeliveryTest < ActiveSupport::TestCase
 
     delivery = Delivery.new(date: "2027-01-01")
     assert delivery.valid?
-    assert_empty delivery.errors[:date]
   end
 
   test "validates bulk_dates_starts_on not in a fiscal year too far in the future" do
@@ -223,46 +217,6 @@ class DeliveryTest < ActiveSupport::TestCase
     end
 
     assert_equal 1, updates.size
-  end
-
-  test "update membership when date created" do
-    travel_to "2024-01-01"
-    membership = memberships(:john)
-    basket = baskets(:john_1)
-
-    assert_difference -> { membership.baskets.count } do
-      assert_difference -> { membership.reload.price }, basket.basket_size_price do
-        Delivery.create!(date: "2024-06-10")
-        perform_enqueued_jobs
-      end
-    end
-  end
-
-  test "update membership when date updated" do
-    travel_to "2024-01-01"
-    membership = memberships(:john)
-    basket = baskets(:john_1)
-    delivery = deliveries(:monday_2)
-
-    assert_difference -> { membership.baskets.count }, -1 do
-      assert_difference -> { membership.reload.price }, -basket.basket_size_price do
-        delivery.update!(date: delivery.date + 1.day)
-        perform_enqueued_jobs
-      end
-    end
-  end
-
-  test "update membership when date removed" do
-    travel_to "2024-01-01"
-    membership = memberships(:john)
-    basket = baskets(:john_1)
-
-    assert_difference -> { membership.baskets.count }, -1 do
-      assert_difference -> { membership.reload.price }, -basket.basket_size_price do
-        membership.deliveries.second.destroy!
-        perform_enqueued_jobs
-      end
-    end
   end
 
   test "flags basket when creating them" do

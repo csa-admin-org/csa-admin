@@ -70,40 +70,6 @@ class DeliveryCyclePeriodTest < ActiveSupport::TestCase
     end
   end
 
-  test "from_fy_month must be present and within 1..12" do
-    cycle = delivery_cycles(:mondays)
-    cycle.periods.delete_all
-
-    period = DeliveryCycle::Period.new(delivery_cycle: cycle, from_fy_month: nil, to_fy_month: 3, results: :all)
-    assert_not period.valid?
-    assert period.errors[:from_fy_month].any?
-
-    period = DeliveryCycle::Period.new(delivery_cycle: cycle, from_fy_month: 0, to_fy_month: 3, results: :all)
-    assert_not period.valid?
-    assert period.errors[:from_fy_month].any?
-
-    period = DeliveryCycle::Period.new(delivery_cycle: cycle, from_fy_month: 13, to_fy_month: 3, results: :all)
-    assert_not period.valid?
-    assert period.errors[:from_fy_month].any?
-  end
-
-  test "to_fy_month must be present and within 1..12" do
-    cycle = delivery_cycles(:mondays)
-    cycle.periods.delete_all
-
-    period = DeliveryCycle::Period.new(delivery_cycle: cycle, from_fy_month: 1, to_fy_month: nil, results: :all)
-    assert_not period.valid?
-    assert period.errors[:to_fy_month].any?
-
-    period = DeliveryCycle::Period.new(delivery_cycle: cycle, from_fy_month: 1, to_fy_month: 0, results: :all)
-    assert_not period.valid?
-    assert period.errors[:to_fy_month].any?
-
-    period = DeliveryCycle::Period.new(delivery_cycle: cycle, from_fy_month: 1, to_fy_month: 13, results: :all)
-    assert_not period.valid?
-    assert period.errors[:to_fy_month].any?
-  end
-
   test "from_fy_month must be <= to_fy_month" do
     cycle = delivery_cycles(:mondays)
     cycle.periods.delete_all

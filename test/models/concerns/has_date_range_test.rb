@@ -15,20 +15,6 @@ class HasDateRangeTest < ActiveSupport::TestCase
 
   # Validations
 
-  test "validates presence of started_on" do
-    record = build_record(started_on: nil, ended_on: Date.current + 1.week)
-
-    assert_not record.valid?
-    assert_includes record.errors[:started_on], "can't be blank"
-  end
-
-  test "validates presence of ended_on" do
-    record = build_record(started_on: Date.current, ended_on: nil)
-
-    assert_not record.valid?
-    assert_includes record.errors[:ended_on], "can't be blank"
-  end
-
   test "validates started_on must be before ended_on" do
     record = build_record(
       started_on: Date.new(2024, 6, 15),

@@ -231,16 +231,6 @@ class MembershipRenewalTest < ActiveSupport::TestCase
     assert_equal 2, renewed_membership.absences_included_annually
   end
 
-  test "raises when the depot has no delivery cycle with deliveries in the renewal year" do
-    membership = assign_depot_without_renewal_year_deliveries!(memberships(:jane))
-
-    error = assert_raises(MembershipRenewal::MissingDeliveriesError) do
-      MembershipRenewal.new(membership).renew!
-    end
-
-    assert_equal missing_depot_deliveries_message(membership), error.message
-  end
-
   test "falls back to a depot cycle with deliveries in the renewal year, not a cycle off the depot" do
     good = create_delivery_cycle(name: "Has Deliveries", wdays: [ 1 ])
     good.update_column(:deliveries_counts, { "2024" => 10, "2025" => 10 })

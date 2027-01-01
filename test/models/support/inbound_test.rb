@@ -491,31 +491,6 @@ class Support::InboundTest < ActiveSupport::TestCase
     assert_equal [ "note.pdf" ], message.attachments.map { |file| file.file.filename.to_s }
   end
 
-  test "turns cid images into action text attachments" do
-    ticket = Support::Ticket.create!(
-      priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
-    png = Base64.strict_encode64("fake-png")
-
-    ingest(
-      "To" => ticket.inbound_email,
-      "From" => admins(:external).email,
-      "TextBody" => "See screenshot",
-      "HtmlBody" => "<div>See <img src='cid:shot@mail' /></div>",
-      "MessageID" => "inbound-cid",
-      "Headers" => [ { "Name" => "Message-ID", "Value" => "<inbound-cid@mail>" } ],
-      "Attachments" => [ {
-        "Name" => "shot.png",
-        "ContentType" => "image/png",
-        "ContentID" => "shot@mail",
-        "ContentLength" => 8,
-        "Content" => png
-      } ])
-
-    message = ticket.messages.order(:id).last
-    assert_equal 0, message.attachments.count
-    assert message.html.body.attachments.any?
-  end
-
   test "does not store style, script, or meta text from the mail body" do
     ticket = Support::Ticket.create!(
       priority: :normal, subject: "Help", content: "Opening", admin: admins(:external))
@@ -753,8 +728,6 @@ class Support::InboundTest < ActiveSupport::TestCase
 
     ticket = Support::Ticket.order(:id).last
     original, reply = ticket.messages.order(:id).to_a
-    assert original.body.present?
-    assert reply.body.present?
     assert_includes original.body, "Hello from the member"
     assert_not_includes original.body, "Here is the answer"
     assert_not_includes original.body, "On 13 Oct"

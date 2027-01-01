@@ -210,12 +210,6 @@ class Newsletter::SegmentTest < ActiveSupport::TestCase
     assert_empty segment.members
   end
 
-  test "segment validates membership_scope inclusion" do
-    segment = Newsletter::Segment.new(membership_scope: "invalid")
-    assert_not segment.valid?
-    assert_includes segment.errors[:membership_scope], I18n.t("errors.messages.inclusion")
-  end
-
   test "segment by member_ids targets specific members including inactive" do
     travel_to "2024-01-01"
 

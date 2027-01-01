@@ -125,22 +125,6 @@ class Membership::AbsencesIncludedRemindableTest < ActiveSupport::TestCase
     assert_not_nil membership.absences_included_reminder_sent_at
   end
 
-  test "send_absences_included_reminder! sends reminder when remindable_on is reached" do
-    membership = memberships(:john)
-    membership.update!(absences_included_annually: 2)
-
-    first_provisional = membership.baskets.coming.provisionally_absent.first
-    remindable_on = first_provisional.delivery.date - MailTemplate.delay_in_days_for("absence_included_reminder").days
-
-    travel_to remindable_on
-    assert_difference "MembershipMailer.deliveries.size", 1 do
-      membership.send_absences_included_reminder!
-      perform_enqueued_jobs
-    end
-
-    assert_not_nil membership.reload.absences_included_reminder_sent_at
-  end
-
   test "send_absences_included_reminder! does nothing before remindable_on" do
     membership = memberships(:john)
     membership.update!(absences_included_annually: 2)
@@ -166,7 +150,6 @@ class Membership::AbsencesIncludedRemindableTest < ActiveSupport::TestCase
     first_provisional = membership.baskets.coming.provisionally_absent.first
 
     assert_equal first_provisional.delivery.date - 7.days, membership.absences_included_remindable_on
-    assert_not_equal first_provisional.delivery.date - 28.days, membership.absences_included_remindable_on
   end
 
   test "absences_included_remindable_on returns correct date" do

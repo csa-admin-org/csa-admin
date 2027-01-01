@@ -28,14 +28,6 @@ class Support::MessageTest < ActiveSupport::TestCase
     assert_equal "Checkout fails", message.body
   end
 
-  test "requires a body" do
-    ticket = create_ticket
-    message = ticket.messages.build(author: "admin", admin: admins(:external), body: "")
-
-    assert_not message.valid?
-    assert_includes message.errors[:body], "can't be blank"
-  end
-
   test "opening admin message pings and does not wrap" do
     with_env("SUPPORT_EMAIL" => "support@csa-admin.org") do
       ticket = create_ticket

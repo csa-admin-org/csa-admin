@@ -654,7 +654,6 @@ class Shop::OrderTest < ActiveSupport::TestCase
       totals = Shop::Order.effective_invoice_totals(collection)
 
       assert_equal included.amount, totals[:amount]
-      assert_not_equal included.amount + excluded.amount, totals[:amount]
       assert_equal 0, totals[:paid]
       assert_equal included.invoice.amount, totals[:missing]
     end

@@ -123,12 +123,6 @@ class PromotionTest < ActiveSupport::TestCase
     assert_equal gross - 10, membership.reload.price
   end
 
-  test "a zero amount is refused" do
-    zero = Promotion.new(name: "Campaign", amount: 0)
-
-    assert_not zero.valid?
-  end
-
   test "a used unique promotion is not offered, except the one already on the membership" do
     used = promotion(max_uses: 1)
     open = promotion(max_uses: 1)

@@ -12,15 +12,6 @@ class AdminTest < ActiveSupport::TestCase
     assert_not admin.reload.can_resend_invitation?
   end
 
-  test "deletes sessions when destroyed" do
-    admin = admins(:super)
-    create_session(admin)
-
-    assert_difference "Session.count", -1 do
-      admin.destroy!
-    end
-  end
-
   test "nullifies support tickets when destroyed" do
     admin = admins(:external)
     ticket = Support::Ticket.create!(

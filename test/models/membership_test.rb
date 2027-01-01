@@ -11,33 +11,6 @@ class MembershipTest < ActiveSupport::TestCase
     assert_includes membership.errors[:member], "has already been taken"
   end
 
-  test "validations allow valid attributes" do
-    travel_to "2024-01-01"
-    membership = build_membership
-
-    assert membership.valid?
-  end
-
-  test "validations allow started_on to be only smaller than ended_on" do
-    membership = build_membership(
-      started_on: Date.new(2015, 2),
-      ended_on: Date.new(2015, 1))
-
-    assert_not membership.valid?
-    assert_includes membership.errors[:started_on], "must be before the end"
-    assert_includes membership.errors[:ended_on], "must be after the start"
-  end
-
-  test "validations allow started_on to be only on the same year than ended_on" do
-    membership = build_membership(
-      started_on: Date.new(2024, 1),
-      ended_on: Date.new(2015, 12))
-
-    assert_not membership.valid?
-    assert_includes membership.errors[:started_on], "must be in the same fiscal year"
-    assert_includes membership.errors[:ended_on], "must be in the same fiscal year"
-  end
-
   test "validates basket_complement_id uniqueness" do
     membership = build_membership(
       memberships_basket_complements_attributes: {

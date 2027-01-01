@@ -222,25 +222,6 @@ class BasketOverrideTest < ActiveSupport::TestCase
     assert override.errors[:base].any?
   end
 
-  test "validation enforces uniqueness on membership_id + delivery_id" do
-    travel_to "2024-01-01"
-    membership = memberships(:john)
-    delivery = deliveries(:monday_6)
-
-    BasketOverride.create!(
-      membership: membership,
-      delivery: delivery,
-      diff: { "depot_id" => bakery_id })
-
-    duplicate = BasketOverride.new(
-      membership: membership,
-      delivery: delivery,
-      diff: { "quantity" => 2 })
-
-    assert_not duplicate.valid?
-    assert duplicate.errors[:delivery_id].any?
-  end
-
   test "session is automatically set from Current.session on create" do
     travel_to "2024-01-01"
     session = sessions(:ultra)

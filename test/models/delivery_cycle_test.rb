@@ -3,51 +3,6 @@
 require "test_helper"
 
 class DeliveryCycleTest < ActiveSupport::TestCase
-  test "delivery cycle periods validation: no overlaps" do
-    cycle = delivery_cycles(:mondays)
-
-    cycle.update!(
-      periods_attributes: cycle.periods.map { |p| { id: p.id, _destroy: true } } + [
-        { from_fy_month: 1, to_fy_month: 3, results: :all }
-      ]
-    )
-
-    period2 = cycle.periods.build(from_fy_month: 3, to_fy_month: 6, results: :all)
-
-    assert_not period2.valid?
-    assert_includes period2.errors[:from_fy_month], I18n.t("errors.messages.delivery_cycle_periods_overlap")
-  end
-
-  test "delivery cycle periods validation: from_fy_month must be <= to_fy_month" do
-    cycle = delivery_cycles(:mondays)
-
-    cycle.update!(
-      periods_attributes: cycle.periods.map { |p| { id: p.id, _destroy: true } } + [
-        { from_fy_month: 1, to_fy_month: 12, results: :all }
-      ]
-    )
-
-    period = cycle.periods.build(from_fy_month: 5, to_fy_month: 4, results: :all)
-
-    assert_not period.valid?
-    assert period.errors[:to_fy_month].any?
-  end
-
-  test "periods filter by FY month window" do
-    travel_to "2024-01-01"
-    cycle = delivery_cycles(:mondays)
-
-    # In tests, the fiscal year starts in January by default, so FY-month 4 == April.
-    cycle.update!(
-      periods_attributes: cycle.periods.map { |p| { id: p.id, _destroy: true } } + [
-        { from_fy_month: 4, to_fy_month: 4, results: :all }
-      ]
-    )
-
-    assert_equal 5, cycle.current_deliveries_count
-    assert_equal 4, cycle.current_deliveries.first.date.month
-  end
-
   test "multiple periods with different filtering rules" do
     travel_to "2024-01-01"
     cycle = delivery_cycles(:mondays)

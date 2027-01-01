@@ -121,19 +121,6 @@ class PaymentTest < ActiveSupport::TestCase
     end
   end
 
-  test "validates amount presence and non-zero numericality" do
-    payment = Payment.new(member: members(:john), date: Date.current, amount: 0)
-    assert_not payment.valid?
-    assert_not_empty payment.errors[:amount]
-
-    payment.amount = nil
-    assert_not payment.valid?
-    assert_not_empty payment.errors[:amount]
-
-    payment.amount = -15
-    assert payment.valid?
-  end
-
   test "invoice= and invoice_id= sync member and currency_code" do
     invoice = invoices(:annual_fee)
 

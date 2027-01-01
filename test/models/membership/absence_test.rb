@@ -182,7 +182,6 @@ class Membership::AbsenceTest < ActiveSupport::TestCase
     assert target.billable?
     assert target.deliverable?
     assert_equal target_quantity + source_quantity, target.quantity
-    assert_not_equal target, replacement
     assert_equal membership.baskets[-2], replacement
     assert_equal billable_quantity, membership.baskets.billable.sum(:quantity)
     assert_equal 0, membership.absences_included_used

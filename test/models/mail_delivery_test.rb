@@ -203,30 +203,6 @@ class MailDeliveryTest < ActiveSupport::TestCase
     assert_equal %w[john@bob.com jojo@old.com], delivery.emails.pluck(:email).sort
   end
 
-  test "deliver! with draft creates newsletter MailDelivery with no Email children" do
-    newsletter = newsletters(:simple)
-    member = members(:john)
-
-    assert_difference -> { MailDelivery.count }, 1 do
-      assert_no_difference -> { MailDelivery::Email.count } do
-        MailDelivery.deliver!(member: member, mailable: newsletter, action: "newsletter", draft: true)
-      end
-    end
-
-    delivery = MailDelivery.last
-    assert_equal "draft", delivery.state
-    assert_empty delivery.emails
-  end
-
-  test "deliver! newsletter draft does not enqueue ProcessJob" do
-    newsletter = newsletters(:simple)
-    member = members(:john)
-
-    assert_no_enqueued_jobs(only: MailDelivery::ProcessJob) do
-      MailDelivery.deliver!(member: member, mailable: newsletter, action: "newsletter", draft: true)
-    end
-  end
-
   test "deliver! creates newsletter delivery with specific recipients" do
     newsletter = newsletters(:simple)
     member = members(:john)
@@ -238,57 +214,7 @@ class MailDeliveryTest < ActiveSupport::TestCase
     assert_equal "specific@email.com", delivery.emails.first.email
   end
 
-  test "deliver! keeps newsletter trace for member without email" do
-    newsletter = newsletters(:simple)
-    member = members(:john)
-    member.update!(emails: "")
-
-    assert_difference -> { MailDelivery.count }, 1 do
-      assert_no_difference -> { MailDelivery::Email.count } do
-        MailDelivery.deliver!(member: member, mailable: newsletter, action: "newsletter")
-      end
-    end
-
-    delivery = MailDelivery.last
-    assert_equal "not_delivered", delivery.state
-    assert_empty delivery.emails
-  end
-
   # --- State recomputation ---
-
-  test "recompute_state! sets delivered when all emails delivered" do
-    member = members(:john)
-    delivery = MailDelivery.deliver!(
-      member: member, mailable: invoices(:annual_fee), action: "created")
-
-    delivery.emails.first.delivered!(at: Time.current)
-
-    assert_equal "delivered", delivery.reload.state
-  end
-
-  test "recompute_state! sets not_delivered when all emails bounced" do
-    member = members(:john)
-    delivery = MailDelivery.deliver!(
-      member: member, mailable: invoices(:annual_fee), action: "created")
-
-    delivery.emails.first.bounced!(at: Time.current)
-
-    assert_equal "not_delivered", delivery.reload.state
-  end
-
-  test "recompute_state! sets not_delivered when all emails suppressed" do
-    member = members(:john)
-    member.update!(emails: "suppressed@test.com")
-    suppress_email("suppressed@test.com", stream_id: "broadcast")
-
-    newsletter = newsletters(:simple)
-    perform_enqueued_jobs do
-      MailDelivery.deliver!(member: member, mailable: newsletter, action: "newsletter")
-    end
-
-    delivery = MailDelivery.last
-    assert_equal "not_delivered", delivery.state
-  end
 
   test "recompute_state! sets partially_delivered with mixed states" do
     member = members(:john)

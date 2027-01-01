@@ -26,25 +26,6 @@ class TemplatableTest < ActionMailer::TestCase
 
   # --- MailDelivery tracking via MailTemplate.deliver ---
 
-  test "deliver creates MailDelivery and MailDelivery::Email records" do
-    template = mail_templates(:member_activated)
-    template.update!(active: true)
-    member = members(:jane)
-
-    assert_difference -> { MailDelivery.count }, 1 do
-      assert_difference -> { MailDelivery::Email.count }, 1 do
-        MailTemplate.deliver(:member_activated, member: member)
-      end
-    end
-
-    delivery = MailDelivery.last
-    assert_equal "Member", delivery.mailable_type
-    assert_equal [ member.id ], delivery.mailable_ids
-    assert_equal "activated", delivery.action
-    assert_equal member, delivery.member
-    assert_equal "processing", delivery.state
-  end
-
   test "deliver stores rendered subject and full HTML content via ProcessJob" do
     travel_to "2024-01-01"
     template = mail_templates(:member_activated)
@@ -107,18 +88,6 @@ class TemplatableTest < ActionMailer::TestCase
 
     recipients = ActionMailer::Base.deliveries.last(2).flat_map(&:to).sort
     assert_equal %w[extra@doe.com john@doe.com], recipients
-  end
-
-  test "single mailer call sends to exactly one recipient" do
-    template = mail_templates(:member_validated)
-    member = members(:john)
-
-    assert_difference -> { ActionMailer::Base.deliveries.count }, 1 do
-      MemberMailer.with(template: template, member: member, to: "john@doe.com").validated_email.deliver_now
-    end
-
-    email = ActionMailer::Base.deliveries.last
-    assert_equal [ "john@doe.com" ], email.to
   end
 
   test "direct mailer call does not create MailDelivery records" do

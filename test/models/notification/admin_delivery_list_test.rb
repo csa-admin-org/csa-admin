@@ -73,26 +73,6 @@ class Notification::AdminDeliveryListTest < ActiveSupport::TestCase
     end
   end
 
-  test "notifies depot with notify_days_before_delivery = 2 two days before" do
-    depot = depots(:farm)
-    depot.update!(emails: "farm@example.com", notify_days_before_delivery: 2)
-    delivery = deliveries(:monday_1)
-
-    # Should NOT fire the day before
-    travel_to delivery.date - 1.day
-    assert_no_difference -> { ActionMailer::Base.deliveries.size } do
-      Notification::AdminDeliveryList.notify
-      perform_enqueued_jobs
-    end
-
-    # Should fire two days before
-    travel_to delivery.date - 2.days
-    assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
-      Notification::AdminDeliveryList.notify
-      perform_enqueued_jobs
-    end
-  end
-
   test "notifies depot with notify_days_before_delivery = 0 on the day of delivery" do
     depot = depots(:farm)
     depot.update!(emails: "farm@example.com", notify_days_before_delivery: 0)

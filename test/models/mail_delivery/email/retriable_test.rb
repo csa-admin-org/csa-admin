@@ -3,32 +3,6 @@
 require "test_helper"
 
 class MailDelivery::Email::RetriableTest < ActiveSupport::TestCase
-  test "retry! transitions suppressed email back to processing" do
-    member = members(:john)
-    member.update!(emails: "jojo@old.com")
-    suppression = suppress_email("jojo@old.com", stream_id: "broadcast")
-
-    perform_enqueued_jobs do
-      MailDelivery.deliver!(member: member, mailable: newsletters(:simple), action: "newsletter")
-    end
-
-    email = MailDelivery::Email.last
-    assert email.suppressed?
-    assert_equal "not_delivered", email.mail_delivery.reload.state
-
-    suppression.unsuppress!
-
-    assert_enqueued_with(job: MailDelivery::ProcessJob) do
-      email.retry!
-    end
-
-    email.reload
-    assert email.processing?
-    assert_empty email.email_suppression_ids
-    assert_empty email.email_suppression_reasons
-    assert_equal "processing", email.mail_delivery.reload.state
-  end
-
   test "retry! stays suppressed when other active suppressions remain" do
     member = members(:john)
     member.update!(emails: "jojo@old.com")

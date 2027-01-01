@@ -171,7 +171,6 @@ class Basket::ShiftingTest < ActiveSupport::TestCase
     end
     assert basket.can_be_shifted?
     assert_not basket.shift_declined?
-    assert_nil basket.shift_declined_at
     assert_not basket.shifted?
   end
 

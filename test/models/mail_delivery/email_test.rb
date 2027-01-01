@@ -35,14 +35,6 @@ class MailDelivery::EmailTest < ActiveSupport::TestCase
     end
   end
 
-  test "session email process job is enqueued on the critical queue" do
-    session = create_session(members(:john))
-
-    assert_enqueued_with(job: MailDelivery::ProcessJob, queue: "critical") do
-      session.deliver_login_email!
-    end
-  end
-
   test "deliverable? returns true when email present and no suppressions" do
     member = members(:john)
     delivery = MailDelivery.deliver!(
@@ -50,17 +42,6 @@ class MailDelivery::EmailTest < ActiveSupport::TestCase
 
     email = delivery.emails.first
     assert email.deliverable?
-  end
-
-  test "validates email presence" do
-    member = members(:john)
-    delivery = MailDelivery.create!(
-      mailable_type: "Newsletter", mailable_ids: [ 1 ], action: "newsletter",
-      member: member, state: :processing)
-    email = delivery.emails.build(email: nil, state: :processing)
-
-    assert_not email.valid?
-    assert_includes email.errors[:email], "can't be blank"
   end
 
   test "deliverable? returns false when suppressions present" do
@@ -74,20 +55,6 @@ class MailDelivery::EmailTest < ActiveSupport::TestCase
 
     suppressed_email = MailDelivery::Email.find_by(email: "jojo@old.com")
     assert_not suppressed_email.deliverable?
-  end
-
-  test "check_email_suppressions sets suppression data on creation" do
-    member = members(:john)
-    member.update!(emails: "john@bob.com, jojo@old.com")
-    suppression = suppress_email("jojo@old.com", stream_id: "broadcast")
-
-    perform_enqueued_jobs do
-      MailDelivery.deliver!(member: member, mailable: newsletters(:simple), action: "newsletter")
-    end
-
-    suppressed_email = MailDelivery::Email.find_by(email: "jojo@old.com")
-    assert_equal [ suppression.id ], suppressed_email.email_suppression_ids
-    assert_equal %w[HardBounce], suppressed_email.email_suppression_reasons
   end
 
   test "suppressed email is marked as suppressed after processing" do

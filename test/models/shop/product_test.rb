@@ -119,14 +119,11 @@ class Shop::ProductTest < ActiveSupport::TestCase
       display_in_delivery_sheets: false,
       variants: [ Shop::ProductVariant.new(basket_complement: basket_complements(:bread)) ])
     assert product.display_in_delivery_sheets
-    assert product.display_in_delivery_sheets
 
     product = Shop::Product.new(display_in_delivery_sheets: false)
-    refute product.display_in_delivery_sheets
     assert_not product.display_in_delivery_sheets
 
     product.display_in_delivery_sheets = true
-    assert product.display_in_delivery_sheets
     assert product.display_in_delivery_sheets
   end
 

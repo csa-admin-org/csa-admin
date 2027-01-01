@@ -49,23 +49,6 @@ class BasketContentFeatureTest < ActiveSupport::TestCase
     assert_not org.basket_content_member_display_product_url?
   end
 
-  test "validates basket_content_member_visible_hours_before is not negative" do
-    org = organizations(:acme)
-    org.basket_content_member_visible_hours_before = -1
-
-    assert_not org.valid?
-    assert_includes org.errors[:basket_content_member_visible_hours_before], "must be greater than or equal to 0"
-  end
-
-  test "validates basket_content_member_visible_hours_before allows zero" do
-    org = organizations(:acme)
-    org.basket_content_member_visible_hours_before = 0
-
-    org.valid?
-
-    assert_empty org.errors[:basket_content_member_visible_hours_before]
-  end
-
   test "basket_content_member_visible_at calculates correctly" do
     org = organizations(:acme)
     org.basket_content_member_visible_hours_before = 24

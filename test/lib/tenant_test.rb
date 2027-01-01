@@ -70,12 +70,6 @@ class TenantTest < ActiveSupport::TestCase
     end
   end
 
-  test "all is empty when TENANT is a typo" do
-    with_env("TENANT" => "acmee") do
-      assert_empty Tenant.all
-    end
-  end
-
   test "all is empty when TENANT is only an unknown name" do
     with_env("TENANT" => "retired") do
       assert_empty Tenant.all

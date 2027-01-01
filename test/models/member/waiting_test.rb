@@ -114,24 +114,6 @@ class Member::WaitingTest < ActiveSupport::TestCase
     assert_nil member.waiting_depot_id
   end
 
-  test "validates waiting_basket_size_id not required on public create in shop mode" do
-    org(member_form_mode: "shop")
-    member = build_member(public_create: true, waiting_basket_size_id: nil, shop_depot_id: depots(:farm).id)
-
-    assert member.valid?
-  end
-
-  test "allows blank waiting_basket_price_extra" do
-    member = build_member(
-      public_create: true,
-      waiting_basket_size: basket_sizes(:small),
-      waiting_depot: depots(:farm),
-      waiting_delivery_cycle: delivery_cycles(:mondays),
-      waiting_basket_price_extra: nil)
-
-    assert member.valid?
-  end
-
   test "validates waiting_depot presence" do
     member = build_member(
       waiting_basket_size: basket_sizes(:small),

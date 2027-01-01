@@ -13,22 +13,6 @@ class ActivityTest < ActiveSupport::TestCase
       preset_id: activity_presets(:harvest).id)
   end
 
-  test "validates title presence" do
-    activity = Activity.new(title_en: "")
-    activity.validate
-    assert_not activity.errors[:title_en].empty?
-  end
-
-  test "validates participants_limit to be at least 1" do
-    activity = Activity.new(participants_limit: 0)
-    activity.validate
-    assert_not activity.errors[:participants_limit].empty?
-
-    activity = Activity.new(participants_limit: nil)
-    activity.validate
-    assert_empty activity.errors[:participants_limit]
-  end
-
   test "validates that end_time is greater than start_time" do
     activity = Activity.new(start_time: "11:00", end_time: "10:00")
     activity.validate

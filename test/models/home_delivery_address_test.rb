@@ -23,16 +23,6 @@ class HomeDeliveryAddressTest < ActiveSupport::TestCase
     assert_equal @member.id, overlay.home_delivery_address_deliveries.first.member_id
   end
 
-  test "requires name and address" do
-    overlay = HomeDeliveryAddress.new(member: @member, deliveries: [ @delivery ])
-
-    assert_not overlay.valid?
-    assert overlay.errors[:name].any?
-    assert overlay.errors[:street].any?
-    assert overlay.errors[:zip].any?
-    assert overlay.errors[:city].any?
-  end
-
   test "member-managed overlay requires at least one delivery" do
     overlay = HomeDeliveryAddress.new(
       member: @member,

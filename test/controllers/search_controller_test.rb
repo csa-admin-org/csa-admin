@@ -10,7 +10,6 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
   test "redirects to login when not authenticated" do
     get search_path(q: "dupont")
 
-    assert_response :redirect
     assert_redirected_to login_path
   end
 
@@ -19,7 +18,6 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
 
     get search_path(q: "john")
 
-    assert_response :redirect
     assert_redirected_to root_path(search: "john")
   end
 

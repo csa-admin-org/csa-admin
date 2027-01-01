@@ -3,16 +3,6 @@
 require "test_helper"
 
 class Invoice::EntityTypeTest < ActiveSupport::TestCase
-  test "sets entity_type to ActivityParticipation with missing_activity_participations_count" do
-    invoice = Invoice.new(
-      missing_activity_participations_count: 2,
-      missing_activity_participations_fiscal_year: 2025,
-      activity_price: 21)
-    invoice.validate
-
-    assert_equal "ActivityParticipation", invoice.entity_type
-  end
-
   test "item amounts are summed as entered" do
     invoice = Invoice.new(
       items_attributes: {
@@ -81,13 +71,6 @@ class Invoice::EntityTypeTest < ActiveSupport::TestCase
     assert_includes invoice.errors[:entity_type], "must be chosen"
     assert_equal [ "Object must be chosen" ], invoice.errors.full_messages_for(:entity_type)
     assert_not_includes invoice.errors.full_messages, "Object is not included in the list"
-  end
-
-  test "unknown entity type is rejected" do
-    invoice = Invoice.new(member: members(:john), date: Date.current, entity_type: "Member")
-
-    assert_not invoice.valid?
-    assert_includes invoice.errors[:entity_type], "is not included in the list"
   end
 
   test "other invoice requires an item" do

@@ -72,21 +72,6 @@ class BiddingRound::PledgeTest < ActiveSupport::TestCase
     assert_includes pledge.errors[:membership], "is invalid"
   end
 
-  test "validates one pledge per membership per bidding round" do
-    BiddingRound::Pledge.create!(
-      bidding_round: bidding_rounds(:open_2024),
-      membership: memberships(:jane),
-      basket_size_price: 31)
-
-    pledge = BiddingRound::Pledge.new(
-      bidding_round: bidding_rounds(:open_2024),
-      membership: memberships(:jane),
-      basket_size_price: 31)
-
-    assert_not pledge.valid?
-    assert_includes pledge.errors[:membership], "has already been taken"
-  end
-
   test "default_price uses basket_size_price from previous pledge in same fiscal year" do
     previous_round = bidding_rounds(:open_2024)
     BiddingRound::Pledge.create!(

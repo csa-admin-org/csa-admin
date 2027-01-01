@@ -119,7 +119,6 @@ class MembersHelperTest < ActionView::TestCase
 
     assert_equal start_year, Delivery.next.fy_year
     assert_not_equal start_year, next_year
-    assert text
     assert_includes text, I18n.t("helpers.deliveries_count", count: 4)
   end
 

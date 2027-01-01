@@ -22,7 +22,6 @@ class ActivityPresetTest < ActiveSupport::TestCase
     )
 
     assert preset.valid?
-    assert_empty preset.errors[:places]
   end
 
   test "allows same title with different place" do
@@ -33,6 +32,5 @@ class ActivityPresetTest < ActiveSupport::TestCase
     )
 
     assert preset.valid?
-    assert_empty preset.errors[:places]
   end
 end

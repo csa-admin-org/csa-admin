@@ -12,7 +12,6 @@ class HandbookSearchControllerTest < ActionDispatch::IntegrationTest
   test "redirects to login when not authenticated" do
     get handbook_search_path(q: "billing")
 
-    assert_response :redirect
     assert_redirected_to login_path
   end
 
@@ -21,7 +20,6 @@ class HandbookSearchControllerTest < ActionDispatch::IntegrationTest
 
     get handbook_search_path(q: "billing", page: "deliveries")
 
-    assert_response :redirect
     assert_redirected_to handbook_page_path(:deliveries)
   end
 
@@ -30,7 +28,6 @@ class HandbookSearchControllerTest < ActionDispatch::IntegrationTest
 
     get handbook_search_path(q: "billing")
 
-    assert_response :redirect
     assert_redirected_to handbook_page_path(:getting_started)
   end
 

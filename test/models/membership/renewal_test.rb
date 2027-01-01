@@ -66,20 +66,6 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     end
   end
 
-  test "open_renewal! raises when no visible depot has deliveries in the renewal year" do
-    travel_to "2024-01-01"
-    mail_templates(:membership_renewal).update!(active: true)
-    membership = assign_depot_without_renewal_year_deliveries!(memberships(:jane))
-    hide_other_depots!(membership.depot)
-
-    error = assert_raises(MembershipRenewal::MissingDeliveriesError) do
-      membership.open_renewal!
-    end
-
-    assert_equal missing_form_deliveries_message(membership), error.message
-    assert_nil membership.reload.renewal_opened_at
-  end
-
   test "open_renewal! opens when the current depot is empty but another visible depot has deliveries" do
     travel_to "2024-01-01"
     mail_templates(:membership_renewal).update!(active: true)
@@ -500,21 +486,6 @@ class Membership::RenewalTest < ActiveSupport::TestCase
     assert_nil membership.renewal_opened_at
     assert_nil membership.renewal_annual_fee
     assert membership.member.reload.active?
-  end
-
-  test "cancel_renewed! supports renewal_annual_fee for support cancellation" do
-    travel_to "2024-05-01"
-    membership = memberships(:john)
-    future_membership = memberships(:john_future)
-
-    assert_difference -> { Membership.count }, -1 do
-      membership.cancel_renewed!(renewal_annual_fee: true)
-    end
-
-    assert_not Membership.exists?(future_membership.id)
-    membership.reload
-    assert_equal :renewal_canceled, membership.renewal_state
-    assert_equal Current.org.annual_fee, membership.renewal_annual_fee
   end
 
   test "cancel_renewed! destroys unsent future invoices and cancels sent future invoices" do

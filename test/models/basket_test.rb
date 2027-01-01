@@ -314,16 +314,6 @@ class BasketTest < ActiveSupport::TestCase
     assert_equal 2.42, basket.send(:calculate_price_extra)
   end
 
-  test "calculate_price_extra when no membership basket_price_extra" do
-    org(features: [ :basket_price_extra ])
-    basket = build_basket(
-      quantity: 2,
-      basket_size_price: 19,
-      price_extra: 0)
-
-    assert_equal 0, basket.send(:calculate_price_extra)
-  end
-
   test "calculate_price_extra without dynamic pricing" do
     org(features: [ :basket_price_extra ])
     basket = build_basket(
@@ -403,7 +393,6 @@ class BasketTest < ActiveSupport::TestCase
 
     assert_equal 33.0, weekly.send(:calculate_price_extra)
     assert_equal 17.0, biweekly.send(:calculate_price_extra)
-    assert_not_equal weekly.send(:calculate_price_extra), biweekly.send(:calculate_price_extra)
   end
 
   test "calculate_price_extra exposes the membership delivery cycle id" do

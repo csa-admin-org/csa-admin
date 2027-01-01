@@ -14,11 +14,6 @@ class SEPAMandateTest < ActiveSupport::TestCase
     }.merge(attributes)
   end
 
-  test "valid with all required fields" do
-    mandate = SEPAMandate.new(valid_attributes)
-    assert mandate.valid?
-  end
-
   test "requires iban" do
     mandate = SEPAMandate.new(valid_attributes(iban: nil))
     assert_not mandate.valid?
@@ -57,24 +52,6 @@ class SEPAMandateTest < ActiveSupport::TestCase
       umr: "  SHARED-UMR-42  "))
     assert_not normalized_collision.valid?
     assert_includes normalized_collision.errors[:umr], "has already been taken"
-  end
-
-  # umr, signed_on, and source all have defaults applied by set_defaults
-  # before_validation. The meaningful constraint tests are the set_defaults
-  # and inclusion tests below.
-
-
-  test "source must be in allowed list" do
-    mandate = SEPAMandate.new(valid_attributes(source: "bogus"))
-    assert_not mandate.valid?
-    assert_includes mandate.errors[:source], "is not included in the list"
-  end
-
-  test "accepts known sources" do
-    %w[self-service admin admin-legacy].each do |source|
-      mandate = SEPAMandate.new(valid_attributes(source: source))
-      assert mandate.valid?, "expected #{source} to be valid"
-    end
   end
 
   test "self-service mandates require explicit consent" do

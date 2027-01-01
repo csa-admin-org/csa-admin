@@ -94,15 +94,6 @@ class AbsencesIncludedTest < ActiveSupport::TestCase
     assert_equal 0, included_for(membership.reload)
   end
 
-  test "january start stays on the default formula with a cliff template" do
-    travel_to "2024-01-01"
-    apply_april_cliff
-    membership = memberships(:jane)
-    membership.update!(started_on: "2024-01-01", absences_included_annually: 4)
-
-    assert_equal 4, included_for(membership.reload)
-  end
-
   test "fy month is relative to a May fiscal year" do
     travel_to "2024-05-01"
     org(fiscal_year_start_month: 5)

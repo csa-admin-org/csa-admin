@@ -486,7 +486,6 @@ class MemberRegistrationTest < ActiveSupport::TestCase
     end
 
     assert_not registration.member.persisted?
-    assert_predicate registration.member.errors, :any?
     assert registration.member.errors.of_kind?(:emails, :taken)
     assert_equal 1, registration.member.errors.size
 

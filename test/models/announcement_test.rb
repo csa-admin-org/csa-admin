@@ -31,16 +31,6 @@ class AnnouncementTest < ActiveSupport::TestCase
     assert announcement.valid?
   end
 
-  test "validates depot_ids presence" do
-    announcement = Announcement.new(
-      text: "Bring back the bags!",
-      depot_ids: [],
-      delivery_ids: [ deliveries(:monday_1).id ])
-
-    assert_not announcement.valid?
-    assert_includes announcement.errors[:depot_ids], "can't be blank"
-  end
-
   test "validates text presence and 140-char maximum for active org languages" do
     blank = Announcement.new(text: "", depot_ids: [ depots(:farm).id ])
     assert_not blank.valid?

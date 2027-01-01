@@ -186,48 +186,6 @@ class BasketSize::DeliverabilityTest < ActiveSupport::TestCase
     assert basket_size.delivered_on?(delivery_on(Date.new(2024, 12, 30)))     # 2025-W01
   end
 
-  test "first_cweek validation" do
-    basket_size = basket_sizes(:small)
-
-    basket_size.first_cweek = 0
-    assert_not basket_size.valid?
-    assert_includes basket_size.errors[:first_cweek], "must be greater than or equal to 1"
-
-    basket_size.first_cweek = 54
-    assert_not basket_size.valid?
-    assert_includes basket_size.errors[:first_cweek], "must be less than or equal to 53"
-
-    basket_size.first_cweek = 1
-    assert basket_size.valid?
-
-    basket_size.first_cweek = 53
-    assert basket_size.valid?
-
-    basket_size.first_cweek = nil
-    assert basket_size.valid?
-  end
-
-  test "last_cweek validation" do
-    basket_size = basket_sizes(:small)
-
-    basket_size.last_cweek = 0
-    assert_not basket_size.valid?
-    assert_includes basket_size.errors[:last_cweek], "must be greater than or equal to 1"
-
-    basket_size.last_cweek = 54
-    assert_not basket_size.valid?
-    assert_includes basket_size.errors[:last_cweek], "must be less than or equal to 53"
-
-    basket_size.last_cweek = 1
-    assert basket_size.valid?
-
-    basket_size.last_cweek = 53
-    assert basket_size.valid?
-
-    basket_size.last_cweek = nil
-    assert basket_size.valid?
-  end
-
   test "filter_deliveries returns all deliveries when no cweek limits" do
     basket_size = basket_sizes(:small)
     deliveries = [

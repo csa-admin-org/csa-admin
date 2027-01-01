@@ -188,18 +188,6 @@ class MailTemplateTest < ActiveSupport::TestCase
     assert_not template.errors[:content_en].empty?
   end
 
-  test "validate subject and content presence" do
-    template = mail_templates(:member_activated)
-
-    template.subject = ""
-    template.validate
-    assert_not template.errors[:subject_en].empty?
-
-    template.content = ""
-    template.validate
-    assert_not template.errors[:content_en].empty?
-  end
-
   test "validate content HTML syntax" do
     template = mail_templates(:member_activated)
     template.content = "<p>Hello<//p>"

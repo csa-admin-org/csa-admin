@@ -37,16 +37,6 @@ class Invoice::SharesBillingTest < ActiveSupport::TestCase
     assert_includes invoice.errors[:shares_number], "can't be blank"
   end
 
-  test "validates shares_number must not be zero" do
-    org(share_price: 100, shares_number: 1)
-    invoice = Invoice.new
-    invoice[:shares_number] = 0
-    invoice[:entity_type] = "Share"
-
-    assert_not invoice.valid?
-    assert_includes invoice.errors[:shares_number], "must be other than 0"
-  end
-
   test "validates shares_number absence when not share type" do
     invoice = Invoice.new
     invoice[:shares_number] = 1

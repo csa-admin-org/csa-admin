@@ -74,13 +74,6 @@ class MemberTest < ActiveSupport::TestCase
     assert build_member(emails: "reuse@example.com").valid?
   end
 
-  test "validates annual_fee to be greater or equal to zero" do
-    assert build_member(annual_fee: nil).valid?
-    assert build_member(annual_fee: 0).valid?
-    assert build_member(annual_fee: 1).valid?
-    assert_not build_member(annual_fee: -1).valid?
-  end
-
   test "validates positive annual_fee for new support member" do
     org(annual_fee: 0, annual_fee_member_form: true)
     member = build_member(annual_fee: nil, public_create: true)

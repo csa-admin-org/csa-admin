@@ -342,7 +342,6 @@ class Billing::PrevisionalInvoicingTest < ActiveSupport::TestCase
     membership.update!(billing_year_division: 4)
 
     membership.reload
-    assert membership.previsional_invoicing_amounts.present?
     assert_equal 4, membership.previsional_invoicing_amounts.size
     assert_in_delta membership.missing_invoices_amount.to_f,
       membership.previsional_invoicing_amounts.values.sum, 0.01

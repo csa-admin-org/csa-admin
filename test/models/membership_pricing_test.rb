@@ -248,7 +248,6 @@ class MembershipPricingTest < ActiveSupport::TestCase
       depot_id: membership.depot_id)
 
     assert_equal 34.0, basket.reload.calculated_price_extra
-    assert_not_equal 33.0, basket.calculated_price_extra
     assert_equal [ without_extra.prices.first + 17 * basket.calculated_price_extra ], quoted.prices
   end
 

@@ -8,30 +8,6 @@ class Demo::PageVisitTest < ActiveSupport::TestCase
     @session = sessions(:ultra)
   end
 
-  test "valid page visit" do
-    visit = Demo::PageVisit.new(
-      admin: @admin,
-      session: @session,
-      path: "/members",
-      controller_name: "members",
-      action_name: "index",
-      page_key: "members#index",
-      status: 200)
-
-    assert visit.valid?
-  end
-
-  test "requires page details" do
-    visit = Demo::PageVisit.new(admin: @admin, session: @session)
-
-    assert_not visit.valid?
-    assert_includes visit.errors[:path], I18n.t("errors.messages.blank")
-    assert_includes visit.errors[:controller_name], I18n.t("errors.messages.blank")
-    assert_includes visit.errors[:action_name], I18n.t("errors.messages.blank")
-    assert_includes visit.errors[:page_key], I18n.t("errors.messages.blank")
-    assert_includes visit.errors[:status], I18n.t("errors.messages.blank")
-  end
-
   test "page_key_for joins controller path and action" do
     assert_equal "members#show", Demo::PageVisit.page_key_for("members", "show")
   end
