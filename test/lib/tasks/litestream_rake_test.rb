@@ -86,6 +86,7 @@ class LitestreamRakeTest < ActiveSupport::TestCase
     assert_equal "key", config["access-key-id"]
     assert_equal "secret", config["secret-access-key"]
     assert_equal "1h", config["sync-interval"]
+    assert_equal "2m30s", config["shutdown-timeout"]
     assert_equal "2m", config["shutdown-sync-timeout"]
     assert_equal({ "interval" => "24h", "retention" => "72h" }, config["snapshot"])
     assert_equal "info", config.dig("logging", "level")
@@ -128,6 +129,8 @@ class LitestreamRakeTest < ActiveSupport::TestCase
 
     assert_equal "new", merged["access-key-id"]
     assert_equal "1h", merged["sync-interval"]
+    assert_equal "2m30s", merged["shutdown-timeout"]
+    assert_equal "2m", merged["shutdown-sync-timeout"]
     assert_equal({ "interval" => "24h", "retention" => "72h" }, merged["snapshot"])
     paths = merged["dbs"].map { |db| db["path"] }
     assert_includes paths, "/storage/other-app/db.sqlite3"

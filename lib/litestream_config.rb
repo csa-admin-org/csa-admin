@@ -11,6 +11,9 @@ module LitestreamConfig
 
   SERVER_DEFAULTS = {
     "sync-interval" => "1h",
+    # Must exceed shutdown-sync-timeout (for monitor stop/DB close overhead)
+    # and stay under systemd's TimeoutStopSec=180 on isle.
+    "shutdown-timeout" => "2m30s",
     "shutdown-sync-timeout" => "2m",
     "logging" => {
       "level" => "info",
